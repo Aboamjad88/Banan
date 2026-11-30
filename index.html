@@ -600,7 +600,7 @@ function confirmDelete(id){
     if(r&&r.error)throw r.error;
     S.listings=S.listings.filter(function(x){return x.id!==id});
     confirmOpener=null;closeConfirm();toast(t('removed'));go('home');
-    if(paths.length)SB.storage.from('photos').remove(paths).then(function(){},function(){});
+    if(paths.length)SB.storage.from('photos').remove(paths).then(function(r){if(r.error){console.error('Photo cleanup failed',r.error);toast('Photo cleanup failed');}},function(e){console.error('Photo cleanup failed',e);toast('Photo cleanup failed');});
   }).then(null,function(){
     if(yes)yes.disabled=false;if(no)no.disabled=false;
     closeConfirm();toast(t('saveFail'));
