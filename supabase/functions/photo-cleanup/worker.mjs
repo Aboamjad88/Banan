@@ -1,0 +1,31 @@
+export async function processPhotoCleanup(client) {
+  const { data: jobs, error } = await client.rpc('banana_claim_photo_cleanup');
+  if (error) throw error;
+
+  const outcomes = await Promise.allSettled(jobs.map(async (job) => {
+    let retry = false;
+    try {
+      if (job.paths.length) {
+        const { error: storageError } = await client.storage.from('photos').remove(job.paths);
+        if (storageError) throw storageError;
+      }
+    } catch (error) {
+      retry = true;
+      console.error('Photo cleanup failed', job.listing_id, error.message ?? String(error));
+    }
+
+    const { error: finishError } = await client.rpc('banana_finish_photo_cleanup', {
+      p_listing_id: job.listing_id,
+      p_attempt: job.attempt,
+      p_retry: retry,
+    });
+    if (finishError) throw finishError;
+    return retry;
+  }));
+
+  const failed = outcomes.filter((outcome) => outcome.status === 'rejected');
+  if (failed.length) {
+    throw new AggregateError(failed.map((outcome) => outcome.reason), 'Could not record photo cleanup outcome');
+  }
+  return { claimed: jobs.length, retrying: outcomes.filter((outcome) => outcome.value).length };
+}

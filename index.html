@@ -447,9 +447,9 @@ async function loadListings(){
   var a=await SB.from('listings').select('*').order('created_at',{ascending:false}).limit(300);
   var b=await SB.from('listing_photos').select('listing_id,path,position').order('position',{ascending:true});
   if(a.error)return false;
-  var ph={},paths={};
-  (b.data||[]).forEach(function(r){(ph[r.listing_id]=ph[r.listing_id]||[]).push(pubUrl(r.path));(paths[r.listing_id]=paths[r.listing_id]||[]).push(r.path)});
-  S.paths=paths;S.photosOf=ph;
+  var ph={};
+  (b.data||[]).forEach(function(r){(ph[r.listing_id]=ph[r.listing_id]||[]).push(pubUrl(r.path))});
+  S.photosOf=ph;
   S.listings=(a.data||[]).map(function(r){
     var u=ph[r.id]||[];
     return {id:r.id,title:r.title,desc:r.description||'',price:Number(r.price),city:r.city,cat:r.category,sellerId:r.seller_id,sellerName:r.seller_name||'',
@@ -595,12 +595,10 @@ function confirmDelete(id){
   var l=byId(id);
   if(!l||!isMine(l)){closeConfirm();return}
   if(yes)yes.disabled=true;if(no)no.disabled=true;
-  var paths=(S.paths&&S.paths[id])||[];
-  SB.from('listings').delete().eq('id',id).then(function(r){
-    if(r&&r.error)throw r.error;
+  SB.from('listings').delete().eq('id',id).eq('seller_id',UID).select('id').single().then(function(r){
+    if(r.error||!r.data||r.data.id!==id)throw r.error||new Error('Listing deletion was not confirmed');
     S.listings=S.listings.filter(function(x){return x.id!==id});
     confirmOpener=null;closeConfirm();toast(t('removed'));go('home');
-    if(paths.length)SB.storage.from('photos').remove(paths).then(function(r){if(r.error){console.error('Photo cleanup failed',r.error);toast('Photo cleanup failed');}},function(e){console.error('Photo cleanup failed',e);toast('Photo cleanup failed');});
   }).then(null,function(){
     if(yes)yes.disabled=false;if(no)no.disabled=false;
     closeConfirm();toast(t('saveFail'));
