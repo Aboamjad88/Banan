@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
-import { backend } from '../backend';
+import { backend, cities } from '../backend';
 import { useSession } from '../useSession';
 
 const emailRedirect = Linking.createURL('account');
@@ -112,6 +112,7 @@ export default function Account() {
       {!backend ? <Text>Connect a staging Supabase project to sign in.</Text> : signedIn && session ? (
         <View style={styles.content}>
           <Text>Signed in as {session.user.email}</Text>
+          <SellerProfile key={session.user.id} userId={session.user.id} />
           <Link href="/my-listings" style={styles.link}>My listings</Link>
           <Link href="/blocked" style={styles.link}>Blocked accounts</Link>
           <Link href="/rules" style={styles.link}>Marketplace rules</Link>
@@ -139,8 +140,73 @@ export default function Account() {
   );
 }
 
+/** @param {{userId: string}} props */
+function SellerProfile({ userId }) {
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('Bosaso');
+  const [state, setState] = useState('loading');
+  const [notice, setNotice] = useState('');
+  const [request, setRequest] = useState(0);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    const client = backend;
+    if (!client) return;
+    let active = true;
+    client.from('profiles').select('name,city').eq('id', userId).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) { setState('error'); return; }
+        if (data) {
+          setName(data.name);
+          setCity(cities.includes(data.city) ? data.city : 'Bosaso');
+        }
+        setState('ready');
+      }, () => { if (active) setState('error'); });
+    return () => { active = false; };
+  }, [userId, request]);
+
+  async function save() {
+    const client = backend;
+    const displayName = name.trim();
+    if (!client || saving.current || state !== 'ready' || displayName.length < 2) return;
+    saving.current = true;
+    setState('saving');
+    setNotice('');
+    try {
+      const { data, error } = await client.from('profiles')
+        .upsert({ id: userId, name: displayName, city }, { onConflict: 'id' }).select('id').single();
+      if (error || data?.id !== userId) throw error || new Error('Profile save not confirmed');
+      setNotice('Seller profile saved.');
+    } catch {
+      setNotice('Could not save your seller profile. Try again.');
+    } finally {
+      saving.current = false;
+      setState('ready');
+    }
+  }
+
+  return <View style={styles.profile}>
+    <Text style={styles.link}>Public seller profile</Text>
+    {state === 'loading' ? <Text>Loading profile…</Text> : state === 'error' ?
+      <Button title="Could not load profile. Retry" onPress={() => { setState('loading'); setRequest(value => value + 1); }} /> : <>
+        <TextInput style={styles.input} accessibilityLabel="Public seller name" placeholder="Display name"
+          value={name} onChangeText={setName} maxLength={60} editable={state === 'ready'} />
+        <Text>City</Text>
+        <View style={styles.cities}>
+          {cities.map(value => <Button key={value} title={value === city ? value + ' ✓' : value}
+            onPress={() => setCity(value)} disabled={state !== 'ready'} />)}
+        </View>
+        <Button title="Save seller profile" onPress={save} disabled={state !== 'ready' || name.trim().length < 2} />
+      </>}
+    {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
+  </View>;
+}
+
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 14, backgroundColor: '#fffcf0', flexGrow: 1 },
   input: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#a48d48', backgroundColor: 'white' },
+  profile: { gap: 8 },
+  cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
 });

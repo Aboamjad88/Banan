@@ -354,7 +354,7 @@ V.chat=function(){
   return '<div class="bar"><button class="back" data-act="back" aria-label="'+esc(t('back'))+'">&larr;</button><h2>'+esc(chatOther())+'</h2>'+langBtn()+'</div><div class="page" style="gap:10px">'+
   '<button class="mini" data-act="open" data-id="'+esc(i.id)+'"><img alt="" src="'+img(i)+'"><div><b>'+esc(iTitle(i))+'</b><span class="meta">'+money(i.price)+' · '+esc(cityL(i.city))+'</span></div></button>'+
   (i.sellerId==='seed'?'<p class="note" style="margin:0">'+esc(t('sample'))+'</p>':'')+'<div class="msgs" id="msgs">'+chatBody(i)+'</div></div>'+
-  '<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit">'+esc(t('send'))+'</button></div></form>';
+  '<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" maxlength="1000" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit">'+esc(t('send'))+'</button></div></form>';
 };
 function myChats(){
   var all={},k;

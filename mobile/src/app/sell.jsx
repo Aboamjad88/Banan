@@ -27,6 +27,7 @@ function ListingForm({ seller, id }) {
   const [category, setCategory] = useState(categories[0]);
   const [photos, setPhotos] = useState(/** @type {ImagePicker.ImagePickerAsset[]} */ ([]));
   const [status, setStatus] = useState('');
+  const [needsProfile, setNeedsProfile] = useState(false);
   const [ready, setReady] = useState(!id);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -82,6 +83,10 @@ function ListingForm({ seller, id }) {
 
   async function save() {
     if (!backend || !ready || pending.current) return;
+    if (title.trim().length > 80 || description.trim().length > 400) {
+      setStatus('Use up to 80 characters for the title and 400 for the description.');
+      return;
+    }
     if (title.trim().length < 3 || !/^\d{1,8}(\.\d{1,2})?$/.test(price.trim()) || Number(price) <= 0 || (!id && !photos.length)) {
       setStatus('Enter a title, a valid price and at least one photo for a new listing.');
       return;
@@ -90,8 +95,19 @@ function ListingForm({ seller, id }) {
     pending.current = true;
     setBusy(true);
     setStatus('');
+    setNeedsProfile(false);
     const input = { title: title.trim(), price: Number(price), description: description.trim(), city, category };
     try {
+      if (!id) {
+        const { data, error } = await backend.from('profiles').select('id').eq('id', seller).maybeSingle();
+        if (!active.current) return;
+        if (error) throw error;
+        if (!data) {
+          setNeedsProfile(true);
+          setStatus('Save your public seller profile before posting your first listing.');
+          return;
+        }
+      }
       const accepted = await backend.rpc('banana_marketplace_rules_accepted');
       if (accepted.error) throw accepted.error;
       if (!active.current) return;
@@ -137,9 +153,9 @@ function ListingForm({ seller, id }) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {ready && <>
-        <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={100} editable={!busy} />
+        <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={80} editable={!busy} />
         <TextInput style={styles.input} accessibilityLabel="Price in US dollars" placeholder="Price in US dollars" keyboardType="decimal-pad" value={price} onChangeText={setPrice} editable={!busy} />
-        <TextInput style={styles.input} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={2000} multiline editable={!busy} />
+        <TextInput style={styles.input} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={400} multiline editable={!busy} />
         <Text>City</Text>
         <View style={styles.choices}>
           {cities.map(name => <Button key={name} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={busy} />)}
@@ -160,6 +176,7 @@ function ListingForm({ seller, id }) {
         <Button title={id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
       </>}
       {status ? <Text accessibilityRole="alert">{status}</Text> : null}
+      {needsProfile ? <Link href="/account" style={styles.link}>Open account settings</Link> : null}
     </ScrollView>
   );
 }

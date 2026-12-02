@@ -22,10 +22,15 @@ async function run() {
       create table auth.users (id uuid primary key);
       create function auth.uid() returns uuid language sql as
       'select nullif(current_setting(''request.jwt.claim.sub'', true), '''')::uuid';
-      create table public.profiles (id uuid primary key, name text);
+      create table public.profiles (
+        id uuid primary key references auth.users on delete cascade,
+        name text not null check (char_length(name) between 2 and 60), city text not null
+      );
       create table public.private_profiles (id uuid primary key, phone text);
       create table public.listings (
-        id uuid primary key, seller_id uuid not null, title text, description text,
+        id uuid primary key, seller_id uuid references public.profiles(id) on delete cascade,
+        title text not null check (char_length(title) between 3 and 80),
+        description text not null default '' check (char_length(description) <= 400),
         title_so text, desc_so text, city text, category text, price numeric,
         sold boolean default false, created_at timestamptz default now()
       );
@@ -35,12 +40,12 @@ async function run() {
       create table public.favorites (user_id uuid, listing_id uuid references public.listings on delete cascade);
       create table public.chats (
         id uuid primary key default gen_random_uuid(),
-        listing_id uuid references public.listings on delete set null,
+        listing_id uuid not null references public.listings on delete cascade,
         buyer_id uuid, seller_id uuid, last_text text
       );
       create table public.messages (
-        id uuid primary key default gen_random_uuid(), chat_id uuid references public.chats,
-        sender_id uuid, body text, created_at timestamptz default now()
+        id uuid primary key default gen_random_uuid(), chat_id uuid not null references public.chats on delete cascade,
+        sender_id uuid, body text not null check (char_length(btrim(body)) between 1 and 1000), created_at timestamptz default now()
       );
       create table public.reports (
         id uuid primary key default gen_random_uuid(), listing_id uuid,
@@ -52,6 +57,7 @@ async function run() {
       grant insert, update, delete on all tables in schema public to authenticated;
       grant select, insert, update, delete on storage.objects to authenticated;
       alter table storage.objects enable row level security;
+      -- Synthetic Storage access for exercising the migration flow locally.
       create policy existing_storage on storage.objects to authenticated using (true) with check (true);
       alter table public.listings enable row level security;
       create policy existing_listings on public.listings to public using (true) with check (true);
@@ -71,6 +77,7 @@ async function run() {
 
     await query('insert into auth.users values ($1),($2),($3)', [seller, buyer, moderator]);
     await query('insert into banana_private.moderators values ($1)', [moderator]);
+    await query("insert into public.profiles (id,name,city) values ($1,'Test seller','Bosaso')", [seller]);
 
     await signIn(seller);
     await query("select public.banana_accept_marketplace_rules('2026-12')");
@@ -105,8 +112,10 @@ async function run() {
 
     await signIn(buyer);
     assert.deepEqual(await query('select * from public.listings'), []);
-    const [archived] = await query('select listing_id,last_text from public.banana_inbox()');
-    assert.deepEqual(archived, { listing_id: null, last_text: 'Is this available?' });
+    // Banana-Test cascades listing deletion to conversations and messages.
+    assert.deepEqual(await query('select * from public.banana_inbox()'), []);
+    await db.exec('reset role');
+    assert.deepEqual(await query('select id from public.messages'), []);
 
     await db.exec('reset role; set role service_role;');
     const [job] = await query('select * from public.banana_claim_photo_cleanup()');

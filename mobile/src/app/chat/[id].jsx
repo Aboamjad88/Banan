@@ -149,7 +149,7 @@ function Thread({ id, userId }) {
       </View>} />
     {peer ? <View style={styles.compose}>
       <TextInput accessibilityLabel="Message" placeholder="Message" style={styles.input}
-        value={text} onChangeText={setText} editable={!busy} maxLength={2000} multiline />
+        value={text} onChangeText={setText} editable={!busy} maxLength={1000} multiline />
       <Button title="Send" onPress={send} disabled={busy || !text.trim()} />
     </View> : null}
   </KeyboardAvoidingView>;
