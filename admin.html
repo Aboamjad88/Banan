@@ -27,7 +27,9 @@
     <button type="button" data-queue="accounts">Account deletion</button>
     <button id="history" type="button" hidden>Show reviewed reports</button>
   </nav>
+  <button id="reload" type="button" hidden>Refresh queue</button>
   <p id="status" role="status">Connecting…</p>
+  <p id="actionNotice" role="status" hidden></p>
   <section id="reports" aria-label="Open reports"></section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
   <script>
@@ -38,6 +40,8 @@
     const queues = document.querySelector('#queues');
     const history = document.querySelector('#history');
     const reports = document.querySelector('#reports');
+    const reload = document.querySelector('#reload');
+    const actionNotice = document.querySelector('#actionNotice');
 
     async function start() {
       if (!window.supabase) throw new Error('Could not load the database client.');
@@ -57,6 +61,7 @@
       async function refresh() {
         const version = ++refreshVersion;
         clearReports();
+        reload.disabled = true;
         const session = await client.auth.getSession();
         if (version !== refreshVersion) return;
         if (session.error) throw session.error;
@@ -64,12 +69,14 @@
         if (accountId !== userId) {
           showReviewed = false;
           queue = 'listings';
+          hideModeratorControls();
         }
         accountId = userId;
         const signedIn = Boolean(userId);
         signin.hidden = signedIn;
         signout.hidden = !signedIn;
         if (!signedIn) {
+          hideModeratorControls();
           status.textContent = 'Sign in with a moderator account.';
           return;
         }
@@ -83,10 +90,13 @@
           }[queue]);
         if (version !== refreshVersion) return;
         if (error) {
+          if (error.code === '42501') hideModeratorControls();
+          else reload.hidden = reload.disabled = false;
           status.textContent = error.code === '42501' ? 'Moderator access required.' : 'Could not load the moderation queue.';
           return;
         }
         queues.hidden = false;
+        reload.hidden = reload.disabled = false;
         for (const button of queues.querySelectorAll('[data-queue]')) {
           button.setAttribute('aria-pressed', String(button.dataset.queue === queue));
         }
@@ -117,12 +127,15 @@
                 await refresh();
                 if (version + 1 === refreshVersion && formatResult) {
                   const message = formatResult(result.data);
-                  if (message) status.textContent = message;
+                  if (message) showActionNotice(message);
                 }
               }
             } catch (error) {
-              if (version === refreshVersion) status.textContent = error.code === '55000'
-                ? 'The account still has data or pending photo cleanup.' : 'Could not save the action. Try again.';
+              if (version === refreshVersion) showActionNotice(error.code === '55000'
+                ? 'The account still has data or pending photo cleanup.'
+                : error.code === '22023' && routine === 'banana_review_listing'
+                  ? 'One or more listing photos are unavailable. Refresh the queue before reviewing.'
+                  : 'Could not save the action. Try again.');
             } finally {
               reviewing = false;
               button.disabled = false;
@@ -182,10 +195,20 @@
         }
       }
 
-      function clearReports() {
-        reports.replaceChildren();
+      function hideModeratorControls() {
         queues.hidden = true;
         history.hidden = true;
+        reload.hidden = true;
+      }
+
+      function showActionNotice(message) {
+        actionNotice.textContent = message;
+        actionNotice.hidden = !message;
+      }
+
+      function clearReports() {
+        reports.replaceChildren();
+        showActionNotice('');
         status.textContent = 'Loading…';
       }
 
@@ -193,10 +216,14 @@
         const pending = refresh();
         const version = refreshVersion;
         pending.catch(() => {
-          if (version === refreshVersion) status.textContent = 'Could not connect to moderation.';
+          if (version === refreshVersion) {
+            reload.hidden = reload.disabled = false;
+            status.textContent = 'Could not connect to moderation.';
+          }
         });
       }
 
+      reload.onclick = load;
       queues.onclick = event => {
         const selected = event.target.closest('[data-queue]');
         if (!selected || selected.dataset.queue === queue) return;
@@ -222,7 +249,7 @@
           });
           if (result.error) throw result.error;
           signin.reset();
-          await refresh();
+          load();
         } catch {
           status.textContent = 'Could not sign in. Check your credentials and connection.';
         } finally {
@@ -234,7 +261,7 @@
         try {
           const result = await client.auth.signOut();
           if (result.error) throw result.error;
-          await refresh();
+          load();
         } catch {
           status.textContent = 'Could not sign out. Try again.';
         }
@@ -242,10 +269,11 @@
       client.auth.onAuthStateChange((event, session) => {
         if (event === 'INITIAL_SESSION' || (session?.user.id ?? null) === accountId) return;
         refreshVersion++;
+        hideModeratorControls();
         clearReports();
         setTimeout(load, 0);
       });
-      await refresh();
+      load();
     }
 
     start().catch(error => { status.textContent = error.message; });

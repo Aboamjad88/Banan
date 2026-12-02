@@ -31,6 +31,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       alter table public.listings enable row level security;
       grant usage on schema storage, auth to authenticated;
       grant select, insert, update on public.listings, public.listing_photos, storage.objects to authenticated;
+      grant delete on storage.objects to authenticated;
       grant select, insert on public.chats, public.messages to authenticated;
       create policy listing_data on public.listings to authenticated using (true) with check (true);
       create policy listing_photos on public.listing_photos to authenticated using (true) with check (true);
@@ -45,6 +46,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       '202612020004_marketplace_chat_safety.sql',
       '202612020007_listing_review.sql',
       '202612020008_marketplace_rules.sql',
+      '202612020010_listing_photo_review_integrity.sql',
     ]) await db.exec(readFileSync(join(__dirname, '../supabase/migrations', file), 'utf8'));
 
     await q('insert into auth.users values ($1),($2),($3)', [seller, buyer, moderator]);
@@ -60,8 +62,11 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       [{ banana_published: false, banana_review_state: 'pending' }]);
     await q("insert into storage.objects values ('photos',$1)", [path]);
     await assert.rejects(q("insert into storage.objects values ('photos',$1)", [path.replace('0.jpg','4.jpg')]), { code: '42501' });
-    await q('select public.banana_publish_native_listing($1,1)', [listing]);
-    await assert.rejects(q("insert into storage.objects values ('photos',$1)", [path.replace('0.jpg','1.jpg')]), { code: '42501' });
+    const otherPhoto = path.replace('0.jpg', '1.jpg');
+    await q("insert into storage.objects values ('photos',$1)", [otherPhoto]);
+    await q('select public.banana_publish_native_listing($1,2)', [listing]);
+    assert.deepEqual(await q("delete from storage.objects where name=$1 returning name", [path]), []);
+    await assert.rejects(q("insert into storage.objects values ('photos',$1)", [path.replace('0.jpg','2.jpg')]), { code: '42501' });
     await assert.rejects(q('insert into public.listing_photos values ($1,$2,1)', [listing, path]), { code: '42501' });
 
     await signIn(buyer);
@@ -71,10 +76,17 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     await assert.rejects(q('select * from public.banana_pending_listings()'), { code: '42501' });
 
     await signIn(moderator);
-    assert.deepEqual((await q('select paths,revision from public.banana_pending_listings()')), [{ paths: [path], revision: 1 }]);
+    assert.deepEqual((await q('select paths,revision from public.banana_pending_listings()')), [{ paths: [path, otherPhoto], revision: 1 }]);
+    await db.exec('reset role');
+    await q('delete from storage.objects where name=$1', [otherPhoto]);
+    await signIn(moderator);
+    await assert.rejects(q('select public.banana_review_listing($1,1,true)', [listing]), { code: '22023' });
+    await db.exec('reset role');
+    await q("insert into storage.objects values ('photos',$1)", [otherPhoto]);
+    await signIn(moderator);
     assert.equal((await q('select public.banana_review_listing($1,1,true) as approved', [listing]))[0].approved, true);
     await signIn(buyer);
-    assert.equal((await q('select * from public.listing_photos')).length, 1);
+    assert.equal((await q('select * from public.listing_photos')).length, 2);
     const [{ new_chat }] = await q('select public.banana_open_chat($1) as new_chat', [listing]);
     const send = "insert into public.messages values (gen_random_uuid(),$1,$2,'hello')";
     await assert.rejects(q(send, [new_chat, buyer]), { code: '42501' });
