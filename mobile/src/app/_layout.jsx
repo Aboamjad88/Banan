@@ -7,7 +7,7 @@ export default function Layout() {
   useEffect(() => {
     const client = backend;
     if (!client) return;
-    const update = (/** @type {import('react-native').AppStateStatus} */ state) => {
+    const update = (/** @type {string | null | undefined} */ state) => {
       if (state === 'active') void client.auth.startAutoRefresh();
       else void client.auth.stopAutoRefresh();
     };

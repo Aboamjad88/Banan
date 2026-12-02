@@ -6,18 +6,31 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "android": { "image": "sdk-57", "buildType": "apk" },
-      "ios": { "image": "sdk-57" }
+      "android": {
+        "image": "sdk-58",
+        "buildType": "apk"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      }
     },
     "simulator": {
       "extends": "preview",
-      "ios": { "image": "sdk-57", "simulator": true }
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2",
+        "simulator": true
+      }
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
-      "android": { "image": "sdk-57", "buildType": "app-bundle" },
-      "ios": { "image": "sdk-57" }
+      "android": {
+        "image": "sdk-58",
+        "buildType": "app-bundle"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.2"
+      }
     }
   }
 }

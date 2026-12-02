@@ -1,13 +1,13 @@
 # Banana Marketplace mobile
 
-This Expo SDK 57 project uses native React Native screens for iPhone and Android. It starts in Bosaso. The release branch includes guest browsing, search, category and city filters, photos, posting and editing, favorites, sold status, chat, blocking, moderation, and account deletion requests.
+This Expo SDK 58 project uses native React Native screens for iPhone and Android. It starts in Bosaso. The release branch includes guest browsing, search, category and city filters, photos, posting and editing, favorites, sold status, chat, blocking, moderation, and account deletion requests.
 
 ## Run and test
 
 1. Run `npm ci` here. Copy `.env.example` to `.env.local` and set the staging Supabase URL and publishable key. Keep service-role credentials outside the client.
 2. Run `npm run lint`, `npm run typecheck`, and `npx expo export --platform ios --platform android`.
 3. From the repository root, run `node --test tests/*.test.mjs`. Each `tests/*-db.cjs` runs against PGlite. Install `@electric-sql/pglite` in a separate test tools directory and point `BANAN_PGLITE_MODULE` at its CommonJS entry file, then run each file with Node.
-4. From this folder, run `npm run ios` on a Mac with Xcode 26.6+ or `npm run android` with Java and Android SDK 36. Local native project generation uses `npx expo prebuild --no-install --platform all`. The generated projects are ignored by Git.
+4. From this folder, run `npm run ios` on a Mac with Xcode 27.2 or `npm run android` with Java and Android SDK 37. Local native project generation uses `npx expo prebuild --no-install --platform all`. The generated projects are ignored by Git.
 
 ## Staging setup
 
@@ -20,7 +20,7 @@ This Expo SDK 57 project uses native React Native screens for iPhone and Android
 
 ## Builds
 
-The EAS configuration uses SDK 57 build images. `preview` targets an internal Android APK and an iOS device build. `simulator` targets an iOS simulator when invoked with `--platform ios`. `production` targets a signed Android AAB and iOS IPA. The configured app identifier is `com.bananamarketplace.app` on both stores and still requires owner confirmation and registration.
+The EAS configuration uses SDK 58 build images. `preview` targets an internal Android APK and an iOS device build. `simulator` targets an iOS simulator when invoked with `--platform ios`. `production` targets a signed Android AAB and iOS IPA. The configured app identifier is `com.bananamarketplace.app` on both stores and still requires owner confirmation and registration.
 
 Sign in through the owner-authorized Expo account and link the project from this folder. Add the staging Supabase variables to the Expo `preview` environment. Run `npx eas-cli@latest build --platform all --profile preview` once the owner grants build access. Verify physical devices before creating production artifacts. See the [release notes](STORE_SUBMISSION.md) for signing and submission requirements.
 
