@@ -114,6 +114,7 @@ export default function Account() {
           <Text>Signed in as {session.user.email}</Text>
           <Link href="/my-listings" style={styles.link}>My listings</Link>
           <Link href="/blocked" style={styles.link}>Blocked accounts</Link>
+          <Link href="/rules" style={styles.link}>Marketplace rules</Link>
           <Button title="Sign out" disabled={busy} onPress={() => authenticate('signOut')} />
           <Button title="Request account deletion" disabled={busy} onPress={requestDeletion} />
         </View>

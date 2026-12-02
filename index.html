@@ -146,6 +146,7 @@ var TXT={
   errName:'Enter your name.',errPhone:'Enter a phone number with at least 7 digits.',
   needPost:'Create an account to post an item.',needMsg:'Create an account to message sellers.',
   welcome:'Welcome to Banana, {n}!',profSaved:'Profile saved',
+  marketplaceRules:'Accept the Marketplace rules to post or message. Use accurate information and photos you can share. Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment and sharing private information without permission are prohibited. Report abuse from a listing or conversation.',
   listingPending:'Listing submitted for review',item:'Item',back:'Back',messageSeller:'Message seller',removeListing:'Remove my listing',removed:'Listing removed',
   sellerIn:'Seller in {c}',noDesc:'No description.',sellerFallback:'Seller',buyerFallback:'Buyer',
   chatHello:'Say hello to {n}. Tap a message to start.',q1:'Is this still available?',q2:'Can you do {p}?',q3:'Where can we meet?',
@@ -181,6 +182,7 @@ var TXT={
   errName:'Geli magacaaga.',errPhone:'Geli lambar telefoon oo ugu yaraan 7 god ah.',
   needPost:'Samee akoon si aad alaab u soo dhigto.',needMsg:'Samee akoon si aad ula hadasho iibiyayaasha.',
   welcome:'Soo dhawaaw Banana, {n}!',profSaved:'Bogga waa la keydiyay',
+  marketplaceRules:'Aqbal xeerarka suuqa si aad wax u soo geliso ama farriin u dirto. Isticmaal xog sax ah iyo sawirro aad xaq u leedahay. Waa mamnuuc khiyaanada, alaab been abuur ah ama la xaday, hubka, daroogada sharci darrada ah, waxyaabaha galmada, hanjabaadda, dhibaataynta iyo faafinta xog gaar ah oggolaansho la’aan.',
   listingPending:'Alaabta waxaa loo diray dib-u-eegis',item:'Alaabta',back:'Dib',messageSeller:'Fariin u dir iibiyaha',removeListing:'Ka saar alaabtayda',removed:'Alaabta waa laga saaray',
   sellerIn:'Iibiye ku yaal {c}',noDesc:'Faahfaahin ma jirto.',sellerFallback:'Iibiye',buyerFallback:'Iibsade',
   chatHello:'U salaan {n}. Taabo fariin si aad u bilowdo.',q1:'Weli ma diyaar baa?',q2:'Ma ka dhigi kartaa {p}?',q3:'Xaggee isla kulmi karnaa?',
@@ -511,12 +513,22 @@ async function openChat(listingId,buyerId,from){
   S.view='chat';render();window.scrollTo(0,0);
   if(ex){watchMsgs(ex.id);await loadMsgs(ex.id)}
 }
+async function acceptMarketplaceRules(user){
+  var accepted=await SB.rpc('banana_marketplace_rules_accepted');
+  if(accepted.error)throw accepted.error;
+  if(USER!==user)return false;
+  if(accepted.data===true)return true;
+  if(!window.confirm(t('marketplaceRules')))return false;
+  var result=await SB.rpc('banana_accept_marketplace_rules',{p_version:'2026-12'});
+  if(result.error||result.data!==true)throw result.error||new Error('Rules acceptance not confirmed');
+  return USER===user;
+}
 function sendMsg(text){
   text=(text||'').trim();
   var user=USER,ac=S.activeChat,l=ac&&byId(ac.listingId);
   if(!text||!l||!l.sellerId||!SB||!user)return;
   queue(async function(){
-    if(USER!==user)return;
+    if(USER!==user||!(await acceptMarketplaceRules(user)))return;
     if(!ac.id){
       var c=await SB.from('chats').insert({listing_id:l.id,buyer_id:user.id,seller_id:l.sellerId}).select().single();
       if(c.error)throw c.error;
@@ -783,6 +795,13 @@ document.addEventListener('submit',function(ev){
     var photos=d.photos.slice(),seller=USER;
     (async function(){
       try{
+        if(!(await acceptMarketplaceRules(seller))){
+          if(USER===seller){
+            S.posting=false;
+            if(pb){pb.disabled=false;pb.textContent=t('postBtn')}
+          }
+          return;
+        }
         var ins=await SB.from('listings').insert({id:lid,seller_id:seller.id,title:d.title,description:d.desc,
           price:pr,city:d.city,category:d.cat,banana_published:false});
         if(ins.error)throw ins.error;

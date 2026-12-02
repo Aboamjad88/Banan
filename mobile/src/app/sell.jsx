@@ -92,6 +92,13 @@ function ListingForm({ seller, id }) {
     setStatus('');
     const input = { title: title.trim(), price: Number(price), description: description.trim(), city, category };
     try {
+      const accepted = await backend.rpc('banana_marketplace_rules_accepted');
+      if (accepted.error) throw accepted.error;
+      if (!active.current) return;
+      if (accepted.data !== true) {
+        router.push('/rules');
+        return;
+      }
       if (id) {
         await updateOwnedListing(backend, id, seller, input);
         if (active.current) router.dismissTo({ pathname: '/listings/[id]', params: { id, refresh: String(Date.now()) } });

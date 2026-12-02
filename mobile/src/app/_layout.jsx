@@ -25,6 +25,7 @@ export default function Layout() {
       <Stack.Screen name="saved" options={{ title: 'Saved listings' }} />
       <Stack.Screen name="my-listings" options={{ title: "My listings" }} />
       <Stack.Screen name="blocked" options={{ title: "Blocked accounts" }} />
+      <Stack.Screen name="rules" options={{ title: 'Marketplace rules' }} />
       <Stack.Screen name="account" options={{ title: 'Account' }} />
     </Stack>
   );

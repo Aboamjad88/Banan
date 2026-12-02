@@ -63,6 +63,13 @@ function Thread({ id, userId }) {
     pending.current = true;
     setBusy(true);
     try {
+      const accepted = await backend.rpc('banana_marketplace_rules_accepted');
+      if (accepted.error) throw accepted.error;
+      if (current !== generation.current) return;
+      if (accepted.data !== true) {
+        router.push('/rules');
+        return;
+      }
       const { error } = await backend.from('messages').insert({ chat_id: id, sender_id: userId, body: text.trim() });
       if (error) throw error;
       if (current === generation.current) {

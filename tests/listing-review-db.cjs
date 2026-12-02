@@ -34,6 +34,8 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       grant select, insert on public.chats, public.messages to authenticated;
       create policy listing_data on public.listings to authenticated using (true) with check (true);
       create policy listing_photos on public.listing_photos to authenticated using (true) with check (true);
+      create policy existing_chat_policy on public.chats to authenticated using (true) with check (true);
+      create policy existing_message_policy on public.messages to authenticated using (true) with check (true);
       create policy storage_object on storage.objects to authenticated using (true) with check (true);
     `);
     for (const file of [
@@ -42,12 +44,17 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       '202612020003_native_listings.sql',
       '202612020004_marketplace_chat_safety.sql',
       '202612020007_listing_review.sql',
+      '202612020008_marketplace_rules.sql',
     ]) await db.exec(readFileSync(join(__dirname, '../supabase/migrations', file), 'utf8'));
 
     await q('insert into auth.users values ($1),($2),($3)', [seller, buyer, moderator]);
     await q('insert into banana_private.moderators values ($1)', [moderator]);
     await signIn(seller);
-    await q("insert into public.listings (id,seller_id,title,banana_published,banana_review_state) values ($1,$2,'A phone',false,'approved')", [listing, seller]);
+    const createListing = "insert into public.listings (id,seller_id,title,banana_published,banana_review_state) values ($1,$2,'A phone',false,'approved')";
+    await assert.rejects(q(createListing, [listing, seller]), { code: '42501' });
+    await assert.rejects(q("select public.banana_accept_marketplace_rules('old-version')"), { code: '42501' });
+    await q("select public.banana_accept_marketplace_rules('2026-12')");
+    await q(createListing, [listing, seller]);
     await q("update public.listings set banana_published=true, banana_review_state='approved' where id=$1", [listing]);
     assert.deepEqual(await q('select banana_published, banana_review_state from public.listings'),
       [{ banana_published: false, banana_review_state: 'pending' }]);
@@ -68,7 +75,11 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     assert.equal((await q('select public.banana_review_listing($1,1,true) as approved', [listing]))[0].approved, true);
     await signIn(buyer);
     assert.equal((await q('select * from public.listing_photos')).length, 1);
-    assert.equal((await q('select public.banana_open_chat($1)', [listing])).length, 1);
+    const [{ new_chat }] = await q('select public.banana_open_chat($1) as new_chat', [listing]);
+    const send = "insert into public.messages values (gen_random_uuid(),$1,$2,'hello')";
+    await assert.rejects(q(send, [new_chat, buyer]), { code: '42501' });
+    await q("select public.banana_accept_marketplace_rules('2026-12')");
+    await q(send, [new_chat, buyer]);
 
     await signIn(seller);
     await q("update public.listings set title='Updated phone' where id=$1", [listing]);
@@ -78,7 +89,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     assert.equal((await q('select public.banana_review_listing($1,1,true) as approved', [listing]))[0].approved, false);
     assert.equal((await q('select public.banana_review_listing($1,2,false) as done', [listing]))[0].done, true);
     assert.deepEqual(await q('select * from public.banana_pending_listings()'), []);
-    console.log('Pre-publication review, safe photo uploads, and stale decisions passed');
+    console.log('Rules consent, pre-publication review, safe photo uploads and stale decisions passed');
   } finally {
     await db.close();
   }
