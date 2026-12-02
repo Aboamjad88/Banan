@@ -19,7 +19,9 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-font"
     ],
     "ios": {
       "bundleIdentifier": "com.bananamarketplace.app"
