@@ -25,13 +25,10 @@ function Threads({ userId }) {
     const load = async () => {
       const started = ++version;
       try {
-        const chats = await client.from('chats').select('id,listing_id,last_text')
-          .or('buyer_id.eq.' + userId + ',seller_id.eq.' + userId)
-          .order('last_at', { ascending: false, nullsFirst: false }).limit(100);
+        const chats = await client.rpc('banana_inbox', { p_limit: 100 });
         if (chats.error) throw chats.error;
         const ids = [...new Set(chats.data.map(chat => chat.listing_id).filter(Boolean))];
         const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
-        if (listings?.error) throw listings.error;
         const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
         if (current && started === version) {
           setItems(chats.data.map(chat => ({ ...chat, title: names.get(chat.listing_id) || 'Listing conversation' })));
@@ -47,6 +44,7 @@ function Threads({ userId }) {
     void load();
     const channel = client.channel('native-inbox:' + userId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, () => { void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { void load(); })
       .subscribe();
     return () => { current = false; void client.removeChannel(channel); };
   }, [request, userId]));

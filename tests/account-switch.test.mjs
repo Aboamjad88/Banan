@@ -10,7 +10,7 @@ test('late chat responses cannot populate a different account', async () => {
     let USER = { id: 'previous' };
     const S = { chatsB: {} };
     let finish;
-    const SB = { from: () => ({ select: () => ({ order: () => new Promise(r => { finish = r; }) }) }) };
+    const SB = { rpc: () => new Promise(r => { finish = r; }) };
     ${functionSource('loadChats')}
     const loading = loadChats();
     USER = { id: 'current' };

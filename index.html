@@ -467,10 +467,10 @@ async function loadProfiles(){
 async function loadChats(){
   var user=USER;
   if(!user){S.chatsB={};S.chatsS={};return}
-  var c=await SB.from('chats').select('*').order('last_at',{ascending:false});
+  var c=await SB.rpc('banana_inbox',{p_limit:300});
   if(USER!==user||c.error)return;
   var m={};
-  (c.data||[]).forEach(function(r){m[r.id]={id:r.id,listingId:r.listing_id,buyerId:r.buyer_id,sellerId:r.seller_id,lastText:r.last_text||'',lastFrom:r.last_sender,ts:Date.parse(r.last_at)}});
+  (c.data||[]).forEach(function(r){m[r.id]={id:r.id,listingId:r.listing_id,buyerId:r.buyer_id,sellerId:r.seller_id,lastText:r.last_text||'',lastFrom:r.last_sender,ts:Date.parse(r.last_at)||0}});
   S.chatsB=m;S.chatsS={};
 }
 async function loadMine(){
@@ -530,10 +530,10 @@ function sendMsg(text){
   queue(async function(){
     if(USER!==user||!(await acceptMarketplaceRules(user)))return;
     if(!ac.id){
-      var c=await SB.from('chats').insert({listing_id:l.id,buyer_id:user.id,seller_id:l.sellerId}).select().single();
+      var c=await SB.rpc('banana_open_chat',{p_listing_id:l.id});
       if(c.error)throw c.error;
       if(USER!==user)return;
-      ac.id=c.data.id;
+      ac.id=c.data;
       if(S.activeChat===ac)watchMsgs(ac.id);
     }
     var m=await SB.from('messages').insert({chat_id:ac.id,sender_id:user.id,body:text}).select().single();
@@ -860,8 +860,10 @@ render();routeHash();
       .on('postgres_changes',{event:'*',schema:'public',table:'listing_photos'},rl)
       .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},function(){loadProfiles().then(refreshData)})
       .subscribe();
+    var reloadInbox=debounce(function(){loadChats().then(function(){if(S.view==='msgs')refreshData()})},250);
     SB.channel('banana-chats')
-      .on('postgres_changes',{event:'*',schema:'public',table:'chats'},function(){loadChats().then(function(){if(S.view==='msgs')refreshData()})})
+      .on('postgres_changes',{event:'*',schema:'public',table:'chats'},reloadInbox)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},reloadInbox)
       .subscribe();
   }catch(e){S.ready=true;S.noCfg=!SB;render()}
 })();
