@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Button, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, router, useLocalSearchParams } from 'expo-router';
+import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend, listingFields, priceLabel } from '../../backend';
 
 import { deleteOwnedListing, updateOwnedListing } from '../../listingApi';
@@ -30,9 +30,14 @@ function ListingDetails({ id, userId }) {
   const [busy, setBusy] = useState(false);
   const [reported, setReported] = useState(false);
   const [saved, setSaved] = useState(/** @type {boolean | null} */ (null));
+  const [photosUnavailable, setPhotosUnavailable] = useState(false);
+  const [request, setRequest] = useState(0);
+  const focus = useRef(0);
+  const requestInFlight = useRef(false);
 
-  useEffect(() => {
-    let current = true;
+  useFocusEffect(useCallback(() => {
+    const current = ++focus.current;
+    if (request) setStatus('loading');
     const client = backend;
     async function load() {
       if (!client || !id) {
@@ -40,31 +45,43 @@ function ListingDetails({ id, userId }) {
         return;
       }
       try {
-        const [item, photos] = await Promise.all([
-          client.from('listings').select(listingFields).eq('id', id).eq('banana_published', true).maybeSingle(),
-          client.from('listing_photos').select('path').eq('listing_id', id).order('position').limit(4),
-        ]);
-        if (!current) return;
-        if (item.error || photos.error) throw item.error || photos.error;
+        const item = await client.from('listings').select(listingFields)
+          .eq('id', id).eq('banana_published', true).maybeSingle();
+        if (current !== focus.current) return;
+        if (item.error) throw item.error;
         if (!item.data) {
+          setListing(null);
           setStatus('unavailable');
           return;
         }
-        const urls = photos.data.map(photo => client.storage.from('photos').getPublicUrl(photo.path).data.publicUrl);
-        setListing({ ...item.data, urls });
+        const listingData = item.data;
+        setListing(previous => ({ ...listingData, urls: previous?.urls || [] }));
         setStatus('ready');
-        if (userId) {
-          const favorite = await client.from('favorites').select('listing_id')
-            .eq('user_id', userId).eq('listing_id', id).maybeSingle();
-          if (current && !favorite.error) setSaved(Boolean(favorite.data));
+
+        const photos = client.from('listing_photos').select('path').eq('listing_id', id).order('position').limit(4);
+        const favorite = userId ? client.from('favorites').select('listing_id')
+          .eq('user_id', userId).eq('listing_id', id).maybeSingle() : null;
+        const [photoResult, favoriteResult] = await Promise.allSettled([photos, favorite]);
+        if (current !== focus.current) return;
+        const hasPhotos = photoResult.status === 'fulfilled' && !photoResult.value.error;
+        setPhotosUnavailable(!hasPhotos);
+        if (hasPhotos && photoResult.status === 'fulfilled') {
+          const urls = (photoResult.value.data ?? []).map(photo => client.storage.from('photos').getPublicUrl(photo.path).data.publicUrl);
+          setListing(previous => previous ? { ...previous, urls } : null);
+        }
+        if (favoriteResult.status === 'fulfilled' && favoriteResult.value && !favoriteResult.value.error) {
+          setSaved(Boolean(favoriteResult.value.data));
         }
       } catch {
-        if (current) setStatus('error');
+        if (current === focus.current) {
+          setListing(null);
+          setStatus('error');
+        }
       }
     }
     const timer = setTimeout(load, 0);
-    return () => { current = false; clearTimeout(timer); };
-  }, [id, userId]);
+    return () => { focus.current++; clearTimeout(timer); };
+  }, [id, request, userId]));
 
   const owner = Boolean(userId && listing?.seller_id === userId);
   const canReport = Boolean(userId && listing?.seller_id && listing.seller_id !== 'seed' && listing.banana_review_state === 'approved' && !owner);
@@ -87,15 +104,20 @@ function ListingDetails({ id, userId }) {
   function removeListing() {
     const client = backend;
     if (!client || !listing || !owner || busy) return;
+    const current = focus.current;
     Alert.alert('Remove listing?', 'This listing will be removed from Banana Marketplace.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: async () => {
+        if (current !== focus.current || requestInFlight.current) return;
+        requestInFlight.current = true;
         setBusy(true);
         try {
           await deleteOwnedListing(client, listing.id, userId);
-          router.dismissTo('/');
+          if (current === focus.current) router.dismissTo('/');
         } catch {
-          setNotice('Could not confirm removal. Check your connection and try again.');
+          if (current === focus.current) setNotice('Could not confirm removal. Check your connection and try again.');
+        } finally {
+          requestInFlight.current = false;
           setBusy(false);
         }
       } },
@@ -120,15 +142,18 @@ function ListingDetails({ id, userId }) {
   }
 
   async function openChat() {
-    if (!backend || !canReport || busy) return;
+    if (!backend || !canReport || busy || requestInFlight.current) return;
+    const current = focus.current;
+    requestInFlight.current = true;
     setBusy(true);
     try {
       const { data, error } = await backend.rpc('banana_open_chat', { p_listing_id: id });
       if (error || !data) throw error || new Error('Conversation unavailable');
-      router.push({ pathname: '/chat/[id]', params: { id: data } });
+      if (current === focus.current) router.push({ pathname: '/chat/[id]', params: { id: data } });
     } catch {
-      setNotice('Could not open the conversation.');
+      if (current === focus.current) setNotice('Could not open the conversation.');
     } finally {
+      requestInFlight.current = false;
       setBusy(false);
     }
   }
@@ -162,7 +187,7 @@ function ListingDetails({ id, userId }) {
     <ScrollView contentContainerStyle={styles.content}>
       {status === 'loading' && <ActivityIndicator accessibilityLabel="Loading listing" />}
       {status === 'unavailable' && <Text>This listing is unavailable.</Text>}
-      {status === 'error' && <Text>Could not load this listing. Go back and try again.</Text>}
+      {status === 'error' && <Button title="Could not load listing. Retry" onPress={() => setRequest(value => value + 1)} />}
       {listing && (
         <>
           <Text style={styles.heading}>{listing.title}</Text>
@@ -171,6 +196,7 @@ function ListingDetails({ id, userId }) {
             <Text>{listing.banana_review_state === 'pending' ? 'Waiting for listing review' : 'This listing was declined. Edit it to send it back for review.'}</Text>}
           <Text>{listing.city} · {listing.category}</Text>
           {listing.description ? <Text>{listing.description}</Text> : null}
+          {photosUnavailable && <Button title="Could not load photos. Retry" onPress={() => setRequest(value => value + 1)} />}
           {listing.urls.map((url, index) => (
             <Image key={url} source={{ uri: url }} style={styles.photo}
               resizeMode="contain" accessible accessibilityLabel={`Listing photo ${index + 1}`} />

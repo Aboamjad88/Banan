@@ -709,11 +709,19 @@ document.addEventListener('click',function(ev){
   else if(a==='fav'){toggleFav(id)}
   else if(a==='savedf'){S.saved=!S.saved;render()}
   else if(a==='sold'){
-    var l=byId(id);if(!l||!isMine(l))return;
-    SB.from('listings').update({sold:!l.sold}).eq('id',id).then(function(r){
-      if(r.error){toast(t('saveFail'));return}
-      l.sold=!l.sold;toast(t(l.sold?'soldMsg':'availMsg'));refreshData();
-    });
+    var l=byId(id);if(!l||!isMine(l)||b.disabled)return;
+    var owner=USER,sold=!l.sold;
+    b.disabled=true;
+    SB.from('listings').update({sold:sold}).eq('id',id).eq('seller_id',owner.id).select('id,sold').maybeSingle()
+      .then(function(r){
+        if(USER!==owner)return;
+        if(r.error||!r.data||r.data.id!==id)throw r.error||new Error('Listing update was not confirmed');
+        var current=byId(id);
+        if(current)current.sold=r.data.sold;
+        toast(t(r.data.sold?'soldMsg':'availMsg'));refreshData();
+      }).catch(function(){
+        if(USER===owner)toast(t('saveFail'));
+      }).finally(function(){b.disabled=false});
   }
   else if(a==='del'){var l2=byId(id);if(!l2||!isMine(l2))return;openConfirm(id,b)}
   else if(a==='report'){var l3=byId(id);if(!l3||isMine(l3)||!l3.sellerId||l3.sellerId==='seed')return;if(gate('needReport'))return;openReport(id,b)}
