@@ -43,6 +43,8 @@ export default function Marketplace() {
       <View style={styles.filters}>
         <Link href="/account" style={styles.link}>Account</Link>
         <Link href="/sell" style={styles.link}>Sell</Link>
+        <Link href="/saved" style={styles.link}>Saved</Link>
+        <Link href="/inbox" style={styles.link}>Inbox</Link>
       </View>
       <TextInput
         accessibilityLabel="Search listing titles"

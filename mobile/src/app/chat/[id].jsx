@@ -1,0 +1,121 @@
+import { useCallback, useRef, useState } from 'react';
+import { Alert, Button, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { backend } from '../../backend';
+import { useSession } from '../../useSession';
+
+export default function Chat() {
+  const { id } = useLocalSearchParams();
+  const userId = useSession()?.user.id;
+  if (!userId || !backend) return <Link href="/account" style={styles.content}>Sign in to view messages</Link>;
+  if (typeof id !== 'string') return <Text>Conversation unavailable.</Text>;
+  return <Thread key={userId + '/' + id} id={id} userId={userId} />;
+}
+
+/** @param {{id: string, userId: string}} props */
+function Thread({ id, userId }) {
+  const [items, setItems] = useState(/** @type {{id: string, sender_id: string, body: string}[]} */ ([]));
+  const [text, setText] = useState('');
+  const [notice, setNotice] = useState('Loading conversation…');
+  const [peer, setPeer] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [request, setRequest] = useState(0);
+  const generation = useRef(0);
+  const pending = useRef(false);
+
+  useFocusEffect(useCallback(() => {
+    const client = backend;
+    if (!client) return;
+    const current = ++generation.current;
+    let version = 0;
+    if (request) setNotice('Refreshing messages…');
+    const load = async () => {
+      const started = ++version;
+      try {
+        const chat = await client.from('chats').select('buyer_id,seller_id').eq('id', id).maybeSingle();
+        if (chat.error || !chat.data) throw chat.error || new Error('Conversation unavailable');
+        const messages = await client.from('messages').select('id,sender_id,body').eq('chat_id', id)
+          .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
+        if (messages.error) throw messages.error;
+        if (current === generation.current && started === version) {
+          setPeer(chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id);
+          setItems(messages.data.reverse());
+          setNotice('');
+        }
+      } catch {
+        if (current === generation.current && started === version) {
+          setPeer('');
+          setItems([]);
+          setNotice('This conversation is unavailable. Pull down to retry.');
+        }
+      }
+    };
+    void load();
+    const channel = client.channel('native-thread:' + userId + ':' + id)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'chat_id=eq.' + id }, () => { void load(); })
+      .subscribe();
+    return () => { generation.current++; void client.removeChannel(channel); };
+  }, [id, request, userId]));
+
+  async function send() {
+    if (!backend || pending.current || !peer || !text.trim()) return;
+    const current = generation.current;
+    pending.current = true;
+    setBusy(true);
+    try {
+      const { error } = await backend.from('messages').insert({ chat_id: id, sender_id: userId, body: text.trim() });
+      if (error) throw error;
+      if (current === generation.current) {
+        setText('');
+        setRequest(value => value + 1);
+      }
+    } catch {
+      if (current === generation.current) setNotice('Could not send the message. Try again.');
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  function block() {
+    const client = backend;
+    if (!client || !peer || pending.current) return;
+    Alert.alert('Block this user?', 'You will no longer be able to message each other.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Block', style: 'destructive', onPress: async () => {
+        setBusy(true);
+        try {
+          const { error } = await client.from('banana_user_blocks').insert({ blocker_id: userId, blocked_id: peer });
+          if (error && error.code !== '23505') throw error;
+          router.dismissTo('/inbox');
+        } catch {
+          setNotice('Could not block this user. Try again.');
+        } finally {
+          setBusy(false);
+        }
+      } },
+    ]);
+  }
+
+  return <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    {peer ? <Button title="Block user" onPress={block} disabled={busy} /> : null}
+    {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
+    <FlatList data={items} keyExtractor={item => item.id} refreshing={false}
+      onRefresh={() => setRequest(value => value + 1)}
+      renderItem={({ item }) => <View style={[styles.bubble, item.sender_id === userId && styles.own]}>
+        <Text>{item.body}</Text></View>} />
+    {peer ? <View style={styles.compose}>
+      <TextInput accessibilityLabel="Message" placeholder="Message" style={styles.input}
+        value={text} onChangeText={setText} editable={!busy} maxLength={2000} multiline />
+      <Button title="Send" onPress={send} disabled={busy || !text.trim()} />
+    </View> : null}
+  </KeyboardAvoidingView>;
+}
+
+const styles = StyleSheet.create({
+  content: { flex: 1, padding: 16, backgroundColor: '#fffcf0' },
+  bubble: { backgroundColor: 'white', padding: 10, marginVertical: 4, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '85%' },
+  own: { backgroundColor: '#fff3bf', alignSelf: 'flex-end' },
+  compose: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  input: { flex: 1, minHeight: 44, backgroundColor: 'white', borderColor: '#a48d48', borderWidth: 1, borderRadius: 8, padding: 8 },
+});

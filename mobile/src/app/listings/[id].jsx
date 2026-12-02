@@ -29,6 +29,7 @@ function ListingDetails({ id, userId }) {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [reported, setReported] = useState(false);
+  const [saved, setSaved] = useState(/** @type {boolean | null} */ (null));
 
   useEffect(() => {
     let current = true;
@@ -52,13 +53,18 @@ function ListingDetails({ id, userId }) {
         const urls = photos.data.map(photo => client.storage.from('photos').getPublicUrl(photo.path).data.publicUrl);
         setListing({ ...item.data, urls });
         setStatus('ready');
+        if (userId) {
+          const favorite = await client.from('favorites').select('listing_id')
+            .eq('user_id', userId).eq('listing_id', id).maybeSingle();
+          if (current && !favorite.error) setSaved(Boolean(favorite.data));
+        }
       } catch {
         if (current) setStatus('error');
       }
     }
     const timer = setTimeout(load, 0);
     return () => { current = false; clearTimeout(timer); };
-  }, [id]);
+  }, [id, userId]);
 
   const owner = Boolean(userId && listing?.seller_id === userId);
   const canReport = Boolean(userId && listing?.seller_id && listing.seller_id !== 'seed' && !owner);
@@ -94,6 +100,37 @@ function ListingDetails({ id, userId }) {
         }
       } },
     ]);
+  }
+
+  async function toggleSaved() {
+    if (!backend || !userId || saved === null || busy) return;
+    setBusy(true);
+    try {
+      const query = backend.from('favorites');
+      const { error } = saved
+        ? await query.delete().eq('user_id', userId).eq('listing_id', id)
+        : await query.insert({ user_id: userId, listing_id: id });
+      if (error && (saved || error.code !== '23505')) throw error;
+      setSaved(!saved);
+    } catch {
+      setNotice('Could not update your saved listings. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openChat() {
+    if (!backend || !canReport || busy) return;
+    setBusy(true);
+    try {
+      const { data, error } = await backend.rpc('banana_open_chat', { p_listing_id: id });
+      if (error || !data) throw error || new Error('Conversation unavailable');
+      router.push({ pathname: '/chat/[id]', params: { id: data } });
+    } catch {
+      setNotice('Could not open the conversation.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submitReport() {
@@ -136,6 +173,8 @@ function ListingDetails({ id, userId }) {
             <Image key={url} source={{ uri: url }} style={styles.photo}
               resizeMode="contain" accessible accessibilityLabel={`Listing photo ${index + 1}`} />
           ))}
+          {saved !== null && <Button title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
+          {canReport && <Button title="Message seller" disabled={busy} onPress={openChat} />}
           {owner && <>
             <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />
             {!busy && <Link href={{ pathname: '/sell', params: { id } }}>Edit listing</Link>}
