@@ -313,8 +313,8 @@ V.welcome=function(){
   return '<div class="langrow">'+langBtn()+'</div><div class="hero">'+BANANA.replace('width="34" height="34"','width="72" height="72"')+'<h1>'+esc(t(ed?'wEditH1':'wH1'))+'</h1>'+(ed?'':'<p>'+esc(t('wP'))+'</p>')+'</div>'+
   '<form class="page" id="regForm" novalidate>'+
   (S.reg?'<p class="err" style="text-align:center">'+esc(S.reg)+'</p>':'')+
-  '<label for="rName">'+esc(t('yourName'))+'<input class="in" id="rName" autocomplete="name" placeholder="'+esc(t('namePh'))+'" value="'+esc(nm)+'"><span class="err">'+esc(e.name||'')+'</span></label>'+
-  '<label for="rPhone">'+esc(t('phone'))+'<input class="in" id="rPhone" inputmode="tel" autocomplete="tel" placeholder="+252 61 555 0123" value="'+esc(S.priv.phone||'')+'"><span class="meta" style="margin:0">'+esc(t('phoneNote'))+'</span><span class="err">'+esc(e.phone||'')+'</span></label>'+
+  '<label for="rName">'+esc(t('yourName'))+'<input class="in" id="rName" maxlength="60" autocomplete="name" placeholder="'+esc(t('namePh'))+'" value="'+esc(nm)+'"><span class="err">'+esc(e.name||'')+'</span></label>'+
+  '<label for="rPhone">'+esc(t('phone'))+'<input class="in" id="rPhone" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="+252 61 555 0123" value="'+esc(S.priv.phone||'')+'"><span class="meta" style="margin:0">'+esc(t('phoneNote'))+'</span><span class="err">'+esc(e.phone||'')+'</span></label>'+
   '<label for="rCity">'+esc(t('yourCity'))+'<select class="in" id="rCity">'+CITIES.map(function(c){return '<option value="'+c+'"'+(c===cy?' selected':'')+'>'+esc(cityL(c))+'</option>'}).join('')+'</select></label>'+
   '<button class="btn" type="submit">'+esc(t(ed?'saveProfile':'create'))+'</button>'+
   (ed?'<button class="link" type="button" data-act="cancel">'+esc(t('cancel'))+'</button>':'<button class="link" type="button" data-act="guest">'+esc(t('guest'))+'</button>')+
@@ -357,7 +357,7 @@ V.chat=function(){
   (c.archived?'<p class="note">'+esc(t('archivedChat'))+'</p>':i?
     '<button class="mini" data-act="open" data-id="'+esc(i.id)+'"><img alt="" src="'+esc(img(i))+'"><div><b>'+esc(iTitle(i))+'</b><span class="meta">'+money(i.price)+' · '+esc(cityL(i.city))+'</span></div></button>':'')+
   (i&&i.sellerId==='seed'?'<p class="note" style="margin:0">'+esc(t('sample'))+'</p>':'')+'<div class="msgs" id="msgs">'+chatBody(i)+'</div></div>'+
-  ((c.id||i)&&!c.archived?'<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" maxlength="1000" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit">'+esc(t('send'))+'</button></div></form>':'');
+  ((c.id||i)&&!c.archived?'<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" maxlength="1000" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit"'+(c.sending?' disabled':'')+'>'+esc(t('send'))+'</button></div></form>':'');
 };
 function myChats(){
   var all={},k;
@@ -561,25 +561,55 @@ async function acceptMarketplaceRules(user){
   if(result.error||result.data!==true)throw result.error||new Error('Rules acceptance not confirmed');
   return USER===user;
 }
-function sendMsg(text){
+async function postChatMessage(message){
+  var result=await SB.from('messages').insert(message).select('id,sender_id,body,created_at').single();
+  if(result.error&&result.error.code==='23505'){
+    var stored=await SB.from('messages').select('id,sender_id,body,created_at')
+      .eq('id',message.id).eq('chat_id',message.chat_id).eq('sender_id',message.sender_id).eq('body',message.body).maybeSingle();
+    if(!stored.error&&stored.data)return stored.data;
+    if(stored.error)throw stored.error;
+  }
+  if(result.error||!result.data)throw result.error||new Error('Message was not confirmed');
+  return result.data;
+}
+function setChatSending(chat,sending){
+  chat.sending=sending;
+  if(S.activeChat!==chat)return;
+  var button=document.querySelector('#chatForm button[type="submit"]');
+  if(button)button.disabled=sending;
+}
+function sendMsg(text,fromComposer){
   text=(text||'').trim();
   var user=USER,ac=S.activeChat,l=ac&&byId(ac.listingId);
-  if(!text||!ac||ac.archived||(!ac.id&&(!l||!l.sellerId))||!SB||!user)return;
-  queue(async function(){
-    if(USER!==user||ac.archived||!(await acceptMarketplaceRules(user)))return;
+  if(!text||!ac||ac.sending||ac.archived||(!ac.id&&(!l||!l.sellerId))||!SB||!user)return;
+  setChatSending(ac,true);
+  return queue(async function(){
+    if(USER!==user||S.activeChat!==ac||ac.archived)return;
+    if(!(await acceptMarketplaceRules(user))||USER!==user||S.activeChat!==ac||ac.archived)return;
     if(!ac.id){
       var c=await SB.rpc('banana_open_chat',{p_listing_id:l.id});
-      if(c.error)throw c.error;
-      if(USER!==user)return;
+      if(c.error||!c.data)throw c.error||new Error('Conversation was not confirmed');
+      if(USER!==user||S.activeChat!==ac||ac.archived)return;
       ac.id=c.data;
-      if(S.activeChat===ac)watchMsgs(ac.id);
+      watchMsgs(ac.id);
     }
-    var m=await SB.from('messages').insert({chat_id:ac.id,sender_id:user.id,body:text}).select().single();
-    if(m.error)throw m.error;
+    if(!ac.outgoing||ac.outgoing.body!==text){
+      ac.outgoing={id:crypto.randomUUID(),chat_id:ac.id,sender_id:user.id,body:text};
+    }
+    var message=await postChatMessage(ac.outgoing);
+    ac.outgoing=null;
     if(USER!==user)return;
-    if(S.activeChat===ac)addMsg(m.data);
-    await loadChats();
-  }).catch(function(){if(USER===user)toast(t('msgFail'))});
+    if(S.activeChat===ac){
+      if(fromComposer){
+        var input=document.getElementById('chatIn');
+        if(input&&input.value.trim()===text)input.value='';
+      }
+      ac.loadVersion=(ac.loadVersion||0)+1;
+      addMsg(message);
+    }
+    await loadChats().catch(function(){});
+  }).catch(function(){if(USER===user&&S.activeChat===ac)toast(t('msgFail'))})
+    .finally(function(){setChatSending(ac,false)});
 }
 
 /* ---------- Saved items ---------- */
@@ -721,6 +751,16 @@ document.addEventListener('submit',function(ev){if(ev.target&&ev.target.id==='re
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&document.getElementById('reportBox'))closeReport()});
 document.addEventListener('click',function(ev){if(ev.target&&ev.target.id==='reportBox')closeReport()});
 
+async function saveWebProfile(user,name,city,phone){
+  if(USER!==user)return false;
+  var profile=await SB.from('profiles').upsert({id:user.id,name:name,city:city});
+  if(profile.error)throw profile.error;
+  if(USER!==user)return false;
+  var privateProfile=await SB.from('private_profiles').upsert({id:user.id,phone:phone});
+  if(privateProfile.error)throw privateProfile.error;
+  return USER===user;
+}
+
 /* ---------- Events ---------- */
 document.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-act]');if(!b)return;
@@ -814,18 +854,15 @@ document.addEventListener('submit',function(ev){
     if(p.replace(/\D/g,'').length<7)S.err.phone=t('errPhone');
     if(S.err.name||S.err.phone){render();return}
     if(!USER){go('auth');return}
-    var wasEdit=S.editing;
-    SB.from('profiles').upsert({id:USER.id,name:n,city:c}).then(function(r1){
-      if(r1.error)throw r1.error;
-      return SB.from('private_profiles').upsert({id:USER.id,phone:p});
-    }).then(function(r2){
-      if(r2.error)throw r2.error;
-      S.priv.phone=p;S.users[USER.id]={name:n,city:c};
+    var user=USER,wasEdit=S.editing;
+    saveWebProfile(user,n,c,p).then(function(saved){
+      if(!saved||USER!==user)return;
+      S.priv.phone=p;S.users[user.id]={name:n,city:c};
       S.reg='';S.editing=false;S.city='All';
       toast(wasEdit?t('profSaved'):t('welcome',{n:n.split(' ')[0]}));go(wasEdit?'me':'home');
-    }).catch(function(){toast(t('saveFail'))});
+    }).catch(function(){if(USER===user)toast(t('saveFail'))});
   }
-  else if(f==='chatForm'){var i=document.getElementById('chatIn');var tx=i.value;i.value='';sendMsg(tx);i.focus()}
+  else if(f==='chatForm'){var i=document.getElementById('chatIn');sendMsg(i.value,true);i.focus()}
   else if(f==='postForm'){
     if(S.posting)return;
     var d=S.draft;

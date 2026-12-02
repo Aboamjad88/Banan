@@ -27,6 +27,7 @@ test('queued send is discarded if the account changed before it runs', async () 
     const SB = { from: () => { throw new Error('unexpected write'); } };
     const byId = () => ({ id: 'listing', sellerId: 'seller' });
     const queue = (callback) => { pending = callback; return Promise.resolve(); };
+    const setChatSending = (chat, sending) => { chat.sending = sending; };
     ${functionSource('sendMsg')}
     sendMsg('private text');
     USER = { id: 'current' };
@@ -80,15 +81,90 @@ test('an existing web conversation can send even if its listing is outside the l
     const acceptMarketplaceRules = async () => true;
     let work;
     const queue = callback => (work = callback());
+    const crypto = { randomUUID: () => 'generated-id' };
+    const setChatSending = (chat, sending) => { chat.sending = sending; };
     const SB = { from: () => ({
       insert(row) { return { select: () => ({ single: async () => ({ data: row }) }) }; }
     }) };
     let sent;
     const addMsg = row => { sent = row; };
     const loadChats = async () => {};
+    ${functionSource('postChatMessage')}
     ${functionSource('sendMsg')}
     sendMsg('Still interested');
     return work.then(() => sent);
   `)();
-  assert.deepEqual(sent, { chat_id: 'existing-chat', sender_id: 'buyer', body: 'Still interested' });
+  assert.deepEqual(sent, { id: 'generated-id', chat_id: 'existing-chat', sender_id: 'buyer', body: 'Still interested' });
+});
+
+test('a web chat retry keeps the draft and confirms the original message ID', async () => {
+  const result = await new Function(`
+    const USER = { id: 'buyer' };
+    const S = { activeChat: { id: 'chat', listingId: 'listing' } };
+    const input = { value: 'My draft' };
+    const button = { disabled: false };
+    const document = { getElementById: () => input, querySelector: () => button };
+    const byId = () => ({ id: 'listing' });
+    const acceptMarketplaceRules = async () => true;
+    const queue = async callback => callback();
+    const attempts = [];
+    const readFilters = {};
+    const shown = [];
+    const errors = [];
+    const toast = text => errors.push(text);
+    const t = text => text;
+    const addMsg = row => shown.push(row.id);
+    const loadChats = async () => {};
+    let nextId = 0;
+    const crypto = { randomUUID: () => 'id-' + (++nextId) };
+    const SB = { from: () => ({
+      insert(row) {
+        attempts.push(row);
+        return { select: () => ({ single: async () => ({
+          error: { code: attempts.length === 1 ? 'network' : '23505' }
+        }) }) };
+      },
+      select() { return this; },
+      eq(field, value) { readFilters[field] = value; return this; },
+      async maybeSingle() { return { data: attempts[0] }; }
+    }) };
+    ${functionSource('postChatMessage')}
+    ${functionSource('setChatSending')}
+    ${functionSource('sendMsg')}
+    return (async () => {
+      const first = sendMsg(input.value, true);
+      const disabledDuringSend = button.disabled;
+      const duplicateClick = sendMsg(input.value, true);
+      await first;
+      const draftAfterFailure = input.value;
+      await sendMsg(input.value, true);
+      return { attempts, readFilters, shown, errors, draftAfterFailure, draftAfterSuccess: input.value,
+        disabledDuringSend, duplicateClick, disabledAfterRetry: button.disabled };
+    })();
+  `)();
+  const payload = { id: 'id-1', chat_id: 'chat', sender_id: 'buyer', body: 'My draft' };
+  assert.deepEqual(result, {
+    attempts: [payload, payload], readFilters: payload, shown: ['id-1'], errors: ['msgFail'],
+    draftAfterFailure: 'My draft', draftAfterSuccess: '',
+    disabledDuringSend: true, duplicateClick: undefined, disabledAfterRetry: false,
+  });
+});
+
+test('a web profile save stops before the private write when the active account changes', async () => {
+  const result = await new Function(`
+    let USER = { id: 'old-account' };
+    const writes = [];
+    let finish;
+    const SB = { from: table => ({
+      upsert(row) { writes.push({ table, row }); return new Promise(resolve => { finish = resolve; }); }
+    }) };
+    ${functionSource('saveWebProfile')}
+    const saving = saveWebProfile(USER, 'Old name', 'Bosaso', '+252 test number');
+    USER = { id: 'new-account' };
+    finish({});
+    return saving.then(saved => ({ saved, writes }));
+  `)();
+  assert.deepEqual(result, {
+    saved: false, writes: [{ table: 'profiles', row: { id: 'old-account', name: 'Old name', city: 'Bosaso' } }],
+  });
 });
