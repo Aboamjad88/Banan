@@ -40,14 +40,14 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       create policy storage_object on storage.objects to authenticated using (true) with check (true);
     `);
     for (const file of [
-      '202612010001_report_moderation.sql',
-      '202612020001_listing_photo_cleanup.sql',
-      '202612020003_native_listings.sql',
-      '202612020004_marketplace_chat_safety.sql',
-      '202612020007_listing_review.sql',
-      '202612020008_marketplace_rules.sql',
-      '202612020010_listing_photo_review_integrity.sql',
-      '202612020011_validate_listing_content.sql',
+      '20261202063415_report_moderation.sql',
+      '20261202063435_listing_photo_cleanup.sql',
+      '20261202063444_native_listings.sql',
+      '20261202063448_marketplace_chat_safety.sql',
+      '20261202064004_listing_review.sql',
+      '20261202064226_marketplace_rules.sql',
+      '20261202064236_listing_photo_review_integrity.sql',
+      '20261202064241_validate_listing_content.sql',
     ]) await db.exec(readFileSync(join(__dirname, '../supabase/migrations', file), 'utf8'));
 
     await q('insert into auth.users values ($1),($2),($3)', [seller, buyer, moderator]);

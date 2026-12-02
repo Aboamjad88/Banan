@@ -22,7 +22,7 @@ const { join } = require('node:path');
     grant insert, update, select on storage.objects to authenticated;
     create policy fixture_storage on storage.objects to authenticated using (true) with check (true);
   `);
-  await db.exec(fs.readFileSync(join(__dirname, '../supabase/migrations/202612020001_listing_photo_cleanup.sql'), 'utf8'));
+  await db.exec(fs.readFileSync(join(__dirname, '../supabase/migrations/20261202063435_listing_photo_cleanup.sql'), 'utf8'));
   const q = async (sql, params) => (await db.query(sql, params)).rows;
   await q('insert into public.listings (id, seller_id) values ($1,$2),($3,$2)', [listing, seller, empty]);
   await q("update public.listings set sold=true where id=$1", [listing]);

@@ -26,7 +26,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       grant select on public.listings to anon, authenticated;
       create policy listing_reads on public.listings for select to anon, authenticated using (true);
     `);
-    for (const file of ['202612020001_listing_photo_cleanup.sql', '202612020003_native_listings.sql']) {
+    for (const file of ['20261202063435_listing_photo_cleanup.sql', '20261202063444_native_listings.sql']) {
       await db.exec(readFileSync(join(__dirname, '../supabase/migrations', file), 'utf8'));
     }
     await queries('insert into public.listings (id,seller_id,banana_published) values ($1,$2,false)', [listing, seller]);

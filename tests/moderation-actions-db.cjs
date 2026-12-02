@@ -33,10 +33,10 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       alter table storage.objects enable row level security;
     `);
     for (const file of [
-      '202612010001_report_moderation.sql',
-      '202612020001_listing_photo_cleanup.sql',
-      '202612020005_account_deletion_requests.sql',
-      '202612020006_moderation_actions.sql',
+      '20261202063415_report_moderation.sql',
+      '20261202063435_listing_photo_cleanup.sql',
+      '20261202063452_account_deletion_requests.sql',
+      '20261202063618_moderation_actions.sql',
     ]) await db.exec(readFileSync(join(__dirname, '../supabase/migrations', file), 'utf8'));
 
     await q('insert into auth.users values ($1),($2),($3)', [seller, buyer, moderator]);

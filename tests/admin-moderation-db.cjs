@@ -30,7 +30,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       grant usage on sequence public.reports_id_seq to authenticated;
       create policy fixture_report_insert on public.reports for insert to authenticated with check (true);
     `);
-    await db.exec(readFileSync(join(__dirname, '../supabase/migrations/202612010001_report_moderation.sql'), 'utf8'));
+    await db.exec(readFileSync(join(__dirname, '../supabase/migrations/20261202063415_report_moderation.sql'), 'utf8'));
     await q('insert into auth.users values ($1)', [moderator]);
     await q('insert into banana_private.moderators values ($1)', [moderator]);
     await q('insert into public.listings values ($1, $2)', [listing, seller]);
