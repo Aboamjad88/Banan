@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const functionSource = (name) => html.match(new RegExp('(?:async )?function ' + name + '\\([^\\n]*\\n[\\s\\S]*?\\n\\}'))[0];
+
+test('late chat responses cannot populate a different account', async () => {
+  const result = await new Function(`
+    let USER = { id: 'previous' };
+    const S = { chatsB: {} };
+    let finish;
+    const SB = { from: () => ({ select: () => ({ order: () => new Promise(r => { finish = r; }) }) }) };
+    ${functionSource('loadChats')}
+    const loading = loadChats();
+    USER = { id: 'current' };
+    finish({ data: [{ id: 'private' }] });
+    return loading.then(() => S.chatsB);
+  `)();
+  assert.deepEqual(result, {});
+});
+
+test('queued send is discarded if the account changed before it runs', async () => {
+  const result = await new Function(`
+    let USER = { id: 'previous' }, pending;
+    const S = { activeChat: { id: 'chat', listingId: 'listing' } };
+    const SB = { from: () => { throw new Error('unexpected write'); } };
+    const byId = () => ({ id: 'listing', sellerId: 'seller' });
+    const queue = (callback) => { pending = callback; return Promise.resolve(); };
+    ${functionSource('sendMsg')}
+    sendMsg('private text');
+    USER = { id: 'current' };
+    return pending();
+  `)();
+  assert.equal(result, undefined);
+});
+
+test('a late chat message cannot render in another thread', async () => {
+  const result = await new Function(`
+    let USER = { id: 'same user' }, finish;
+    const S = { activeChat: { id: 'old' }, msgs: [] };
+    const SB = { from: () => ({
+      select: () => ({ eq: () => ({ order: () => new Promise(r => { finish = r; }) }) })
+    }) };
+    ${functionSource('loadMsgs')}
+    const loading = loadMsgs('old');
+    S.activeChat = { id: 'new' };
+    finish({ data: [{ id: 'private' }] });
+    return loading.then(() => S.msgs);
+  `)();
+  assert.deepEqual(result, []);
+});

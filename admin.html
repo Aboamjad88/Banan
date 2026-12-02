@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banana Marketplace Moderation</title>
+  <style>
+    body { max-width: 48rem; margin: auto; padding: 1rem; font: 1rem system-ui; background: #fffbea; color: #292211; }
+    input, button { font: inherit; padding: .55rem; margin: .25rem; }
+    article { background: white; padding: 1rem; margin: 1rem 0; border: 1px solid #dfd2a5; border-radius: .6rem; overflow-wrap: anywhere; }
+    button { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Marketplace moderation</h1>
+  <form id="signin" hidden>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button>Sign in</button>
+  </form>
+  <button id="signout" hidden>Sign out</button>
+  <button id="history" type="button" hidden>Show reviewed reports</button>
+  <p id="status" role="status">Connecting…</p>
+  <section id="reports" aria-label="Open reports"></section>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
+  <script>
+    const config = {"url": "https://htmxeutnqgrzzrwchbpp.supabase.co", "anonKey": "sb_publishable_Wqpz0eG907sFI3ev4_0IWg_pMxSHBcp"};
+    const signin = document.querySelector('#signin');
+    const signout = document.querySelector('#signout');
+    const status = document.querySelector('#status');
+    const history = document.querySelector('#history');
+    const reports = document.querySelector('#reports');
+
+    async function start() {
+      if (!window.supabase) throw new Error('Could not load the database client.');
+      const client = window.supabase.createClient(config.url, config.anonKey);
+      let refreshVersion = 0;
+      let reviewing = false;
+      let showReviewed = false;
+      let accountId = null;
+
+      function addText(card, tag, text) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        card.append(element);
+      }
+
+      async function refresh() {
+        const version = ++refreshVersion;
+        clearReports();
+        const session = await client.auth.getSession();
+        if (version !== refreshVersion) return;
+        if (session.error) throw session.error;
+        const userId = session.data.session?.user.id ?? null;
+        if (accountId !== userId) showReviewed = false;
+        accountId = userId;
+        const signedIn = Boolean(userId);
+        signin.hidden = signedIn;
+        signout.hidden = !signedIn;
+        if (!signedIn) {
+          status.textContent = 'Sign in with a moderator account.';
+          return;
+        }
+
+        const { data, error } = await client.rpc('banana_moderation_reports', { p_reviewed: showReviewed });
+        if (version !== refreshVersion) return;
+        if (error) {
+          status.textContent = error.code === '42501' ? 'Moderator access required.' : 'Could not load the moderation queue.';
+          return;
+        }
+        history.hidden = false;
+        history.textContent = showReviewed ? 'Show open reports' : 'Show reviewed reports';
+        reports.setAttribute('aria-label', showReviewed ? 'Reviewed reports' : 'Open reports');
+        status.textContent = showReviewed
+          ? (data.length ? 'Reviewed reports' : 'No reviewed reports.')
+          : (data.length ? 'Open reports' : 'No open reports.');
+        for (const report of data) {
+          const card = document.createElement('article');
+          addText(card, 'h2', report.listing_title || 'Listing');
+          addText(card, 'p', report.reason || 'No reason supplied');
+          if (report.details) addText(card, 'p', report.details);
+          if (report.review_decision) {
+            addText(card, 'p', report.review_decision === 'resolved' ? 'Resolved' : 'Dismissed');
+            reports.append(card);
+            continue;
+          }
+          for (const decision of ['resolved', 'dismissed']) {
+            const button = document.createElement('button');
+            button.textContent = decision === 'resolved' ? 'Mark resolved' : 'Dismiss';
+            button.onclick = async () => {
+              if (reviewing || version !== refreshVersion) return;
+              reviewing = true;
+              button.disabled = true;
+              try {
+                const result = await client.rpc('banana_review_report', {
+                  p_report_id: report.id,
+                  p_decision: decision
+                });
+                if (result.error) throw result.error;
+                if (version === refreshVersion) {
+                  await refresh();
+                  if (version + 1 === refreshVersion && result.data !== decision) status.textContent = 'This report already has a different review decision.';
+                }
+              } catch {
+                if (version === refreshVersion) status.textContent = 'Could not save the review. Try again.';
+              } finally {
+                reviewing = false;
+                button.disabled = false;
+              }
+            };
+            card.append(button);
+          }
+          reports.append(card);
+        }
+      }
+
+      function clearReports() {
+        reports.replaceChildren();
+        history.hidden = true;
+        status.textContent = 'Loading…';
+      }
+
+      function load() {
+        const pending = refresh();
+        const version = refreshVersion;
+        pending.catch(() => {
+          if (version === refreshVersion) status.textContent = 'Could not connect to moderation.';
+        });
+      }
+
+      history.onclick = () => {
+        showReviewed = !showReviewed;
+        load();
+      };
+
+      signin.onsubmit = async (event) => {
+        event.preventDefault();
+        const fields = new FormData(signin);
+        const submit = signin.querySelector('button');
+        submit.disabled = true;
+        try {
+          const result = await client.auth.signInWithPassword({
+            email: fields.get('email').trim(),
+            password: fields.get('password')
+          });
+          if (result.error) throw result.error;
+          signin.reset();
+          await refresh();
+        } catch {
+          status.textContent = 'Could not sign in. Check your credentials and connection.';
+        } finally {
+          submit.disabled = false;
+        }
+      };
+
+      signout.onclick = async () => {
+        try {
+          const result = await client.auth.signOut();
+          if (result.error) throw result.error;
+          await refresh();
+        } catch {
+          status.textContent = 'Could not sign out. Try again.';
+        }
+      };
+      client.auth.onAuthStateChange((event, session) => {
+        if (event === 'INITIAL_SESSION' || (session?.user.id ?? null) === accountId) return;
+        refreshVersion++;
+        clearReports();
+        setTimeout(load, 0);
+      });
+      await refresh();
+    }
+
+    start().catch(error => { status.textContent = error.message; });
+  </script>
+</body>
+</html>

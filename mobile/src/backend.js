@@ -1,0 +1,28 @@
+import 'react-native-url-polyfill/auto';
+import { createClient } from '@supabase/supabase-js';
+
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+export const backend = url && key ? createClient(url, key, {
+  auth: { persistSession: false, detectSessionInUrl: false },
+}) : null;
+
+/**
+ * @typedef {object} Listing
+ * @property {string} id
+ * @property {string} title
+ * @property {string|null} description
+ * @property {number} price
+ * @property {string} city
+ * @property {string} category
+ * @property {boolean} sold
+ * @property {string|null} seller_id
+ */
+export const listingFields = 'id,title,description,price,city,category,sold,seller_id';
+export const cities = ['Bosaso', 'Mogadishu', 'Hargeisa', 'Kismayo', 'Baidoa', 'Garowe', 'Beledweyne', 'Galkayo'];
+
+/** @param {number} value */
+export function priceLabel(value) {
+  return '$' + Number(value).toLocaleString('en-US');
+}

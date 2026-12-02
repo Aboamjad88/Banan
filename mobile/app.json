@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Banana Marketplace",
+    "slug": "banana-marketplace",
+    "scheme": "bananamarket",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "plugins": [
+      "expo-router"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.bananamarketplace.app"
+    },
+    "android": {
+      "package": "com.bananamarketplace.app",
+      "allowBackup": false
+    },
+    "icon": "./assets/banana-marketplace-icon.png"
+  }
+}

@@ -463,16 +463,21 @@ async function loadProfiles(){
   S.users=m;
 }
 async function loadChats(){
-  if(!USER){S.chatsB={};S.chatsS={};return}
+  var user=USER;
+  if(!user){S.chatsB={};S.chatsS={};return}
   var c=await SB.from('chats').select('*').order('last_at',{ascending:false});
+  if(USER!==user||c.error)return;
   var m={};
   (c.data||[]).forEach(function(r){m[r.id]={id:r.id,listingId:r.listing_id,buyerId:r.buyer_id,sellerId:r.seller_id,lastText:r.last_text||'',lastFrom:r.last_sender,ts:Date.parse(r.last_at)}});
   S.chatsB=m;S.chatsS={};
 }
 async function loadMine(){
-  if(!USER){S.priv={favs:[],phone:''};S.chatsB={};S.chatsS={};return}
-  var p=await SB.from('private_profiles').select('phone').eq('id',USER.id).maybeSingle();
-  var f=await SB.from('favorites').select('listing_id').eq('user_id',USER.id);
+  var user=USER;
+  if(!user){S.priv={favs:[],phone:''};S.chatsB={};S.chatsS={};return}
+  var p=await SB.from('private_profiles').select('phone').eq('id',user.id).maybeSingle();
+  if(USER!==user)return;
+  var f=await SB.from('favorites').select('listing_id').eq('user_id',user.id);
+  if(USER!==user)return;
   S.priv={phone:(p.data&&p.data.phone)||'',favs:(f.data||[]).map(function(r){return r.listing_id})};
   await loadChats();
 }
@@ -485,15 +490,18 @@ function addMsg(r){
   refreshData();
 }
 async function loadMsgs(chatId){
+  var user=USER,chat=S.activeChat;
+  if(!user||!chat||chat.id!==chatId)return;
   var r=await SB.from('messages').select('*').eq('chat_id',chatId).order('created_at',{ascending:true});
-  if(r.error||!S.activeChat||S.activeChat.id!==chatId)return;
+  if(r.error||USER!==user||S.activeChat!==chat)return;
   S.msgs=(r.data||[]).map(normMsg);refreshData();
 }
 function stopMsgs(){if(S.msgChan&&SB){SB.removeChannel(S.msgChan)}S.msgChan=null}
 function watchMsgs(chatId){
   stopMsgs();
+  var user=USER,chat=S.activeChat;
   S.msgChan=SB.channel('chat-'+chatId).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){
-    if(S.activeChat&&S.activeChat.id===chatId)addMsg(p.new);
+    if(USER===user&&S.activeChat===chat&&chat&&chat.id===chatId)addMsg(p.new);
   }).subscribe();
 }
 async function openChat(listingId,buyerId,from){
@@ -505,35 +513,34 @@ async function openChat(listingId,buyerId,from){
 }
 function sendMsg(text){
   text=(text||'').trim();
-  var ac=S.activeChat,l=ac&&byId(ac.listingId);
-  if(!text||!l||!SB||!USER)return;
-  var mineCount=S.msgs.filter(function(m){return m.from===UID}).length;
+  var user=USER,ac=S.activeChat,l=ac&&byId(ac.listingId);
+  if(!text||!l||!l.sellerId||!SB||!user)return;
   queue(async function(){
+    if(USER!==user)return;
     if(!ac.id){
-      var c=await SB.from('chats').insert({listing_id:l.id,buyer_id:USER.id,seller_id:l.sellerId||null}).select().single();
+      var c=await SB.from('chats').insert({listing_id:l.id,buyer_id:user.id,seller_id:l.sellerId}).select().single();
       if(c.error)throw c.error;
-      ac.id=c.data.id;watchMsgs(ac.id);
+      if(USER!==user)return;
+      ac.id=c.data.id;
+      if(S.activeChat===ac)watchMsgs(ac.id);
     }
-    var m=await SB.from('messages').insert({chat_id:ac.id,sender_id:USER.id,body:text}).select().single();
+    var m=await SB.from('messages').insert({chat_id:ac.id,sender_id:user.id,body:text}).select().single();
     if(m.error)throw m.error;
-    addMsg(m.data);
+    if(USER!==user)return;
+    if(S.activeChat===ac)addMsg(m.data);
     await loadChats();
-  }).then(function(){
-    if(!l.sellerId){
-      var reply=t('r'+((mineCount%4)+1));
-      setTimeout(function(){SB.rpc('sample_reply',{p_chat:ac.id,p_body:reply}).then(function(){return loadMsgs(ac.id)}).then(loadChats)},1100);
-    }
-  }).catch(function(){toast(t('msgFail'))});
+  }).catch(function(){if(USER===user)toast(t('msgFail'))});
 }
 
 /* ---------- Saved items ---------- */
 function toggleFav(id){
   if(!USER){S.reg=t('needFav');S.err={};go('auth');return}
-  var on=S.priv.favs.indexOf(id)>-1;
+  var user=USER,on=S.priv.favs.indexOf(id)>-1;
   S.priv.favs=on?S.priv.favs.filter(function(x){return x!==id}):S.priv.favs.concat([id]);
   refreshData();
-  var op=on?SB.from('favorites').delete().eq('user_id',USER.id).eq('listing_id',id):SB.from('favorites').insert({user_id:USER.id,listing_id:id});
+  var op=on?SB.from('favorites').delete().eq('user_id',user.id).eq('listing_id',id):SB.from('favorites').insert({user_id:user.id,listing_id:id});
   op.then(function(r){
+    if(USER!==user)return;
     if(r.error){S.priv.favs=on?S.priv.favs.concat([id]):S.priv.favs.filter(function(x){return x!==id});refreshData();toast(t('saveFail'))}
   });
 }
@@ -641,8 +648,8 @@ function closeReport(){
 function submitReport(form){
   var send=document.getElementById('rSend'),no=document.getElementById('rCancel');
   if(send&&send.disabled)return;
-  var l=byId(form.dataset.id);
-  if(!l||!UID||isMine(l)||!l.sellerId||l.sellerId==='seed'){closeReport();return}
+  var user=USER,l=byId(form.dataset.id);
+  if(!l||!user||isMine(l)||!l.sellerId||l.sellerId==='seed'){closeReport();return}
   var chosen=form.querySelector('input[name=rreason]:checked');
   if(!chosen){toast(t('reportPick'));return}
   if(reportedList().indexOf(l.id)>=0){closeReport();toast(t('reportDup'));return}
@@ -650,13 +657,14 @@ function submitReport(form){
   send.disabled=true;no.disabled=true;
   /* Only these 5 fields are sent. No .select(): ordinary users may insert but not read reports. */
   SB.from('reports').insert({reporter_id:UID,listing_id:l.id,reported_seller_id:l.sellerId,listing_title:l.title,reason:chosen.value,details:det}).then(function(r){
+    if(USER!==user)return;
     if(r&&r.error){
       if(r.error.code==='23505'){markReported(l.id);closeReport();toast(t('reportDup'));return}
       throw r.error;
     }
     markReported(l.id);closeReport();toast(t('reportThanks'));
   }).then(null,function(){
-    send.disabled=false;no.disabled=false;toast(t('saveFail'));
+    if(USER===user){send.disabled=false;no.disabled=false;toast(t('saveFail'));}
   });
 }
 document.addEventListener('submit',function(ev){if(ev.target&&ev.target.id==='reportForm'){ev.preventDefault();submitReport(ev.target)}});
@@ -734,7 +742,7 @@ document.addEventListener('submit',function(ev){
     (up?SB.auth.signUp({email:em,password:pw,options:{emailRedirectTo:SITE_URL}}):SB.auth.signInWithPassword({email:em,password:pw})).then(function(r){
       if(r.error){S.err={pass:t('authFail')};render();document.getElementById('aEmail').value=em;return}
       if(!r.data.session){S.reg=t('checkMail');S.authMode='in';render();return}
-      setUser(r.data.session.user);
+      if(UID!==r.data.session.user.id)setUser(r.data.session.user);
       return loadMine().then(function(){
         S.reg='';
         if(!isReg()){S.editing=false;go('welcome')}else go('home');
@@ -810,6 +818,12 @@ render();routeHash();
       var nu=session?session.user:null;
       if((nu&&nu.id)===(USER&&USER.id))return;
       setUser(nu);
+      stopMsgs();
+      confirmOpener=null;closeConfirm();reportOpener=null;closeReport();
+      S.activeChat=null;S.msgs=[];S.chatsB={};S.chatsS={};S.priv={favs:[],phone:''};
+      S.draft={photos:[]};
+      if(['chat','msgs','post','me','welcome'].indexOf(S.view)>-1)go('home');
+      else if(S.ready&&S.view!=='auth')render();
       setTimeout(function(){loadMine().then(function(){refreshData()})},0);
     });
     await Promise.all([loadListings(),loadProfiles()]);
