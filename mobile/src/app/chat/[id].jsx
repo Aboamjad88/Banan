@@ -1,7 +1,9 @@
+import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Button, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend } from '../../backend';
+import { sendChatMessage } from '../../chatApi';
 import { useSession } from '../../useSession';
 
 export default function Chat() {
@@ -22,6 +24,7 @@ function Thread({ id, userId }) {
   const [request, setRequest] = useState(0);
   const generation = useRef(0);
   const pending = useRef(false);
+  const attempt = useRef(/** @type {import('../../chatApi').OutgoingMessage | null} */ (null));
 
   useFocusEffect(useCallback(() => {
     const client = backend;
@@ -70,10 +73,12 @@ function Thread({ id, userId }) {
         router.push('/rules');
         return;
       }
-      const { error } = await backend.from('messages').insert({ chat_id: id, sender_id: userId, body: text.trim() });
-      if (error) throw error;
+      const body = text.trim();
+      if (attempt.current?.body !== body) attempt.current = { id: randomUUID(), chat_id: id, sender_id: userId, body };
+      await sendChatMessage(backend, attempt.current);
+      attempt.current = null;
+      setText(value => value.trim() === body ? '' : value);
       if (current === generation.current) {
-        setText('');
         setRequest(value => value + 1);
       }
     } catch {
@@ -88,11 +93,23 @@ function Thread({ id, userId }) {
   function report(messageId) {
     const client = backend;
     if (!client || pending.current) return;
+    const current = generation.current;
     Alert.alert('Report this message?', 'This sends a copy of the message to Banana Marketplace moderators.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Report', onPress: async () => {
-        const { error } = await client.rpc('banana_report_message', { p_message_id: messageId });
-        setNotice(error ? 'Could not report the message.' : 'Message reported.');
+        if (pending.current || current !== generation.current) return;
+        pending.current = true;
+        setBusy(true);
+        try {
+          const { error } = await client.rpc('banana_report_message', { p_message_id: messageId });
+          if (error) throw error;
+          if (current === generation.current) setNotice('Message reported.');
+        } catch {
+          if (current === generation.current) setNotice('Could not report the message.');
+        } finally {
+          pending.current = false;
+          setBusy(false);
+        }
       } },
     ]);
   }
@@ -100,17 +117,21 @@ function Thread({ id, userId }) {
   function block() {
     const client = backend;
     if (!client || !peer || pending.current) return;
+    const current = generation.current;
     Alert.alert('Block this user?', 'You will no longer be able to message each other.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Block', style: 'destructive', onPress: async () => {
+        if (pending.current || current !== generation.current) return;
+        pending.current = true;
         setBusy(true);
         try {
           const { error } = await client.from('banana_user_blocks').insert({ blocker_id: userId, blocked_id: peer });
           if (error && error.code !== '23505') throw error;
-          router.dismissTo('/inbox');
+          if (current === generation.current) router.dismissTo('/inbox');
         } catch {
-          setNotice('Could not block this user. Try again.');
+          if (current === generation.current) setNotice('Could not block this user. Try again.');
         } finally {
+          pending.current = false;
           setBusy(false);
         }
       } },

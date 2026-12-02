@@ -27,12 +27,13 @@ function Threads({ userId }) {
       try {
         const chats = await client.rpc('banana_inbox', { p_limit: 100 });
         if (chats.error) throw chats.error;
-        const ids = [...new Set(chats.data.map(chat => chat.listing_id).filter(Boolean))];
+        const rows = /** @type {{id: string, listing_id: string | null, last_text: string | null}[]} */ (chats.data ?? []);
+        const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
         const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
         const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
         if (current && started === version) {
-          setItems(chats.data.map(chat => ({ ...chat, title: names.get(chat.listing_id) || 'Listing conversation' })));
-          setStatus(chats.data.length ? '' : 'No conversations yet.');
+          setItems(rows.map(chat => ({ ...chat, title: (chat.listing_id && names.get(chat.listing_id)) || 'Listing conversation' })));
+          setStatus(rows.length ? '' : 'No conversations yet.');
         }
       } catch {
         if (current && started === version) {
