@@ -3,6 +3,8 @@ import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextIn
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, categories, cities, listingFields, priceLabel } from '../backend';
 
+import { signListingPhotos } from '../listingApi';
+
 const pageSize = 30;
 
 export default function Marketplace() {
@@ -22,7 +24,7 @@ export default function Marketplace() {
     const load = async () => {
       setStatus('loading');
       let listings = client.from('listings').select(listingFields)
-        .eq('banana_published', true).eq('banana_review_state', 'approved')
+        .eq('banana_published', true).eq('banana_review_state', 'approved').eq('hidden', false)
         .order('created_at', { ascending: false }).order('id').range(page * pageSize, (page + 1) * pageSize - 1);
       if (city) listings = listings.eq('city', city);
       if (category) listings = listings.eq('category', category);
@@ -47,9 +49,9 @@ export default function Marketplace() {
         const photos = await client.from('listing_photos').select('listing_id,path')
           .in('listing_id', loaded.map(item => item.id)).eq('position', 0);
         if (current && !photos.error) {
-          const thumbnails = new Map(photos.data.map(photo => [
-            photo.listing_id, client.storage.from('photos').getPublicUrl(photo.path).data.publicUrl,
-          ]));
+          const signed = await signListingPhotos(client, photos.data.map(photo => photo.path));
+          if (!current) return;
+          const thumbnails = new Map(photos.data.map(photo => [photo.listing_id, signed.get(photo.path)]));
           setItems(loaded.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
         }
       } catch {

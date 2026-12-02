@@ -111,6 +111,24 @@
         reports.setAttribute('aria-label', headings[queue]);
         status.textContent = data.length ? headings[queue] : 'No ' + headings[queue].toLowerCase() + '.';
 
+        const photoUrls = new Map();
+        if (queue === 'new') {
+          const paths = [...new Set(data.flatMap(row => row.paths))];
+          for (let offset = 0; offset < paths.length; offset += 100) {
+            try {
+              const { data: signed, error: imageError } = await client.storage.from('photos')
+                .createSignedUrls(paths.slice(offset, offset + 100), 300);
+              if (version !== refreshVersion) return;
+              if (imageError) continue;
+              for (const photo of signed) {
+                if (photo.path && photo.signedUrl && !photo.error) photoUrls.set(photo.path, photo.signedUrl);
+              }
+            } catch {
+              if (version !== refreshVersion) return;
+            }
+          }
+        }
+
         function action(card, label, routine, args, confirmText, formatResult) {
           const button = document.createElement('button');
           button.type = 'button';
@@ -142,6 +160,7 @@
             }
           };
           card.append(button);
+          return button;
         }
 
         for (const row of data) {
@@ -168,15 +187,19 @@
             addText(card, 'h2', row.title);
             addText(card, 'p', row.city + ' · ' + row.category + ' · $' + row.price);
             if (row.description) addText(card, 'p', row.description);
+            const allPhotosAvailable = row.paths.length > 0 && row.paths.every(path => photoUrls.has(path));
             for (const [index, path] of row.paths.entries()) {
+              if (!photoUrls.has(path)) continue;
               const photo = document.createElement('img');
-              photo.src = client.storage.from('photos').getPublicUrl(path).data.publicUrl;
+              photo.src = photoUrls.get(path);
               photo.alt = 'Listing photo ' + (index + 1);
               card.append(photo);
             }
-            action(card, 'Approve', 'banana_review_listing',
+            if (!allPhotosAvailable) addText(card, 'p', 'Refresh the queue to review the missing photos.');
+            const approve = action(card, 'Approve', 'banana_review_listing',
               { p_id: row.id, p_revision: row.revision, p_approve: true }, null,
               value => value ? 'Listing approved.' : 'The listing changed or was already reviewed.');
+            approve.disabled = !allPhotosAvailable;
             action(card, 'Decline', 'banana_review_listing',
               { p_id: row.id, p_revision: row.revision, p_approve: false }, null,
               value => value ? 'Listing declined.' : 'The listing changed or was already reviewed.');

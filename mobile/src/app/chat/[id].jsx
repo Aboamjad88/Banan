@@ -20,6 +20,7 @@ function Thread({ id, userId }) {
   const [text, setText] = useState('');
   const [notice, setNotice] = useState('Loading conversation…');
   const [peer, setPeer] = useState('');
+  const [archived, setArchived] = useState(false);
   const [busy, setBusy] = useState(false);
   const [request, setRequest] = useState(0);
   const generation = useRef(0);
@@ -35,19 +36,21 @@ function Thread({ id, userId }) {
     const load = async () => {
       const started = ++version;
       try {
-        const chat = await client.from('chats').select('buyer_id,seller_id').eq('id', id).maybeSingle();
+        const chat = await client.from('chats').select('buyer_id,seller_id,listing_id').eq('id', id).maybeSingle();
         if (chat.error || !chat.data) throw chat.error || new Error('Conversation unavailable');
         const messages = await client.from('messages').select('id,sender_id,body').eq('chat_id', id)
           .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
         if (messages.error) throw messages.error;
         if (current === generation.current && started === version) {
           setPeer(chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id);
+          setArchived(chat.data.listing_id === null);
           setItems(messages.data.reverse());
           setNotice('');
         }
       } catch {
         if (current === generation.current && started === version) {
           setPeer('');
+          setArchived(false);
           setItems([]);
           setNotice('This conversation is unavailable. Pull down to retry.');
         }
@@ -56,12 +59,14 @@ function Thread({ id, userId }) {
     void load();
     const channel = client.channel('native-thread:' + userId + ':' + id)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'chat_id=eq.' + id }, () => { void load(); })
-      .subscribe();
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats', filter: 'id=eq.' + id },
+        ({ new: chat }) => { if (chat.listing_id === null) void load(); })
+      .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
     return () => { generation.current++; void client.removeChannel(channel); };
   }, [id, request, userId]));
 
   async function send() {
-    if (!backend || pending.current || !peer || !text.trim()) return;
+    if (!backend || pending.current || !peer || archived || !text.trim()) return;
     const current = generation.current;
     pending.current = true;
     setBusy(true);
@@ -147,7 +152,7 @@ function Thread({ id, userId }) {
         <Text>{item.body}</Text>
         {item.sender_id !== userId && <Text accessibilityRole="button" style={styles.report} onPress={() => report(item.id)}>Report message</Text>}
       </View>} />
-    {peer ? <View style={styles.compose}>
+    {archived ? <Text>This listing was removed. You can still read the conversation.</Text> : peer ? <View style={styles.compose}>
       <TextInput accessibilityLabel="Message" placeholder="Message" style={styles.input}
         value={text} onChangeText={setText} editable={!busy} maxLength={1000} multiline />
       <Button title="Send" onPress={send} disabled={busy || !text.trim()} />

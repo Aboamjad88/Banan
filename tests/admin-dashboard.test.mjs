@@ -51,3 +51,44 @@ test('a failed queue can be retried, and moderator controls disappear on a permi
   assert.equal(ui.get('#reload').hidden, true);
   assert.equal(ui.get('#status').textContent, 'Moderator access required.');
 });
+
+test('the moderator can review signed photos and cannot approve when one is unavailable', async () => {
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice'];
+  const ui = new Map(selectors.map(id => [id, element()]));
+  const client = {
+    auth: {
+      async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
+      onAuthStateChange() {},
+    },
+    async rpc(name) {
+      return { data: name === 'banana_pending_listings' ? [{
+        id: 'listing', title: 'Used phone', paths: ['visible.jpg', 'missing.jpg'], revision: 1,
+      }] : [] };
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'photos');
+        return {
+          async createSignedUrls(paths, seconds) {
+            assert.deepEqual([...paths], ['visible.jpg', 'missing.jpg']);
+            assert.equal(seconds, 300);
+            return { data: [
+              { path: 'visible.jpg', signedUrl: 'https://example.test/signed' },
+              { path: 'missing.jpg', error: 'Missing file' },
+            ] };
+          },
+        };
+      },
+    },
+  };
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: tag => ({ ...element(), tag }) },
+    window: { supabase: { createClient: () => client } }, setTimeout,
+  });
+  await flush();
+  ui.get('#queues').onclick({ target: { closest: () => ({ dataset: { queue: 'new' } }) } });
+  await flush();
+  const [card] = ui.get('#reports').children;
+  assert.deepEqual(card.children.filter(node => node.tag === 'img').map(node => node.src), ['https://example.test/signed']);
+  assert.equal(card.children.find(node => node.textContent === 'Approve').disabled, true);
+});

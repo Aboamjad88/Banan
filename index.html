@@ -148,7 +148,7 @@ var TXT={
   welcome:'Welcome to Banana, {n}!',profSaved:'Profile saved',
   marketplaceRules:'Accept the Marketplace rules to post or message. Use accurate information and photos you can share. Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment and sharing private information without permission are prohibited. Report abuse from a listing or conversation.',
   listingPending:'Listing submitted for review',item:'Item',back:'Back',messageSeller:'Message seller',removeListing:'Remove my listing',removed:'Listing removed',
-  sellerIn:'Seller in {c}',noDesc:'No description.',sellerFallback:'Seller',buyerFallback:'Buyer',
+  sellerIn:'Seller in {c}',noDesc:'No description.',sellerFallback:'Seller',buyerFallback:'Buyer',removedListing:'Removed listing',archivedChat:'This listing was removed. You can still read the conversation.',
   chatHello:'Say hello to {n}. Tap a message to start.',q1:'Is this still available?',q2:'Can you do {p}?',q3:'Where can we meet?',
   sample:'Sample listing. Replies are automatic.',writeMsg:'Write a message',send:'Send',msgLbl:'Message',you:'You: ',msgFail:'Message not sent. Try again.',
   r1:'Yes, it is still available.',r2:'Thanks for asking. Where are you in the city?',r3:'I can lower it a little if you come today.',r4:'Sure, we can meet somewhere public. Tomorrow morning works for me.',
@@ -184,7 +184,7 @@ var TXT={
   welcome:'Soo dhawaaw Banana, {n}!',profSaved:'Bogga waa la keydiyay',
   marketplaceRules:'Aqbal xeerarka suuqa si aad wax u soo geliso ama farriin u dirto. Isticmaal xog sax ah iyo sawirro aad xaq u leedahay. Waa mamnuuc khiyaanada, alaab been abuur ah ama la xaday, hubka, daroogada sharci darrada ah, waxyaabaha galmada, hanjabaadda, dhibaataynta iyo faafinta xog gaar ah oggolaansho la’aan.',
   listingPending:'Alaabta waxaa loo diray dib-u-eegis',item:'Alaabta',back:'Dib',messageSeller:'Fariin u dir iibiyaha',removeListing:'Ka saar alaabtayda',removed:'Alaabta waa laga saaray',
-  sellerIn:'Iibiye ku yaal {c}',noDesc:'Faahfaahin ma jirto.',sellerFallback:'Iibiye',buyerFallback:'Iibsade',
+  sellerIn:'Iibiye ku yaal {c}',noDesc:'Faahfaahin ma jirto.',sellerFallback:'Iibiye',buyerFallback:'Iibsade',removedListing:'Xayeysiis la saaray',archivedChat:'Xayeysiiskan waa la saaray. Weli waad akhrin kartaa wada hadalka.',
   chatHello:'U salaan {n}. Taabo fariin si aad u bilowdo.',q1:'Weli ma diyaar baa?',q2:'Ma ka dhigi kartaa {p}?',q3:'Xaggee isla kulmi karnaa?',
   sample:'Alaab tijaabo ah. Jawaabuhu waa kuwo toos ah.',writeMsg:'Qor fariin',send:'Dir',msgLbl:'Fariin',you:'Adiga: ',msgFail:'Fariinta lama dirin. Mar kale isku day.',
   r1:'Haa, weli waa diyaar.',r2:'Mahadsanid. Meeshee ka joogtaa magaalada?',r3:'Qiimaha waan yaree karaa haddii aad maanta timaado.',r4:'Hubaal, waxaan ku kulmi karnaa meel dadweyne. Berri subax ayaa ii fiican.',
@@ -273,7 +273,7 @@ function heartBtn(i,inl){
   return '<button class="heart'+(inl?' inl':'')+'" type="button" data-act="fav" data-id="'+esc(i.id)+'" aria-pressed="'+on+'" aria-label="'+esc(t(on?'heartDel':'heartAdd'))+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></button>';
 }
 function cardHtml(i){
-  return '<div class="cw"><button class="card'+(i.sold?' isold':'')+'" data-act="open" data-id="'+esc(i.id)+'"><img alt="" src="'+img(i)+'"><div class="b"><div class="price">'+money(i.price)+'</div><div class="t">'+esc(iTitle(i))+'</div><div class="meta">'+esc(cityL(i.city))+' · '+esc(ago(i.ts))+'</div></div></button>'+
+  return '<div class="cw"><button class="card'+(i.sold?' isold':'')+'" data-act="open" data-id="'+esc(i.id)+'"><img alt="" src="'+esc(img(i))+'"><div class="b"><div class="price">'+money(i.price)+'</div><div class="t">'+esc(iTitle(i))+'</div><div class="meta">'+esc(cityL(i.city))+' · '+esc(ago(i.ts))+'</div></div></button>'+
   (i.sold?'<span class="soldtag">'+esc(t('sold'))+'</span>':'')+heartBtn(i,false)+'</div>';
 }
 function bannerHtml(){
@@ -328,7 +328,7 @@ V.home=function(){
 V.detail=function(){
   var i=byId(S.sel);if(!i)return '<div class="bar"><button class="back" data-act="back" aria-label="'+esc(t('back'))+'">&larr;</button><h2>'+esc(t('item'))+'</h2>'+langBtn()+'</div><div class="empty">'+esc(S.ready?t('noItems'):t('loading'))+'</div>';
   var pics=S.photosOf[i.id]&&S.photosOf[i.id].length?S.photosOf[i.id]:[img(i)];
-  var ph1=pics.map(function(p){return '<img alt="'+esc(iTitle(i))+'" src="'+p+'">'}).join('');
+  var ph1=pics.map(function(p){return '<img alt="'+esc(iTitle(i))+'" src="'+esc(p)+'">'}).join('');
   var mine=isMine(i);
   return '<div class="bar"><button class="back" data-act="back" aria-label="'+esc(t('back'))+'">&larr;</button><h2>'+esc(t('item'))+'</h2>'+langBtn()+'</div><div class="page">'+
   '<div class="gallery">'+ph1+'</div>'+
@@ -341,20 +341,23 @@ V.detail=function(){
 };
 function chatBody(i){
   if(S.msgs.length)return S.msgs.map(function(x){return '<div class="bub '+(x.from===UID?'me':'them')+'">'+esc(x.text)+'</div>'}).join('');
+  if(!i||S.activeChat.archived)return '';
   return '<div class="empty" style="padding:16px 0 4px">'+esc(t('chatHello',{n:chatOther().split(' ')[0]}))+'</div><div class="quick">'+
    [t('q1'),t('q2',{p:money(Math.round(i.price*0.9))}),t('q3')].map(function(x){return '<button class="chip" data-act="quick" data-v="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>';
 }
 function chatOther(){
-  var i=byId(S.activeChat&&S.activeChat.listingId);if(!i)return '';
-  if(S.activeChat.buyerId===UID)return sName(i);
-  return uName(S.activeChat.buyerId)||t('buyerFallback');
+  var c=S.activeChat,i=c&&byId(c.listingId);if(!c)return '';
+  if(c.buyerId===UID)return (i&&sName(i))||uName(c.sellerId)||t('sellerFallback');
+  return uName(c.buyerId)||t('buyerFallback');
 }
 V.chat=function(){
-  var i=byId(S.activeChat&&S.activeChat.listingId);if(!i)return V.msgs();
+  var c=S.activeChat;if(!c)return V.msgs();
+  var i=byId(c.listingId);
   return '<div class="bar"><button class="back" data-act="back" aria-label="'+esc(t('back'))+'">&larr;</button><h2>'+esc(chatOther())+'</h2>'+langBtn()+'</div><div class="page" style="gap:10px">'+
-  '<button class="mini" data-act="open" data-id="'+esc(i.id)+'"><img alt="" src="'+img(i)+'"><div><b>'+esc(iTitle(i))+'</b><span class="meta">'+money(i.price)+' · '+esc(cityL(i.city))+'</span></div></button>'+
-  (i.sellerId==='seed'?'<p class="note" style="margin:0">'+esc(t('sample'))+'</p>':'')+'<div class="msgs" id="msgs">'+chatBody(i)+'</div></div>'+
-  '<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" maxlength="1000" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit">'+esc(t('send'))+'</button></div></form>';
+  (c.archived?'<p class="note">'+esc(t('archivedChat'))+'</p>':i?
+    '<button class="mini" data-act="open" data-id="'+esc(i.id)+'"><img alt="" src="'+esc(img(i))+'"><div><b>'+esc(iTitle(i))+'</b><span class="meta">'+money(i.price)+' · '+esc(cityL(i.city))+'</span></div></button>':'')+
+  (i&&i.sellerId==='seed'?'<p class="note" style="margin:0">'+esc(t('sample'))+'</p>':'')+'<div class="msgs" id="msgs">'+chatBody(i)+'</div></div>'+
+  (i&&!c.archived?'<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" maxlength="1000" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit">'+esc(t('send'))+'</button></div></form>':'');
 };
 function myChats(){
   var all={},k;
@@ -364,9 +367,10 @@ function myChats(){
 }
 V.msgs=function(){
   var list=myChats().map(function(c){
-    var i=byId(c.listingId);if(!i)return '';
-    var other=c.buyerId===UID?sName(i):(uName(c.buyerId)||t('buyerFallback'));
-    return '<button class="mini" data-act="inbox" data-id="'+esc(c.listingId)+'" data-b="'+esc(c.buyerId)+'"><div class="av">'+ini(other)+'</div><div><b>'+esc(other)+' · '+esc(iTitle(i))+'</b><span class="meta">'+(c.lastFrom===UID?esc(t('you')):'')+esc(c.lastText||'')+'</span></div></button>'}).join('');
+    var i=byId(c.listingId);
+    var other=c.buyerId===UID?((i&&sName(i))||uName(c.sellerId)||t('sellerFallback')):(uName(c.buyerId)||t('buyerFallback'));
+    var title=i?iTitle(i):t(c.listingId?'item':'removedListing');
+    return '<button class="mini" data-act="inbox" data-id="'+esc(c.id)+'"><div class="av">'+ini(other)+'</div><div><b>'+esc(other)+' · '+esc(title)+'</b><span class="meta">'+(c.lastFrom===UID?esc(t('you')):'')+esc(c.lastText||'')+'</span></div></button>'}).join('');
   if(!list)list='<div class="empty"><b>'+esc(t('noMsgs'))+'</b><br>'+esc(t('noMsgsHint'))+'</div>';
   return '<div class="bar"><h2>'+esc(t('navMsgs'))+'</h2>'+langBtn()+'</div><div class="page" style="gap:10px">'+list+'</div>';
 };
@@ -406,7 +410,7 @@ function render(){
 function refreshData(){
   var v=S.view;
   if(v==='home'){var g=document.getElementById('grid');if(g)g.innerHTML=gridHtml();var b=document.querySelector('.banner');if(!b&&bannerHtml()){render()}}
-  else if(v==='chat'){var i=byId(S.activeChat&&S.activeChat.listingId),m=document.getElementById('msgs');if(i&&m){m.innerHTML=chatBody(i);if(m.lastElementChild)m.lastElementChild.scrollIntoView({block:'end'})}}
+  else if(v==='chat'){var i=byId(S.activeChat&&S.activeChat.listingId),m=document.getElementById('msgs');if(m){m.innerHTML=chatBody(i);if(m.lastElementChild)m.lastElementChild.scrollIntoView({block:'end'})}}
   else if(v==='detail'||v==='msgs'||v==='me'){var y=window.scrollY;render();window.scrollTo(0,y)}
 }
 function keepForms(){
@@ -432,8 +436,27 @@ function gate(key){
   if(!isReg()){S.reg=t(key);S.editing=false;go('welcome');return true}
   return false;
 }
-function loadPhotos(){}
-function pubUrl(p){return SB.storage.from('photos').getPublicUrl(p).data.publicUrl}
+async function signListingPhotos(paths){
+  var urls=new Map();
+  for(var offset=0;offset<paths.length;offset+=100){
+    var result=await SB.storage.from('photos').createSignedUrls(paths.slice(offset,offset+100),300);
+    if(result.error)continue;
+    (result.data||[]).forEach(function(photo){if(photo.signedUrl&&!photo.error)urls.set(photo.path,photo.signedUrl)});
+  }
+  return urls;
+}
+async function loadPhotos(id){
+  if(!SB||!id)return;
+  try{
+    var result=await SB.from('listing_photos').select('path').eq('listing_id',id).order('position').limit(4);
+    if(result.error)return;
+    var paths=result.data.map(function(row){return row.path});
+    var signed=await signListingPhotos(paths);
+    if(S.view!=='detail'||S.sel!==id)return;
+    S.photosOf[id]=paths.map(function(path){return signed.get(path)}).filter(Boolean);
+    refreshData();
+  }catch(e){}
+}
 function enc(im,max,q,limit){
   var s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));
@@ -445,18 +468,27 @@ function enc(im,max,q,limit){
 function debounce(fn,ms){var h;return function(){clearTimeout(h);h=setTimeout(fn,ms)}}
 
 /* ---------- Loading data from Supabase ---------- */
+var listingsVersion=0;
 async function loadListings(){
-  var a=await SB.from('listings').select('*').eq('banana_published',true).eq('banana_review_state','approved').order('created_at',{ascending:false}).limit(300);
-  var b=await SB.from('listing_photos').select('listing_id,path,position').order('position',{ascending:true});
-  if(a.error)return false;
-  var ph={};
-  (b.data||[]).forEach(function(r){(ph[r.listing_id]=ph[r.listing_id]||[]).push(pubUrl(r.path))});
-  S.photosOf=ph;
+  var version=++listingsVersion;
+  var a=await SB.from('listings').select('*').eq('banana_published',true).eq('banana_review_state','approved').eq('hidden',false).order('created_at',{ascending:false}).limit(300);
+  if(a.error||version!==listingsVersion)return false;
+  S.photosOf={};
   S.listings=(a.data||[]).map(function(r){
-    var u=ph[r.id]||[];
     return {id:r.id,title:r.title,desc:r.description||'',price:Number(r.price),city:r.city,cat:r.category,sellerId:r.seller_id,sellerName:r.seller_name||'',
-      ts:Date.parse(r.created_at),sold:!!r.sold,so:r.title_so?{title:r.title_so,desc:r.desc_so||''}:null,thumb:u[0]||null,photoCount:u.length};
+      ts:Date.parse(r.created_at),sold:!!r.sold,so:r.title_so?{title:r.title_so,desc:r.desc_so||''}:null,thumb:null};
   });
+  if(S.ready)refreshData();
+  try{
+    var ids=S.listings.map(function(listing){return listing.id});
+    if(!ids.length)return true;
+    var b=await SB.from('listing_photos').select('listing_id,path').in('listing_id',ids).eq('position',0);
+    if(b.error||version!==listingsVersion)return true;
+    var signed=await signListingPhotos(b.data.map(function(photo){return photo.path}));
+    if(version!==listingsVersion)return true;
+    var thumbnails=new Map(b.data.map(function(photo){return [photo.listing_id,signed.get(photo.path)]}));
+    S.listings.forEach(function(listing){listing.thumb=thumbnails.get(listing.id)||null});
+  }catch(e){}
   return true;
 }
 async function loadProfiles(){
@@ -494,22 +526,28 @@ function addMsg(r){
 async function loadMsgs(chatId){
   var user=USER,chat=S.activeChat;
   if(!user||!chat||chat.id!==chatId)return;
+  var version=chat.loadVersion=(chat.loadVersion||0)+1;
   var r=await SB.from('messages').select('*').eq('chat_id',chatId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
-  if(r.error||USER!==user||S.activeChat!==chat)return;
+  if(r.error||USER!==user||S.activeChat!==chat||chat.loadVersion!==version)return;
   S.msgs=(r.data||[]).reverse().map(normMsg);refreshData();
 }
 function stopMsgs(){if(S.msgChan&&SB){SB.removeChannel(S.msgChan)}S.msgChan=null}
 function watchMsgs(chatId){
   stopMsgs();
   var user=USER,chat=S.activeChat;
-  S.msgChan=SB.channel('chat-'+chatId).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(p){
-    if(USER===user&&S.activeChat===chat&&chat&&chat.id===chatId)addMsg(p.new);
-  }).subscribe();
+  S.msgChan=SB.channel('chat-'+chatId).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'chat_id=eq.'+chatId},function(){
+    if(USER===user&&S.activeChat===chat&&chat&&chat.id===chatId)loadMsgs(chatId);
+  }).on('postgres_changes',{event:'UPDATE',schema:'public',table:'chats',filter:'id=eq.'+chatId},function(event){
+    if(USER!==user||S.activeChat!==chat||event.new.listing_id!==null)return;
+    chat.archived=true;chat.listingId=null;render();loadMsgs(chatId);
+  }).subscribe(function(status){
+    if(status==='SUBSCRIBED'&&USER===user&&S.activeChat===chat)loadMsgs(chatId);
+  });
 }
-async function openChat(listingId,buyerId,from){
+async function openChat(listingId,buyerId,from,existing){
   stopMsgs();
-  var ex=myChats().filter(function(c){return c.listingId===listingId&&c.buyerId===buyerId})[0];
-  S.msgs=[];S.activeChat={id:ex?ex.id:null,listingId:listingId,buyerId:buyerId};S.chatFrom=from;
+  var ex=existing||myChats().find(function(c){return c.listingId===listingId&&c.buyerId===buyerId});
+  S.msgs=[];S.activeChat={id:ex?ex.id:null,listingId:listingId,buyerId:buyerId,sellerId:ex&&ex.sellerId,archived:!!ex&&!listingId};S.chatFrom=from;
   S.view='chat';render();window.scrollTo(0,0);
   if(ex){watchMsgs(ex.id);await loadMsgs(ex.id)}
 }
@@ -526,9 +564,9 @@ async function acceptMarketplaceRules(user){
 function sendMsg(text){
   text=(text||'').trim();
   var user=USER,ac=S.activeChat,l=ac&&byId(ac.listingId);
-  if(!text||!l||!l.sellerId||!SB||!user)return;
+  if(!text||!l||ac.archived||!l.sellerId||!SB||!user)return;
   queue(async function(){
-    if(USER!==user||!(await acceptMarketplaceRules(user)))return;
+    if(USER!==user||ac.archived||!(await acceptMarketplaceRules(user)))return;
     if(!ac.id){
       var c=await SB.rpc('banana_open_chat',{p_listing_id:l.id});
       if(c.error)throw c.error;
@@ -691,14 +729,14 @@ document.addEventListener('click',function(ev){
   else if(a==='city'){S.city=v;render()}
   else if(a==='cat'){S.cat=v;render()}
   else if(a==='open'){go('detail',{sel:id})}
-  else if(a==='back'){if(S.view==='chat')go(S.chatFrom==='msgs'?'msgs':'detail');else go('home')}
+  else if(a==='back'){if(S.view==='chat')go(S.chatFrom==='msgs'||!S.activeChat||S.activeChat.archived?'msgs':'detail');else go('home')}
   else if(a==='tab'){
     if(v==='post'&&gate('needPost'))return;
     if(v==='msgs'&&gate('needMsg'))return;
     S.err={};S.reg='';go(v);
   }
   else if(a==='chat'){if(gate('needMsg'))return;S.sel=id;openChat(id,UID,'detail')}
-  else if(a==='inbox'){S.sel=id;openChat(id,b.dataset.b,'msgs')}
+  else if(a==='inbox'){var c=myChats().find(function(chat){return chat.id===id});if(c)openChat(c.listingId,c.buyerId,'msgs',c)}
   else if(a==='quick'){sendMsg(v)}
   else if(a==='guest'){S.guest=true;S.reg='';go('home')}
   else if(a==='reg'){S.reg='';S.err={};S.editing=false;go(USER?'welcome':'auth')}
@@ -862,17 +900,28 @@ render();routeHash();
     S.ready=true;
     if(USER&&!isReg()&&!S.welcomed){S.welcomed=true;S.view='welcome'}
     render();
-    var rl=debounce(function(){loadListings().then(refreshData)},400);
-    SB.channel('banana-public')
-      .on('postgres_changes',{event:'*',schema:'public',table:'listings'},rl)
-      .on('postgres_changes',{event:'*',schema:'public',table:'listing_photos'},rl)
-      .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},function(){loadProfiles().then(refreshData)})
-      .subscribe();
-    var reloadInbox=debounce(function(){loadChats().then(function(){if(S.view==='msgs')refreshData()})},250);
+    var reloadInbox=debounce(function(){
+      loadChats().then(function(){
+        var chat=S.activeChat;
+        if(chat&&chat.id){
+          var current=myChats().find(function(row){return row.id===chat.id});
+          if(current&&current.listingId===null&&!chat.archived){
+            chat.archived=true;chat.listingId=null;render();
+          }
+        }
+        if(S.view==='msgs')refreshData();
+      });
+    },250);
     SB.channel('banana-chats')
-      .on('postgres_changes',{event:'*',schema:'public',table:'chats'},reloadInbox)
-      .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},reloadInbox)
-      .subscribe();
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'chats'},reloadInbox)
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chats'},reloadInbox)
+      .subscribe(function(status){if(status==='SUBSCRIBED')reloadInbox()});
+    document.addEventListener('visibilitychange',function(){
+      if(document.hidden)return;
+      loadListings().then(function(){if(S.view==='detail')loadPhotos(S.sel);refreshData()}).catch(function(){});
+      reloadInbox();
+      if(S.activeChat&&S.activeChat.id)loadMsgs(S.activeChat.id);
+    });
   }catch(e){S.ready=true;S.noCfg=!SB;render()}
 })();
 </script>

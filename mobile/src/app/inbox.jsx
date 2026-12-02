@@ -32,7 +32,7 @@ function Threads({ userId }) {
         const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
         const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
         if (current && started === version) {
-          setItems(rows.map(chat => ({ ...chat, title: (chat.listing_id && names.get(chat.listing_id)) || 'Listing conversation' })));
+          setItems(rows.map(chat => ({ ...chat, title: (chat.listing_id && names.get(chat.listing_id)) || (chat.listing_id ? 'Listing conversation' : 'Removed listing') })));
           setStatus(rows.length ? '' : 'No conversations yet.');
         }
       } catch {
@@ -44,9 +44,9 @@ function Threads({ userId }) {
     };
     void load();
     const channel = client.channel('native-inbox:' + userId)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'chats' }, () => { void load(); })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { void load(); })
-      .subscribe();
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chats' }, () => { void load(); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats' }, () => { void load(); })
+      .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
     return () => { current = false; void client.removeChannel(channel); };
   }, [request, userId]));
 

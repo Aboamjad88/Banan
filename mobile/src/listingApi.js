@@ -1,6 +1,18 @@
 /** @typedef {import('@supabase/supabase-js').SupabaseClient} Client */
 /** @typedef {{title: string, description: string, city: string, category: string, price: number}} ListingInput */
 
+/** @param {Client} client @param {string[]} paths */
+export async function signListingPhotos(client, paths) {
+  if (!paths.length) return new Map();
+  const { data, error } = await client.storage.from('photos').createSignedUrls([...new Set(paths)], 300);
+  if (error) throw error;
+  const urls = new Map();
+  for (const { path, signedUrl, error: photoError } of data) {
+    if (path && signedUrl && !photoError) urls.set(path, signedUrl);
+  }
+  return urls;
+}
+
 /** @param {Client} client @param {string} userId @param {string} id @param {ListingInput} input @param {ArrayBuffer[]} photos */
 export async function postListing(client, userId, id, input, photos) {
   try {

@@ -54,3 +54,20 @@ test('a late chat message cannot render in another thread', async () => {
   `)();
   assert.deepEqual(result, []);
 });
+
+test('the web inbox opens an archived conversation by chat ID', async () => {
+  const result = await new Function(`
+    const S = {};
+    const window = { scrollTo() {} };
+    const render = () => {};
+    const stopMsgs = () => {};
+    const watchMsgs = () => {};
+    const loadMsgs = async id => { S.loaded = id; };
+    ${functionSource('openChat')}
+    const archived = { id: 'retained-thread', listingId: null, buyerId: 'buyer', sellerId: 'seller' };
+    return openChat(null, archived.buyerId, 'msgs', archived).then(() => ({
+      archived: S.activeChat.archived, id: S.activeChat.id, loaded: S.loaded
+    }));
+  `)();
+  assert.deepEqual(result, { archived: true, id: 'retained-thread', loaded: 'retained-thread' });
+});

@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Button, Image, ScrollView, StyleSheet, Text, 
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend, listingFields, priceLabel } from '../../backend';
 
-import { deleteOwnedListing, updateOwnedListing } from '../../listingApi';
+import { deleteOwnedListing, signListingPhotos, updateOwnedListing } from '../../listingApi';
 import { useSession } from '../../useSession';
 
 const reportReasons = [
@@ -58,17 +58,19 @@ function ListingDetails({ id, userId }) {
         setListing(previous => ({ ...listingData, urls: previous?.urls || [] }));
         setStatus('ready');
 
-        const photos = client.from('listing_photos').select('path').eq('listing_id', id).order('position').limit(4);
+        const photos = (async () => {
+          const { data, error } = await client.from('listing_photos').select('path').eq('listing_id', id).order('position').limit(4);
+          if (error) throw error;
+          const signed = await signListingPhotos(client, data.map(photo => photo.path));
+          return { urls: data.flatMap(({ path }) => { const url = signed.get(path); return url ? [url] : []; }), count: data.length };
+        })();
         const favorite = userId ? client.from('favorites').select('listing_id')
           .eq('user_id', userId).eq('listing_id', id).maybeSingle() : null;
         const [photoResult, favoriteResult] = await Promise.allSettled([photos, favorite]);
         if (current !== focus.current) return;
-        const hasPhotos = photoResult.status === 'fulfilled' && !photoResult.value.error;
-        setPhotosUnavailable(!hasPhotos);
-        if (hasPhotos && photoResult.status === 'fulfilled') {
-          const urls = (photoResult.value.data ?? []).map(photo => client.storage.from('photos').getPublicUrl(photo.path).data.publicUrl);
-          setListing(previous => previous ? { ...previous, urls } : null);
-        }
+        const urls = photoResult.status === 'fulfilled' ? photoResult.value.urls : [];
+        setPhotosUnavailable(photoResult.status === 'rejected' || urls.length !== photoResult.value.count);
+        setListing(previous => previous ? { ...previous, urls } : null);
         if (favoriteResult.status === 'fulfilled' && favoriteResult.value && !favoriteResult.value.error) {
           setSaved(Boolean(favoriteResult.value.data));
         }
