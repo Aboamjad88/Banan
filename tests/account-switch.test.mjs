@@ -71,3 +71,24 @@ test('the web inbox opens an archived conversation by chat ID', async () => {
   `)();
   assert.deepEqual(result, { archived: true, id: 'retained-thread', loaded: 'retained-thread' });
 });
+
+test('an existing web conversation can send even if its listing is outside the loaded feed', async () => {
+  const sent = await new Function(`
+    const USER = { id: 'buyer' };
+    const S = { activeChat: { id: 'existing-chat', listingId: 'older-listing' } };
+    const byId = () => null;
+    const acceptMarketplaceRules = async () => true;
+    let work;
+    const queue = callback => (work = callback());
+    const SB = { from: () => ({
+      insert(row) { return { select: () => ({ single: async () => ({ data: row }) }) }; }
+    }) };
+    let sent;
+    const addMsg = row => { sent = row; };
+    const loadChats = async () => {};
+    ${functionSource('sendMsg')}
+    sendMsg('Still interested');
+    return work.then(() => sent);
+  `)();
+  assert.deepEqual(sent, { chat_id: 'existing-chat', sender_id: 'buyer', body: 'Still interested' });
+});

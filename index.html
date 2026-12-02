@@ -357,7 +357,7 @@ V.chat=function(){
   (c.archived?'<p class="note">'+esc(t('archivedChat'))+'</p>':i?
     '<button class="mini" data-act="open" data-id="'+esc(i.id)+'"><img alt="" src="'+esc(img(i))+'"><div><b>'+esc(iTitle(i))+'</b><span class="meta">'+money(i.price)+' · '+esc(cityL(i.city))+'</span></div></button>':'')+
   (i&&i.sellerId==='seed'?'<p class="note" style="margin:0">'+esc(t('sample'))+'</p>':'')+'<div class="msgs" id="msgs">'+chatBody(i)+'</div></div>'+
-  (i&&!c.archived?'<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" maxlength="1000" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit">'+esc(t('send'))+'</button></div></form>':'');
+  ((c.id||i)&&!c.archived?'<form class="fixed composer" id="chatForm"><div><input class="in" id="chatIn" maxlength="1000" placeholder="'+esc(t('writeMsg'))+'" autocomplete="off" aria-label="'+esc(t('msgLbl'))+'"><button class="btn small" type="submit">'+esc(t('send'))+'</button></div></form>':'');
 };
 function myChats(){
   var all={},k;
@@ -564,7 +564,7 @@ async function acceptMarketplaceRules(user){
 function sendMsg(text){
   text=(text||'').trim();
   var user=USER,ac=S.activeChat,l=ac&&byId(ac.listingId);
-  if(!text||!l||ac.archived||!l.sellerId||!SB||!user)return;
+  if(!text||!ac||ac.archived||(!ac.id&&(!l||!l.sellerId))||!SB||!user)return;
   queue(async function(){
     if(USER!==user||ac.archived||!(await acceptMarketplaceRules(user)))return;
     if(!ac.id){
