@@ -30,6 +30,12 @@
       "package": "com.bananamarketplace.app",
       "allowBackup": false
     },
-    "icon": "./assets/banana-marketplace-icon.png"
+    "icon": "./assets/banana-marketplace-icon.png",
+    "owner": "aboamjad",
+    "extra": {
+      "eas": {
+        "projectId": "0b642f87-9adb-4b60-a27d-0a4ac543adbb"
+      }
+    }
   }
 }
