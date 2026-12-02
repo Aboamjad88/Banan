@@ -1,11 +1,23 @@
 {
+  "cli": {
+    "appVersionSource": "remote"
+  },
   "build": {
     "preview": {
       "distribution": "internal",
-      "environment": "preview"
+      "environment": "preview",
+      "android": { "image": "sdk-56", "buildType": "apk" },
+      "ios": { "image": "sdk-56" }
+    },
+    "simulator": {
+      "extends": "preview",
+      "ios": { "image": "sdk-56", "simulator": true }
     },
     "production": {
-      "environment": "production"
+      "environment": "production",
+      "autoIncrement": true,
+      "android": { "image": "sdk-56", "buildType": "app-bundle" },
+      "ios": { "image": "sdk-56" }
     }
   }
 }
