@@ -19,7 +19,12 @@
     <button>Sign in</button>
   </form>
   <button id="signout" hidden>Sign out</button>
-  <button id="history" type="button" hidden>Show reviewed reports</button>
+  <nav id="queues" aria-label="Moderation queues" hidden>
+    <button type="button" data-queue="listings">Listing reports</button>
+    <button type="button" data-queue="messages">Message reports</button>
+    <button type="button" data-queue="accounts">Account deletion</button>
+    <button id="history" type="button" hidden>Show reviewed reports</button>
+  </nav>
   <p id="status" role="status">Connecting…</p>
   <section id="reports" aria-label="Open reports"></section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
@@ -28,6 +33,7 @@
     const signin = document.querySelector('#signin');
     const signout = document.querySelector('#signout');
     const status = document.querySelector('#status');
+    const queues = document.querySelector('#queues');
     const history = document.querySelector('#history');
     const reports = document.querySelector('#reports');
 
@@ -37,6 +43,7 @@
       let refreshVersion = 0;
       let reviewing = false;
       let showReviewed = false;
+      let queue = 'listings';
       let accountId = null;
 
       function addText(card, tag, text) {
@@ -52,7 +59,10 @@
         if (version !== refreshVersion) return;
         if (session.error) throw session.error;
         const userId = session.data.session?.user.id ?? null;
-        if (accountId !== userId) showReviewed = false;
+        if (accountId !== userId) {
+          showReviewed = false;
+          queue = 'listings';
+        }
         accountId = userId;
         const signedIn = Boolean(userId);
         signin.hidden = signedIn;
@@ -62,53 +72,88 @@
           return;
         }
 
-        const { data, error } = await client.rpc('banana_moderation_reports', { p_reviewed: showReviewed });
+        const { data, error } = queue === 'listings'
+          ? await client.rpc('banana_moderation_reports', { p_reviewed: showReviewed })
+          : await client.rpc(queue === 'messages' ? 'banana_pending_message_reports' : 'banana_pending_account_deletions');
         if (version !== refreshVersion) return;
         if (error) {
           status.textContent = error.code === '42501' ? 'Moderator access required.' : 'Could not load the moderation queue.';
           return;
         }
-        history.hidden = false;
+        queues.hidden = false;
+        for (const button of queues.querySelectorAll('[data-queue]')) {
+          button.setAttribute('aria-pressed', String(button.dataset.queue === queue));
+        }
+        history.hidden = queue !== 'listings';
         history.textContent = showReviewed ? 'Show open reports' : 'Show reviewed reports';
-        reports.setAttribute('aria-label', showReviewed ? 'Reviewed reports' : 'Open reports');
-        status.textContent = showReviewed
-          ? (data.length ? 'Reviewed reports' : 'No reviewed reports.')
-          : (data.length ? 'Open reports' : 'No open reports.');
-        for (const report of data) {
-          const card = document.createElement('article');
-          addText(card, 'h2', report.listing_title || 'Listing');
-          addText(card, 'p', report.reason || 'No reason supplied');
-          if (report.details) addText(card, 'p', report.details);
-          if (report.review_decision) {
-            addText(card, 'p', report.review_decision === 'resolved' ? 'Resolved' : 'Dismissed');
-            reports.append(card);
-            continue;
-          }
-          for (const decision of ['resolved', 'dismissed']) {
-            const button = document.createElement('button');
-            button.textContent = decision === 'resolved' ? 'Mark resolved' : 'Dismiss';
-            button.onclick = async () => {
-              if (reviewing || version !== refreshVersion) return;
-              reviewing = true;
-              button.disabled = true;
-              try {
-                const result = await client.rpc('banana_review_report', {
-                  p_report_id: report.id,
-                  p_decision: decision
-                });
-                if (result.error) throw result.error;
-                if (version === refreshVersion) {
-                  await refresh();
-                  if (version + 1 === refreshVersion && result.data !== decision) status.textContent = 'This report already has a different review decision.';
+        const headings = {
+          listings: showReviewed ? 'Reviewed listing reports' : 'Open listing reports',
+          messages: 'Open message reports',
+          accounts: 'Pending account deletion requests'
+        };
+        reports.setAttribute('aria-label', headings[queue]);
+        status.textContent = data.length ? headings[queue] : 'No ' + headings[queue].toLowerCase() + '.';
+
+        function action(card, label, routine, args, confirmText, formatResult) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = label;
+          button.onclick = async () => {
+            if (reviewing || version !== refreshVersion) return;
+            if (confirmText && !window.confirm(confirmText)) return;
+            reviewing = true;
+            button.disabled = true;
+            try {
+              const result = await client.rpc(routine, args);
+              if (result.error) throw result.error;
+              if (version === refreshVersion) {
+                await refresh();
+                if (version + 1 === refreshVersion && formatResult) {
+                  const message = formatResult(result.data);
+                  if (message) status.textContent = message;
                 }
-              } catch {
-                if (version === refreshVersion) status.textContent = 'Could not save the review. Try again.';
-              } finally {
-                reviewing = false;
-                button.disabled = false;
               }
-            };
-            card.append(button);
+            } catch (error) {
+              if (version === refreshVersion) status.textContent = error.code === '55000'
+                ? 'The account still has data or pending photo cleanup.' : 'Could not save the action. Try again.';
+            } finally {
+              reviewing = false;
+              button.disabled = false;
+            }
+          };
+          card.append(button);
+        }
+
+        for (const row of data) {
+          const card = document.createElement('article');
+          if (queue === 'listings') {
+            addText(card, 'h2', row.listing_title || 'Listing');
+            addText(card, 'p', row.reason || 'No reason supplied');
+            if (row.details) addText(card, 'p', row.details);
+            if (row.review_decision) {
+              addText(card, 'p', row.review_decision === 'resolved' ? 'Resolved' : 'Dismissed');
+            } else {
+              for (const decision of ['resolved', 'dismissed']) {
+                action(card, decision === 'resolved' ? 'Mark resolved' : 'Dismiss', 'banana_review_report',
+                  { p_report_id: row.id, p_decision: decision }, null,
+                  value => value !== decision ? 'This report already has a different review decision.' : '');
+              }
+              action(card, 'Remove listing', 'banana_remove_reported_listing', { p_report_id: row.id },
+                'Remove this listing and send its photos to the cleanup queue?',
+                value => value === 'removed' ? 'Listing removed. Its photos are queued for cleanup.'
+                  : value === 'already_reviewed' ? 'Another moderator already reviewed this report.'
+                  : 'The listing was already unavailable.');
+            }
+          } else if (queue === 'messages') {
+            addText(card, 'h2', 'Reported message');
+            addText(card, 'p', row.body);
+            addText(card, 'p', new Date(row.submitted_at).toLocaleString());
+            action(card, 'Close report', 'banana_close_message_report', { p_id: row.id });
+          } else {
+            addText(card, 'h2', 'Account ' + row.user_id);
+            addText(card, 'p', 'Requested ' + new Date(row.requested_at).toLocaleString());
+            action(card, 'Mark deletion complete', 'banana_complete_account_deletion', { p_user_id: row.user_id },
+              'Confirm that account deletion and any required data cleanup are complete.');
           }
           reports.append(card);
         }
@@ -116,6 +161,7 @@
 
       function clearReports() {
         reports.replaceChildren();
+        queues.hidden = true;
         history.hidden = true;
         status.textContent = 'Loading…';
       }
@@ -127,6 +173,14 @@
           if (version === refreshVersion) status.textContent = 'Could not connect to moderation.';
         });
       }
+
+      queues.onclick = event => {
+        const selected = event.target.closest('[data-queue]');
+        if (!selected || selected.dataset.queue === queue) return;
+        queue = selected.dataset.queue;
+        showReviewed = false;
+        load();
+      };
 
       history.onclick = () => {
         showReviewed = !showReviewed;

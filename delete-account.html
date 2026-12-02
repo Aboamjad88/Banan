@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your Banana Marketplace account</title>
+  <style>
+    body { max-width: 36rem; margin: 2rem auto; padding: 1rem; background: #fffcf0; color: #292211; font: 1rem/1.55 system-ui; }
+    form { display: grid; gap: .8rem; margin-block: 1rem; }
+    form[hidden] { display: none; }
+    input, button { display: block; box-sizing: border-box; width: 100%; padding: .65rem; font: inherit; }
+    button { background: #ffd21f; color: #292211; border: 1px solid #684d00; border-radius: .4rem; }
+  </style>
+</head>
+<body>
+  <h1>Delete your Banana Marketplace account</h1>
+  <p>Sign in to request deletion of your account and associated data. Your request will be processed by Banana Marketplace.</p>
+  <form id="request" method="post" hidden>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button>Request account deletion</button>
+  </form>
+  <p id="status" role="status">Connecting…</p>
+  <p>You can also request deletion from Account in the Banana Marketplace app.</p>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
+  <script>
+    const form = document.querySelector('#request');
+    const status = document.querySelector('#status');
+    const config = { url: 'https://htmxeutnqgrzzrwchbpp.supabase.co', key: 'sb_publishable_Wqpz0eG907sFI3ev4_0IWg_pMxSHBcp' };
+    if (!window.supabase) {
+      status.textContent = 'Could not connect. Reload this page to try again.';
+    } else {
+      const client = window.supabase.createClient(config.url, config.key, {
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      });
+      form.onsubmit = async event => {
+        event.preventDefault();
+        if (!window.confirm('Request deletion of your Banana Marketplace account and associated data?')) return;
+        const submit = form.querySelector('button');
+        const fields = new FormData(form);
+        submit.disabled = true;
+        status.textContent = 'Submitting…';
+        try {
+          const login = await client.auth.signInWithPassword({
+            email: fields.get('email').trim(), password: fields.get('password')
+          });
+          if (login.error) throw login.error;
+          const request = await client.rpc('banana_request_account_deletion');
+          if (request.error) throw request.error;
+          status.textContent = 'Your account deletion request was received.';
+          form.hidden = true;
+        } catch {
+          status.textContent = 'Could not submit the request. Check your credentials and try again.';
+        } finally {
+          form.reset();
+          submit.disabled = false;
+          await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        }
+      };
+      status.textContent = '';
+      form.hidden = false;
+    }
+  </script>
+</body>
+</html>

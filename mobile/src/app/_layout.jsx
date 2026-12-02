@@ -1,6 +1,20 @@
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import { backend } from '../backend';
 import { Stack } from 'expo-router';
 
 export default function Layout() {
+  useEffect(() => {
+    const client = backend;
+    if (!client) return;
+    const update = (/** @type {import('react-native').AppStateStatus} */ state) => {
+      if (state === 'active') void client.auth.startAutoRefresh();
+      else void client.auth.stopAutoRefresh();
+    };
+    update(AppState.currentState);
+    const listener = AppState.addEventListener('change', update);
+    return () => { listener.remove(); void client.auth.stopAutoRefresh(); };
+  }, []);
   return (
     <Stack screenOptions={{ headerTintColor: '#513b10', headerStyle: { backgroundColor: '#fff3bf' } }}>
       <Stack.Screen name="index" options={{ title: 'Banana Marketplace' }} />
@@ -9,6 +23,8 @@ export default function Layout() {
       <Stack.Screen name="inbox" options={{ title: 'Inbox' }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Conversation' }} />
       <Stack.Screen name="saved" options={{ title: 'Saved listings' }} />
+      <Stack.Screen name="my-listings" options={{ title: "My listings" }} />
+      <Stack.Screen name="blocked" options={{ title: "Blocked accounts" }} />
       <Stack.Screen name="account" options={{ title: 'Account' }} />
     </Stack>
   );

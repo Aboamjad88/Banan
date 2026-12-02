@@ -77,6 +77,19 @@ function Thread({ id, userId }) {
     }
   }
 
+  /** @param {string} messageId */
+  function report(messageId) {
+    const client = backend;
+    if (!client || pending.current) return;
+    Alert.alert('Report this message?', 'This sends a copy of the message to Banana Marketplace moderators.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Report', onPress: async () => {
+        const { error } = await client.rpc('banana_report_message', { p_message_id: messageId });
+        setNotice(error ? 'Could not report the message.' : 'Message reported.');
+      } },
+    ]);
+  }
+
   function block() {
     const client = backend;
     if (!client || !peer || pending.current) return;
@@ -103,7 +116,9 @@ function Thread({ id, userId }) {
     <FlatList data={items} keyExtractor={item => item.id} refreshing={false}
       onRefresh={() => setRequest(value => value + 1)}
       renderItem={({ item }) => <View style={[styles.bubble, item.sender_id === userId && styles.own]}>
-        <Text>{item.body}</Text></View>} />
+        <Text>{item.body}</Text>
+        {item.sender_id !== userId && <Text accessibilityRole="button" style={styles.report} onPress={() => report(item.id)}>Report message</Text>}
+      </View>} />
     {peer ? <View style={styles.compose}>
       <TextInput accessibilityLabel="Message" placeholder="Message" style={styles.input}
         value={text} onChangeText={setText} editable={!busy} maxLength={2000} multiline />
@@ -115,6 +130,7 @@ function Thread({ id, userId }) {
 const styles = StyleSheet.create({
   content: { flex: 1, padding: 16, backgroundColor: '#fffcf0' },
   bubble: { backgroundColor: 'white', padding: 10, marginVertical: 4, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '85%' },
+  report: { marginTop: 8, textDecorationLine: 'underline', color: '#513b10' },
   own: { backgroundColor: '#fff3bf', alignSelf: 'flex-end' },
   compose: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: { flex: 1, minHeight: 44, backgroundColor: 'white', borderColor: '#a48d48', borderWidth: 1, borderRadius: 8, padding: 8 },
