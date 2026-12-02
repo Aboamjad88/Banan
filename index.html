@@ -494,9 +494,9 @@ function addMsg(r){
 async function loadMsgs(chatId){
   var user=USER,chat=S.activeChat;
   if(!user||!chat||chat.id!==chatId)return;
-  var r=await SB.from('messages').select('*').eq('chat_id',chatId).order('created_at',{ascending:true});
+  var r=await SB.from('messages').select('*').eq('chat_id',chatId).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
   if(r.error||USER!==user||S.activeChat!==chat)return;
-  S.msgs=(r.data||[]).map(normMsg);refreshData();
+  S.msgs=(r.data||[]).reverse().map(normMsg);refreshData();
 }
 function stopMsgs(){if(S.msgChan&&SB){SB.removeChannel(S.msgChan)}S.msgChan=null}
 function watchMsgs(chatId){

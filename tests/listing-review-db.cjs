@@ -20,7 +20,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       'select nullif(current_setting(''request.jwt.claim.sub'', true), '''')::uuid';
       create table auth.users (id uuid primary key);
       create table public.listings (id uuid primary key, seller_id uuid not null,
-        title text, description text, price numeric, city text, category text, created_at timestamptz default now());
+        title text, description text, title_so text, desc_so text, price numeric, city text, category text, created_at timestamptz default now());
       create table public.listing_photos (listing_id uuid references public.listings on delete cascade, path text, position integer);
       create table public.reports (id int, listing_id uuid, reported_seller_id uuid, reporter_id uuid,
         listing_title text, reason text, details text);
@@ -47,16 +47,20 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       '202612020007_listing_review.sql',
       '202612020008_marketplace_rules.sql',
       '202612020010_listing_photo_review_integrity.sql',
+      '202612020011_validate_listing_content.sql',
     ]) await db.exec(readFileSync(join(__dirname, '../supabase/migrations', file), 'utf8'));
 
     await q('insert into auth.users values ($1),($2),($3)', [seller, buyer, moderator]);
     await q('insert into banana_private.moderators values ($1)', [moderator]);
     await signIn(seller);
-    const createListing = "insert into public.listings (id,seller_id,title,banana_published,banana_review_state) values ($1,$2,'A phone',false,'approved')";
+    const createListing = "insert into public.listings (id,seller_id,title,price,city,category,banana_published,banana_review_state) values ($1,$2,'A phone',20,'Bosaso','Electronics',false,'approved')";
     await assert.rejects(q(createListing, [listing, seller]), { code: '42501' });
     await assert.rejects(q("select public.banana_accept_marketplace_rules('old-version')"), { code: '42501' });
     await q("select public.banana_accept_marketplace_rules('2026-12')");
     await q(createListing, [listing, seller]);
+    await assert.rejects(q("update public.listings set price='NaN' where id=$1", [listing]), { code: '22023' });
+    await assert.rejects(q("update public.listings set city='  ' where id=$1", [listing]), { code: '22023' });
+    await assert.rejects(q("update public.listings set title_so='Unreviewed translation' where id=$1", [listing]), { code: '22023' });
     await q("update public.listings set banana_published=true, banana_review_state='approved' where id=$1", [listing]);
     assert.deepEqual(await q('select banana_published, banana_review_state from public.listings'),
       [{ banana_published: false, banana_review_state: 'pending' }]);

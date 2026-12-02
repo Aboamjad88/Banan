@@ -39,9 +39,13 @@ test('a late chat message cannot render in another thread', async () => {
   const result = await new Function(`
     let USER = { id: 'same user' }, finish;
     const S = { activeChat: { id: 'old' }, msgs: [] };
-    const SB = { from: () => ({
-      select: () => ({ eq: () => ({ order: () => new Promise(r => { finish = r; }) }) })
-    }) };
+    const query = {
+      select() { return this; },
+      eq() { return this; },
+      order() { return this; },
+      limit() { return new Promise(r => { finish = r; }); }
+    };
+    const SB = { from: () => query };
     ${functionSource('loadMsgs')}
     const loading = loadMsgs('old');
     S.activeChat = { id: 'new' };

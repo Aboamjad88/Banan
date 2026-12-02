@@ -28,24 +28,32 @@ export default function Marketplace() {
       if (category) listings = listings.eq('category', category);
       const search = query.trim();
       if (search) listings = listings.ilike('title', '%' + search.replace(/[\\%_]/g, '\\$&') + '%');
+      let loaded = /** @type {import('../backend').Listing[]} */ ([]);
       try {
         const { data, error } = await listings;
         if (error) throw error;
         if (!current) return;
-        setItems(data);
+        loaded = data;
+        setItems(loaded);
         setStatus('ready');
-        if (!data.length) return;
+        if (!loaded.length) return;
 
+      } catch {
+        if (current) setStatus('error');
+        return;
+      }
+
+      try {
         const photos = await client.from('listing_photos').select('listing_id,path')
-          .in('listing_id', data.map(item => item.id)).eq('position', 0);
+          .in('listing_id', loaded.map(item => item.id)).eq('position', 0);
         if (current && !photos.error) {
           const thumbnails = new Map(photos.data.map(photo => [
             photo.listing_id, client.storage.from('photos').getPublicUrl(photo.path).data.publicUrl,
           ]));
-          setItems(data.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
+          setItems(loaded.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
         }
       } catch {
-        if (current) setStatus('error');
+        // Listing cards remain available while thumbnails cannot be loaded.
       }
     };
     const timer = setTimeout(load, 250);
