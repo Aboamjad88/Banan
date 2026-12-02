@@ -67,7 +67,7 @@ function ListingDetails({ id, userId }) {
   }, [id, userId]);
 
   const owner = Boolean(userId && listing?.seller_id === userId);
-  const canReport = Boolean(userId && listing?.seller_id && listing.seller_id !== 'seed' && !owner);
+  const canReport = Boolean(userId && listing?.seller_id && listing.seller_id !== 'seed' && listing.banana_review_state === 'approved' && !owner);
 
   async function markAvailability() {
     if (!backend || !listing || !userId || !owner || busy) return;
@@ -167,6 +167,8 @@ function ListingDetails({ id, userId }) {
         <>
           <Text style={styles.heading}>{listing.title}</Text>
           <Text style={styles.price}>{priceLabel(listing.price)}{listing.sold ? ' · Sold' : ''}</Text>
+          {owner && listing.banana_review_state !== 'approved' &&
+            <Text>{listing.banana_review_state === 'pending' ? 'Waiting for listing review' : 'This listing was declined. Edit it to send it back for review.'}</Text>}
           <Text>{listing.city} · {listing.category}</Text>
           {listing.description ? <Text>{listing.description}</Text> : null}
           {listing.urls.map((url, index) => (

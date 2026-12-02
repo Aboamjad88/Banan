@@ -43,7 +43,8 @@ function Listings({ userId }) {
     </>}
     renderItem={({ item }) => <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
       <Pressable style={styles.card}><Text style={styles.link}>{item.title}</Text>
-        <Text>{priceLabel(item.price)} · {item.city}{item.sold ? ' · Sold' : ''}</Text></Pressable>
+        <Text>{priceLabel(item.price)} · {item.city}{item.sold ? ' · Sold' : ''}</Text>
+        {item.banana_review_state !== 'approved' && <Text>{item.banana_review_state === 'pending' ? 'Waiting for review' : 'Declined'}</Text>}</Pressable>
     </Link>} />;
 }
 

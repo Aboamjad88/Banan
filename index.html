@@ -146,7 +146,7 @@ var TXT={
   errName:'Enter your name.',errPhone:'Enter a phone number with at least 7 digits.',
   needPost:'Create an account to post an item.',needMsg:'Create an account to message sellers.',
   welcome:'Welcome to Banana, {n}!',profSaved:'Profile saved',
-  item:'Item',back:'Back',messageSeller:'Message seller',removeListing:'Remove my listing',removed:'Listing removed',
+  listingPending:'Listing submitted for review',item:'Item',back:'Back',messageSeller:'Message seller',removeListing:'Remove my listing',removed:'Listing removed',
   sellerIn:'Seller in {c}',noDesc:'No description.',sellerFallback:'Seller',buyerFallback:'Buyer',
   chatHello:'Say hello to {n}. Tap a message to start.',q1:'Is this still available?',q2:'Can you do {p}?',q3:'Where can we meet?',
   sample:'Sample listing. Replies are automatic.',writeMsg:'Write a message',send:'Send',msgLbl:'Message',you:'You: ',msgFail:'Message not sent. Try again.',
@@ -181,7 +181,7 @@ var TXT={
   errName:'Geli magacaaga.',errPhone:'Geli lambar telefoon oo ugu yaraan 7 god ah.',
   needPost:'Samee akoon si aad alaab u soo dhigto.',needMsg:'Samee akoon si aad ula hadasho iibiyayaasha.',
   welcome:'Soo dhawaaw Banana, {n}!',profSaved:'Bogga waa la keydiyay',
-  item:'Alaabta',back:'Dib',messageSeller:'Fariin u dir iibiyaha',removeListing:'Ka saar alaabtayda',removed:'Alaabta waa laga saaray',
+  listingPending:'Alaabta waxaa loo diray dib-u-eegis',item:'Alaabta',back:'Dib',messageSeller:'Fariin u dir iibiyaha',removeListing:'Ka saar alaabtayda',removed:'Alaabta waa laga saaray',
   sellerIn:'Iibiye ku yaal {c}',noDesc:'Faahfaahin ma jirto.',sellerFallback:'Iibiye',buyerFallback:'Iibsade',
   chatHello:'U salaan {n}. Taabo fariin si aad u bilowdo.',q1:'Weli ma diyaar baa?',q2:'Ma ka dhigi kartaa {p}?',q3:'Xaggee isla kulmi karnaa?',
   sample:'Alaab tijaabo ah. Jawaabuhu waa kuwo toos ah.',writeMsg:'Qor fariin',send:'Dir',msgLbl:'Fariin',you:'Adiga: ',msgFail:'Fariinta lama dirin. Mar kale isku day.',
@@ -444,7 +444,7 @@ function debounce(fn,ms){var h;return function(){clearTimeout(h);h=setTimeout(fn
 
 /* ---------- Loading data from Supabase ---------- */
 async function loadListings(){
-  var a=await SB.from('listings').select('*').eq('banana_published',true).order('created_at',{ascending:false}).limit(300);
+  var a=await SB.from('listings').select('*').eq('banana_published',true).eq('banana_review_state','approved').order('created_at',{ascending:false}).limit(300);
   var b=await SB.from('listing_photos').select('listing_id,path,position').order('position',{ascending:true});
   if(a.error)return false;
   var ph={};
@@ -780,25 +780,29 @@ document.addEventListener('submit',function(ev){
     if(Object.keys(S.err).length){render();return}
     S.posting=true;var pb=document.getElementById('postBtn');if(pb){pb.disabled=true;pb.textContent=t('posting')}
     var lid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(ch){var r=Math.random()*16|0;return (ch==='x'?r:(r&3|8)).toString(16)});
-    var photos=d.photos.slice(),uploaded=[];
+    var photos=d.photos.slice(),seller=USER;
     (async function(){
       try{
-        var ins=await SB.from('listings').insert({id:lid,seller_id:USER.id,title:d.title,description:d.desc,price:pr,city:d.city,category:d.cat});
+        var ins=await SB.from('listings').insert({id:lid,seller_id:seller.id,title:d.title,description:d.desc,
+          price:pr,city:d.city,category:d.cat,banana_published:false});
         if(ins.error)throw ins.error;
         for(var n=0;n<photos.length;n++){
+          if(USER!==seller)throw new Error('Account changed');
           var blob=await (await fetch(photos[n].full)).blob();
-          var path=USER.id+'/'+lid+'/'+n+'.jpg';
-          var up=await SB.storage.from('photos').upload(path,blob,{contentType:'image/jpeg',upsert:true});
+          var path=seller.id+'/'+lid+'/'+n+'.jpg';
+          var up=await SB.storage.from('photos').upload(path,blob,{contentType:'image/jpeg',upsert:false});
           if(up.error)throw up.error;
-          uploaded.push({listing_id:lid,path:path,position:n});
         }
-        var pr2=await SB.from('listing_photos').insert(uploaded);
-        if(pr2.error)throw pr2.error;
-        await loadListings();
-        S.posting=false;S.draft={photos:[]};S.city='All';S.cat='All';S.q='';S.saved=false;
-        toast(t('live'));go('detail',{sel:lid});
+        if(USER!==seller)throw new Error('Account changed');
+        var posted=await SB.rpc('banana_publish_native_listing',{p_id:lid,p_photo_count:photos.length});
+        if(posted.error||posted.data!==lid)throw posted.error||new Error('Publication was not confirmed');
+        if(USER!==seller)return;
+        S.posting=false;S.draft={photos:[]};
+        toast(t('listingPending'));go('home');
       }catch(e){
-        try{await SB.from('listings').delete().eq('id',lid)}catch(e2){}
+        if(USER!==seller)return;
+        try{await SB.from('listings').delete().eq('id',lid).eq('seller_id',seller.id).eq('banana_published',false)}catch(e2){}
+        if(USER!==seller)return;
         S.posting=false;toast(t('saveFail'));
         var pb2=document.getElementById('postBtn');if(pb2){pb2.disabled=false;pb2.textContent=t('postBtn')}
       }
@@ -821,7 +825,7 @@ render();routeHash();
       stopMsgs();
       confirmOpener=null;closeConfirm();reportOpener=null;closeReport();
       S.activeChat=null;S.msgs=[];S.chatsB={};S.chatsS={};S.priv={favs:[],phone:''};
-      S.draft={photos:[]};
+      S.draft={photos:[]};S.posting=false;
       if(['chat','msgs','post','me','welcome'].indexOf(S.view)>-1)go('home');
       else if(S.ready&&S.view!=='auth')render();
       setTimeout(function(){loadMine().then(function(){refreshData()})},0);

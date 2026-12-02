@@ -19,9 +19,10 @@ export const backend = url && key ? createClient(url, key, {
  * @property {string} city
  * @property {string} category
  * @property {boolean} sold
+ * @property {'approved' | 'pending' | 'rejected'} banana_review_state
  * @property {string|null} seller_id
  */
-export const listingFields = 'id,title,description,price,city,category,sold,seller_id';
+export const listingFields = 'id,title,description,price,city,category,sold,seller_id,banana_review_state';
 export const cities = ['Bosaso', 'Mogadishu', 'Hargeisa', 'Kismayo', 'Baidoa', 'Garowe', 'Beledweyne', 'Galkayo'];
 export const categories = ['Electronics', 'Furniture', 'Clothes', 'Vehicles', 'Home'];
 

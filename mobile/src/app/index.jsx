@@ -1,31 +1,48 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link } from 'expo-router';
-import { backend, cities, listingFields, priceLabel } from '../backend';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Link, useFocusEffect } from 'expo-router';
+import { backend, categories, cities, listingFields, priceLabel } from '../backend';
+
+const pageSize = 30;
 
 export default function Marketplace() {
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('Bosaso');
-  const [items, setItems] = useState(/** @type {import('../backend').Listing[]} */ ([]));
+  const [category, setCategory] = useState('');
+  const [items, setItems] = useState(/** @type {(import('../backend').Listing & {thumbnail?: string})[]} */ ([]));
   const [request, setRequest] = useState(0);
+  const [page, setPage] = useState(0);
   const [status, setStatus] = useState(backend ? 'loading' : 'configuration');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     const client = backend;
     if (!client) return;
     let current = true;
+    if (request) setStatus('loading');
     const load = async () => {
       setStatus('loading');
       let listings = client.from('listings').select(listingFields)
-        .eq('banana_published', true).order('created_at', { ascending: false }).limit(100);
+        .eq('banana_published', true).eq('banana_review_state', 'approved')
+        .order('created_at', { ascending: false }).order('id').range(page * pageSize, (page + 1) * pageSize - 1);
       if (city) listings = listings.eq('city', city);
-      if (query.trim()) listings = listings.ilike('title', '%' + query.trim() + '%');
+      if (category) listings = listings.eq('category', category);
+      const search = query.trim();
+      if (search) listings = listings.ilike('title', '%' + search.replace(/[\\%_]/g, '\\$&') + '%');
       try {
         const { data, error } = await listings;
         if (error) throw error;
-        if (current) {
-          setItems(data);
-          setStatus('ready');
+        if (!current) return;
+        setItems(data);
+        setStatus('ready');
+        if (!data.length) return;
+
+        const photos = await client.from('listing_photos').select('listing_id,path')
+          .in('listing_id', data.map(item => item.id)).eq('position', 0);
+        if (current && !photos.error) {
+          const thumbnails = new Map(photos.data.map(photo => [
+            photo.listing_id, client.storage.from('photos').getPublicUrl(photo.path).data.publicUrl,
+          ]));
+          setItems(data.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
         }
       } catch {
         if (current) setStatus('error');
@@ -36,7 +53,7 @@ export default function Marketplace() {
       current = false;
       clearTimeout(timer);
     };
-  }, [city, query, request]);
+  }, [city, category, query, request, page]));
 
   return (
     <View style={styles.screen}>
@@ -50,15 +67,23 @@ export default function Marketplace() {
         accessibilityLabel="Search listing titles"
         placeholder="Search listings"
         value={query}
-        onChangeText={setQuery}
+        onChangeText={value => { setQuery(value); setPage(0); }}
         maxLength={100}
         style={styles.input}
       />
       <View style={styles.filters}>
         {['', ...cities].map(name => (
-          <Pressable key={name} onPress={() => setCity(name)} accessibilityRole="button"
+          <Pressable key={name} onPress={() => { setCity(name); setPage(0); }} accessibilityRole="button"
             accessibilityState={{ selected: city === name }} style={[styles.filter, city === name && styles.selected]}>
             <Text>{name || 'All Somalia'}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <View style={styles.filters}>
+        {['', ...categories].map(name => (
+          <Pressable key={name} onPress={() => { setCategory(name); setPage(0); }} accessibilityRole="button"
+            accessibilityState={{ selected: category === name }} style={[styles.filter, category === name && styles.selected]}>
+            <Text>{name || 'All categories'}</Text>
           </Pressable>
         ))}
       </View>
@@ -73,11 +98,18 @@ export default function Marketplace() {
         <FlatList data={items} keyExtractor={item => String(item.id)}
           refreshing={false} onRefresh={() => setRequest(count => count + 1)}
           ListEmptyComponent={<Text>No listings found.</Text>}
+          ListFooterComponent={<View style={styles.filters}>
+            {page > 0 && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(p => p - 1)}>Newer</Text>}
+            {items.length === pageSize && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(p => p + 1)}>Older</Text>}
+          </View>}
           renderItem={({ item }) => (
             <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
               <Pressable style={styles.card} accessibilityRole="link">
-                <Text style={styles.title}>{item.title}</Text>
-                <Text>{priceLabel(item.price)} · {item.city}{item.sold ? ' · Sold' : ''}</Text>
+                {item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={styles.thumbnail} accessible={false} /> : null}
+                <View style={styles.description}>
+                  <Text style={styles.title}>{item.title}</Text>
+                  <Text>{priceLabel(item.price)} · {item.city}{item.sold ? ' · Sold' : ''}</Text>
+                </View>
               </Pressable>
             </Link>
           )}
@@ -88,12 +120,14 @@ export default function Marketplace() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fffcf0', padding: 16, gap: 14 },
-  link: { color: '#684d00', fontWeight: '700', paddingVertical: 6 },
+  screen: { flex: 1, backgroundColor: '#fffcf0', padding: 16, gap: 10 },
+  link: { color: '#684d00', fontWeight: '700', paddingVertical: 6, marginRight: 8 },
   input: { borderWidth: 1, borderColor: '#a48d48', borderRadius: 10, padding: 12, backgroundColor: 'white' },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  filter: { backgroundColor: '#f4ebd0', borderRadius: 16, paddingHorizontal: 10, paddingVertical: 8 },
+  filter: { backgroundColor: '#f4ebd0', borderRadius: 16, paddingHorizontal: 9, paddingVertical: 6 },
   selected: { backgroundColor: '#ffdb4d' },
-  card: { backgroundColor: 'white', borderRadius: 12, padding: 16, marginBottom: 8, gap: 4 },
+  card: { backgroundColor: 'white', borderRadius: 12, padding: 12, marginBottom: 8, gap: 12, flexDirection: 'row' },
+  thumbnail: { width: 72, height: 72, borderRadius: 6, backgroundColor: '#fff3bf' },
+  description: { flex: 1, justifyContent: 'center', gap: 4 },
   title: { fontWeight: '700', fontSize: 17 },
 });

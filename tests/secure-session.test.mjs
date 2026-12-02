@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const source = (await readFile(new URL('../mobile/src/sessionStorage.js', import.meta.url), 'utf8'))
+  .replace(/^import .*\n/gm, '').replace('export const sessionStorage', 'const sessionStorage');
+
+function fixture() {
+  const entries = new Map();
+  let nextId = 0;
+  let failOnKey = '';
+  const store = {
+    getItemAsync: async key => entries.get(key) ?? null,
+    setItemAsync: async (key, value) => {
+      assert.ok(Buffer.byteLength(value) <= 1500);
+      if (key === failOnKey) throw new Error('Secure storage unavailable');
+      entries.set(key, value);
+    },
+    deleteItemAsync: async key => { entries.delete(key); },
+  };
+  const adapter = new Function('SecureStore', 'randomUUID', source + '\nreturn sessionStorage;')(
+    store, () => String(++nextId),
+  );
+  return { adapter, entries, failWhenWriting(key) { failOnKey = key; } };
+}
+
+test('large sessions round trip and superseded tokens are removed', async () => {
+  const { adapter, entries } = fixture();
+  const large = 'local session 🍌'.repeat(400);
+  assert.equal(await adapter.getItem('session'), null);
+  await adapter.setItem('session', large);
+  assert.equal(await adapter.getItem('session'), large);
+  await adapter.setItem('session', 'updated');
+  assert.deepEqual([...entries.keys()].sort(), ['session', 'session.2.0']);
+  assert.equal(await adapter.getItem('session'), 'updated');
+  await adapter.removeItem('session');
+  assert.deepEqual([...entries], []);
+});
+
+test('interrupted replacement leaves the previous session readable', async () => {
+  const { adapter, entries, failWhenWriting } = fixture();
+  await adapter.setItem('session', 'previous');
+  failWhenWriting('session');
+  await assert.rejects(adapter.setItem('session', 'next'.repeat(900)), /unavailable/);
+  assert.equal(await adapter.getItem('session'), 'previous');
+  assert.deepEqual([...entries.keys()].sort(), ['session', 'session.1.0']);
+});

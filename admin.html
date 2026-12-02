@@ -9,6 +9,7 @@
     input, button { font: inherit; padding: .55rem; margin: .25rem; }
     article { background: white; padding: 1rem; margin: 1rem 0; border: 1px solid #dfd2a5; border-radius: .6rem; overflow-wrap: anywhere; }
     button { cursor: pointer; }
+    article img { display: inline-block; width: min(100%, 14rem); max-height: 14rem; object-fit: contain; }
   </style>
 </head>
 <body>
@@ -20,6 +21,7 @@
   </form>
   <button id="signout" hidden>Sign out</button>
   <nav id="queues" aria-label="Moderation queues" hidden>
+    <button type="button" data-queue="new">New listings</button>
     <button type="button" data-queue="listings">Listing reports</button>
     <button type="button" data-queue="messages">Message reports</button>
     <button type="button" data-queue="accounts">Account deletion</button>
@@ -74,7 +76,11 @@
 
         const { data, error } = queue === 'listings'
           ? await client.rpc('banana_moderation_reports', { p_reviewed: showReviewed })
-          : await client.rpc(queue === 'messages' ? 'banana_pending_message_reports' : 'banana_pending_account_deletions');
+          : await client.rpc({
+            new: 'banana_pending_listings',
+            messages: 'banana_pending_message_reports',
+            accounts: 'banana_pending_account_deletions'
+          }[queue]);
         if (version !== refreshVersion) return;
         if (error) {
           status.textContent = error.code === '42501' ? 'Moderator access required.' : 'Could not load the moderation queue.';
@@ -88,6 +94,7 @@
         history.textContent = showReviewed ? 'Show open reports' : 'Show reviewed reports';
         const headings = {
           listings: showReviewed ? 'Reviewed listing reports' : 'Open listing reports',
+          new: 'Listings awaiting review',
           messages: 'Open message reports',
           accounts: 'Pending account deletion requests'
         };
@@ -144,6 +151,22 @@
                   : value === 'already_reviewed' ? 'Another moderator already reviewed this report.'
                   : 'The listing was already unavailable.');
             }
+          } else if (queue === 'new') {
+            addText(card, 'h2', row.title);
+            addText(card, 'p', row.city + ' · ' + row.category + ' · $' + row.price);
+            if (row.description) addText(card, 'p', row.description);
+            for (const [index, path] of row.paths.entries()) {
+              const photo = document.createElement('img');
+              photo.src = client.storage.from('photos').getPublicUrl(path).data.publicUrl;
+              photo.alt = 'Listing photo ' + (index + 1);
+              card.append(photo);
+            }
+            action(card, 'Approve', 'banana_review_listing',
+              { p_id: row.id, p_revision: row.revision, p_approve: true }, null,
+              value => value ? 'Listing approved.' : 'The listing changed or was already reviewed.');
+            action(card, 'Decline', 'banana_review_listing',
+              { p_id: row.id, p_revision: row.revision, p_approve: false }, null,
+              value => value ? 'Listing declined.' : 'The listing changed or was already reviewed.');
           } else if (queue === 'messages') {
             addText(card, 'h2', 'Reported message');
             addText(card, 'p', row.body);
