@@ -10,7 +10,16 @@
       "android"
     ],
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos to show on your Banana Marketplace listing.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "ios": {
       "bundleIdentifier": "com.bananamarketplace.app"

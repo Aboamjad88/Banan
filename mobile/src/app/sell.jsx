@@ -1,0 +1,166 @@
+import { useEffect, useRef, useState } from 'react';
+import { Button, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Link, router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { randomUUID } from 'expo-crypto';
+import { decode } from 'base64-arraybuffer';
+import { backend, categories, cities, listingFields } from '../backend';
+import { postListing, updateOwnedListing } from '../listingApi';
+import { useSession } from '../useSession';
+
+export default function Sell() {
+  const session = useSession();
+  const params = useLocalSearchParams();
+  const id = typeof params.id === 'string' ? params.id : '';
+  const seller = session?.user.id;
+  if (!seller || !backend) return <Link href="/account" style={styles.link}>Sign in to sell</Link>;
+  return <ListingForm key={seller + '/' + id} seller={seller} id={id} />;
+}
+
+/** @param {{seller: string, id: string}} props */
+function ListingForm({ seller, id }) {
+  const [title, setTitle] = useState('');
+  const [price, setPrice] = useState('');
+  const [description, setDescription] = useState('');
+  const [city, setCity] = useState('Bosaso');
+  const [category, setCategory] = useState(categories[0]);
+  const [photos, setPhotos] = useState(/** @type {ImagePicker.ImagePickerAsset[]} */ ([]));
+  const [status, setStatus] = useState('');
+  const [ready, setReady] = useState(!id);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const active = useRef(false);
+
+  useEffect(() => {
+    const client = backend;
+    active.current = true;
+
+    async function load() {
+      if (!client) return;
+      try {
+        if (!id) {
+          const picked = await ImagePicker.getPendingResultAsync();
+          if (active.current && picked && 'assets' in picked && picked.assets) setPhotos(picked.assets.slice(0, 4));
+          return;
+        }
+        const { data, error } = await client.from('listings').select(listingFields)
+          .eq('id', id).eq('seller_id', seller).maybeSingle();
+        if (!active.current) return;
+        if (error || !data) throw error || new Error('Listing not found');
+        setTitle(data.title);
+        setPrice(String(data.price));
+        setDescription(data.description || '');
+        setCity(data.city);
+        setCategory(data.category);
+        setReady(true);
+      } catch {
+        if (active.current) setStatus('Could not load the listing. Go back and try again.');
+      }
+    }
+
+    void load();
+    return () => { active.current = false; };
+  }, [id, seller]);
+
+  async function pickPhotos() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 4 - photos.length,
+      });
+      if (active.current && result.assets) setPhotos(previous => [...previous, ...result.assets].slice(0, 4));
+    } catch {
+      if (active.current) setStatus('Could not open photos. Try again.');
+    } finally {
+      pending.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!backend || !ready || pending.current) return;
+    if (title.trim().length < 3 || !/^\d{1,8}(\.\d{1,2})?$/.test(price.trim()) || Number(price) <= 0 || (!id && !photos.length)) {
+      setStatus('Enter a title, a valid price and at least one photo for a new listing.');
+      return;
+    }
+
+    pending.current = true;
+    setBusy(true);
+    setStatus('');
+    const input = { title: title.trim(), price: Number(price), description: description.trim(), city, category };
+    try {
+      if (id) {
+        await updateOwnedListing(backend, id, seller, input);
+        if (active.current) router.dismissTo({ pathname: '/listings/[id]', params: { id, refresh: String(Date.now()) } });
+        return;
+      }
+      const imageBytes = [];
+      for (const photo of photos) {
+        const context = ImageManipulator.manipulate(photo.uri);
+        try {
+          if (Math.max(photo.width, photo.height) > 1280) {
+            context.resize(photo.width >= photo.height ? { width: 1280 } : { height: 1280 });
+          }
+          const image = await context.renderAsync();
+          try {
+            const jpeg = await image.saveAsync({ compress: 0.75, format: SaveFormat.JPEG, base64: true });
+            if (!jpeg.base64) throw new Error('JPEG conversion failed');
+            imageBytes.push(decode(jpeg.base64));
+          } finally {
+            image.release();
+          }
+        } finally {
+          context.release();
+        }
+      }
+      if (!active.current) return;
+      const listingId = await postListing(backend, seller, randomUUID(), input, imageBytes);
+      if (active.current) router.replace({ pathname: '/listings/[id]', params: { id: listingId } });
+    } catch {
+      if (active.current) setStatus('Could not confirm the save. Check your connection and listings before retrying.');
+    } finally {
+      pending.current = false;
+      if (active.current) setBusy(false);
+    }
+  }
+
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      {ready && <>
+        <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={100} editable={!busy} />
+        <TextInput style={styles.input} accessibilityLabel="Price in US dollars" placeholder="Price in US dollars" keyboardType="decimal-pad" value={price} onChangeText={setPrice} editable={!busy} />
+        <TextInput style={styles.input} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={2000} multiline editable={!busy} />
+        <Text>City</Text>
+        <View style={styles.choices}>
+          {cities.map(name => <Button key={name} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={busy} />)}
+        </View>
+        <Text>Category</Text>
+        <View style={styles.choices}>
+          {categories.map(name => <Button key={name} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={busy} />)}
+        </View>
+        {!id && <>
+          <View style={styles.choices}>
+            {photos.map((photo, index) => <View key={photo.uri + index}>
+              <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={`Photo ${index + 1}`} />
+              <Button title={`Remove photo ${index + 1}`} disabled={busy} onPress={() => setPhotos(p => p.filter((_photo, i) => i !== index))} />
+            </View>)}
+          </View>
+          <Button title={`Add photos (${photos.length}/4)`} onPress={pickPhotos} disabled={busy || photos.length >= 4} />
+        </>}
+        <Button title={id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
+      </>}
+      {status ? <Text accessibilityRole="alert">{status}</Text> : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { gap: 12, backgroundColor: '#fffcf0', flexGrow: 1, padding: 18 },
+  link: { padding: 18, textDecorationLine: 'underline' },
+  input: { borderWidth: 1, borderColor: '#a48d48', backgroundColor: '#fff', padding: 12, borderRadius: 8 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  photo: { width: 104, height: 104, borderRadius: 8 },
+});

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Button, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Alert, Button, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { backend, listingFields, priceLabel } from '../../backend';
+
+import { deleteOwnedListing, updateOwnedListing } from '../../listingApi';
+import { useSession } from '../../useSession';
 
 const reportReasons = [
   ['scam', 'Scam'], ['inappropriate', 'Inappropriate content'],
@@ -9,27 +12,23 @@ const reportReasons = [
 ];
 
 export default function Listing() {
-  const { id } = useLocalSearchParams();
-  return <ListingDetails key={typeof id === 'string' ? id : ''} id={typeof id === 'string' ? id : ''} />;
+  const { id, refresh } = useLocalSearchParams();
+  const session = useSession();
+  const listingId = typeof id === 'string' ? id : '';
+  const userId = session?.user.id || '';
+  return <ListingDetails key={JSON.stringify([listingId, refresh, userId])} id={listingId} userId={userId} />;
 }
 
-/** @param {{id: string}} props */
-function ListingDetails({ id }) {
+/** @param {{id: string, userId: string}} props */
+function ListingDetails({ id, userId }) {
   const [listing, setListing] = useState(/** @type {(import('../../backend').Listing & {urls: string[]})|null} */ (null));
   const [status, setStatus] = useState('loading');
 
-  const [session, setSession] = useState(/** @type {import('@supabase/supabase-js').Session|null} */ (null));
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [reported, setReported] = useState(false);
-
-  useEffect(() => {
-    if (!backend) return;
-    const { data } = backend.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
-    return () => data.subscription.unsubscribe();
-  }, []);
 
   useEffect(() => {
     let current = true;
@@ -41,7 +40,7 @@ function ListingDetails({ id }) {
       }
       try {
         const [item, photos] = await Promise.all([
-          client.from('listings').select(listingFields).eq('id', id).maybeSingle(),
+          client.from('listings').select(listingFields).eq('id', id).eq('banana_published', true).maybeSingle(),
           client.from('listing_photos').select('path').eq('listing_id', id).order('position').limit(4),
         ]);
         if (!current) return;
@@ -61,19 +60,16 @@ function ListingDetails({ id }) {
     return () => { current = false; clearTimeout(timer); };
   }, [id]);
 
-  const owner = Boolean(session && listing?.seller_id === session.user.id);
-  const canReport = Boolean(session && listing?.seller_id && listing.seller_id !== 'seed' && !owner);
+  const owner = Boolean(userId && listing?.seller_id === userId);
+  const canReport = Boolean(userId && listing?.seller_id && listing.seller_id !== 'seed' && !owner);
 
   async function markAvailability() {
-    if (!backend || !listing || !session || !owner || busy) return;
+    if (!backend || !listing || !userId || !owner || busy) return;
     const sold = !listing.sold;
     setBusy(true);
     setNotice('');
     try {
-      const result = await backend.from('listings').update({ sold })
-        .eq('id', listing.id).eq('seller_id', session.user.id).select('id,sold').maybeSingle();
-      if (result.error || !result.data) throw new Error('Update was not confirmed');
-      const updated = result.data;
+      const updated = await updateOwnedListing(backend, listing.id, userId, { sold });
       setListing(current => current && current.id === updated.id ? { ...current, sold: updated.sold } : current);
     } catch {
       setNotice('Could not update availability. Try again.');
@@ -82,13 +78,31 @@ function ListingDetails({ id }) {
     }
   }
 
+  function removeListing() {
+    const client = backend;
+    if (!client || !listing || !owner || busy) return;
+    Alert.alert('Remove listing?', 'This listing will be removed from Banana Marketplace.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: async () => {
+        setBusy(true);
+        try {
+          await deleteOwnedListing(client, listing.id, userId);
+          router.dismissTo('/');
+        } catch {
+          setNotice('Could not confirm removal. Check your connection and try again.');
+          setBusy(false);
+        }
+      } },
+    ]);
+  }
+
   async function submitReport() {
-    if (!backend || !listing || !session || !canReport || !reason || busy || reported) return;
+    if (!backend || !listing || !userId || !canReport || !reason || busy || reported) return;
     setBusy(true);
     setNotice('');
     try {
       const { error } = await backend.from('reports').insert({
-        reporter_id: session.user.id,
+        reporter_id: userId,
         listing_id: listing.id,
         reported_seller_id: listing.seller_id,
         listing_title: listing.title,
@@ -122,8 +136,11 @@ function ListingDetails({ id }) {
             <Image key={url} source={{ uri: url }} style={styles.photo}
               resizeMode="contain" accessible accessibilityLabel={`Listing photo ${index + 1}`} />
           ))}
-          {owner && <Button title={listing.sold ? 'Mark available' : 'Mark sold'}
-            onPress={markAvailability} disabled={busy} />}
+          {owner && <>
+            <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />
+            {!busy && <Link href={{ pathname: '/sell', params: { id } }}>Edit listing</Link>}
+            <Button title="Remove listing" onPress={removeListing} disabled={busy} />
+          </>}
           {canReport && !reported && (
             <View style={styles.report}>
               <Text style={styles.price}>Report listing</Text>

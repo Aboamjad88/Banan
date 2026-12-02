@@ -25,3 +25,7 @@ select cron.schedule('banana-photo-cleanup', '* * * * *', $job$
     timeout_milliseconds := 65000
   );
 $job$);
+
+-- Apply the native listings migration before scheduling draft expiry.
+select cron.schedule('banana-expire-listing-drafts', '*/15 * * * *',
+  'select public.banana_reap_listing_drafts()');

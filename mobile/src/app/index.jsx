@@ -17,7 +17,7 @@ export default function Marketplace() {
     const load = async () => {
       setStatus('loading');
       let listings = client.from('listings').select(listingFields)
-        .order('created_at', { ascending: false }).limit(100);
+        .eq('banana_published', true).order('created_at', { ascending: false }).limit(100);
       if (city) listings = listings.eq('city', city);
       if (query.trim()) listings = listings.ilike('title', '%' + query.trim() + '%');
       try {
@@ -40,7 +40,10 @@ export default function Marketplace() {
 
   return (
     <View style={styles.screen}>
-      <Link href="/account" style={styles.link}>Account</Link>
+      <View style={styles.filters}>
+        <Link href="/account" style={styles.link}>Account</Link>
+        <Link href="/sell" style={styles.link}>Sell</Link>
+      </View>
       <TextInput
         accessibilityLabel="Search listing titles"
         placeholder="Search listings"

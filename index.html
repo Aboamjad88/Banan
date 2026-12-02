@@ -444,7 +444,7 @@ function debounce(fn,ms){var h;return function(){clearTimeout(h);h=setTimeout(fn
 
 /* ---------- Loading data from Supabase ---------- */
 async function loadListings(){
-  var a=await SB.from('listings').select('*').order('created_at',{ascending:false}).limit(300);
+  var a=await SB.from('listings').select('*').eq('banana_published',true).order('created_at',{ascending:false}).limit(300);
   var b=await SB.from('listing_photos').select('listing_id,path,position').order('position',{ascending:true});
   if(a.error)return false;
   var ph={};

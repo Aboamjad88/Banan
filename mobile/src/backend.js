@@ -21,6 +21,7 @@ export const backend = url && key ? createClient(url, key, {
  */
 export const listingFields = 'id,title,description,price,city,category,sold,seller_id';
 export const cities = ['Bosaso', 'Mogadishu', 'Hargeisa', 'Kismayo', 'Baidoa', 'Garowe', 'Beledweyne', 'Galkayo'];
+export const categories = ['Electronics', 'Furniture', 'Clothes', 'Vehicles', 'Home'];
 
 /** @param {number} value */
 export function priceLabel(value) {
