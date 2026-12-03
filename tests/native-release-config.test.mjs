@@ -103,3 +103,10 @@ test('Android staging workflow exports a bundle before requesting a paid cloud b
   assert.ok(buildIndex > exportIndex, 'Android bundle export must finish before cloud build');
   assert.match(workflow, /Verify Android JavaScript bundle before cloud build/);
 });
+
+test('Android staging workflow rejects a known production Supabase project URL', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  assert.match(workflow, /vars\.PRODUCTION_SUPABASE_URL/);
+  assert.match(workflow, /"\$STAGING_SUPABASE_URL" = "\$PRODUCTION_SUPABASE_URL"/);
+  assert.match(workflow, /Staging Supabase URL must differ from production Supabase URL/);
+});
