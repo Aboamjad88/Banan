@@ -47,6 +47,12 @@ jobs:
             sb_publishable_*) ;;
             *) echo 'Expected Supabase publishable key, never a service-role key'; exit 1 ;;
           esac
+      - name: Verify Expo account access before requesting a build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: npx --yes eas-cli@latest whoami
       - name: Install dependencies
         run: npm ci
       - name: Start internal Android preview build (manual trigger only)
