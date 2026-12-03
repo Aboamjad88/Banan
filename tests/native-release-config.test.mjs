@@ -85,3 +85,12 @@ test('Android staging workflow cannot accidentally submit or expose secrets in l
   assert.match(workflow, /EXPO_PUBLIC_SUPABASE_URL: \$\{\{ vars\.STAGING_SUPABASE_URL \}\}/);
   assert.match(workflow, /EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: \$\{\{ vars\.STAGING_SUPABASE_PUBLISHABLE_KEY \}\}/);
 });
+
+test('staging build verifies Expo identity before requesting cloud build', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const identity = workflow.indexOf('eas-cli@latest whoami');
+  const build = workflow.indexOf('eas-cli@latest build --platform android --profile preview');
+  assert.ok(identity > 0, 'Expo identity preflight must exist');
+  assert.ok(build > identity, 'Expo identity must be checked before starting a build');
+  assert.match(workflow, /Verify Expo account access before requesting a build/);
+});
