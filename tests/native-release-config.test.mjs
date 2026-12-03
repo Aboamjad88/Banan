@@ -74,3 +74,14 @@ test('Android staging build workflow is manual, branch-gated and uses secrets', 
   assert.doesNotMatch(workflow, /--profile production|eas-cli[^\n]*submit|--platform all/);
   assert.match(workflow, /persist-credentials: false/);
 });
+
+test('Android staging workflow cannot accidentally submit or expose secrets in logs', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  assert.match(workflow, /test -n "\$EXPO_TOKEN"/);
+  assert.match(workflow, /test -n "\$STAGING_SUPABASE_URL"/);
+  assert.match(workflow, /test -n "\$STAGING_SUPABASE_PUBLISHABLE_KEY"/);
+  assert.doesNotMatch(workflow, /echo[^\n]*\$(?:EXPO_TOKEN|STAGING_SUPABASE_URL|STAGING_SUPABASE_PUBLISHABLE_KEY)/);
+  assert.doesNotMatch(workflow, /(?:--auto-submit|eas submit|eas-cli@[^\n]*submit|--profile production)/);
+  assert.match(workflow, /EXPO_PUBLIC_SUPABASE_URL: \$\{\{ vars\.STAGING_SUPABASE_URL \}\}/);
+  assert.match(workflow, /EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: \$\{\{ vars\.STAGING_SUPABASE_PUBLISHABLE_KEY \}\}/);
+});
