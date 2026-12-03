@@ -43,3 +43,9 @@ jobs:
       - name: Lint mobile app
         working-directory: mobile
         run: npm run lint
+      - name: Export Android JavaScript bundle
+        working-directory: mobile
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          CI: '1'
+        run: npx expo export --platform android --output-dir /tmp/banana-android-export
