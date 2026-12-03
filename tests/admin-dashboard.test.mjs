@@ -92,3 +92,49 @@ test('the moderator can review signed photos and cannot approve when one is unav
   assert.deepEqual(card.children.filter(node => node.tag === 'img').map(node => node.src), ['https://example.test/signed']);
   assert.equal(card.children.find(node => node.textContent === 'Approve').disabled, true);
 });
+
+test('approval requires every signed image to load successfully', async () => {
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice'];
+  const ui = new Map(selectors.map(id => [id, element()]));
+  const client = {
+    auth: {
+      async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
+      onAuthStateChange() {},
+    },
+    async rpc(name) {
+      return { data: name === 'banana_pending_listings' ? [{
+        id: 'listing', title: 'Phone', city: 'Bosaso', category: 'Electronics',
+        price: 25, paths: ['one.jpg', 'two.jpg'], revision: 1,
+      }] : [] };
+    },
+    storage: {
+      from() {
+        return { async createSignedUrls(paths) {
+          return { data: paths.map(path => ({ path, signedUrl: 'https://example.test/' + path })) };
+        } };
+      },
+    },
+  };
+  runInNewContext(script, {
+    document: {
+      querySelector: id => ui.get(id),
+      createElement: tag => ({ ...element(), tag, querySelector() { return null; } }),
+    },
+    window: { supabase: { createClient: () => client } },
+    setTimeout,
+  });
+  await flush();
+  ui.get('#queues').onclick({ target: { closest: () => ({ dataset: { queue: 'new' } }) } });
+  await flush();
+  const [card] = ui.get('#reports').children;
+  const photos = card.children.filter(node => node.tag === 'img');
+  const approve = card.children.find(node => node.textContent === 'Approve');
+  assert.equal(photos.length, 2);
+  assert.equal(approve.disabled, true, 'signed URLs alone must not enable approval');
+  photos[0].onload();
+  assert.equal(approve.disabled, true, 'one loaded image is not sufficient');
+  photos[1].onload();
+  assert.equal(approve.disabled, false, 'all loaded images allow approval');
+  photos[1].onerror();
+  assert.equal(approve.disabled, true, 'a failed image must block approval again');
+});
