@@ -61,3 +61,16 @@ test('simulator and preview builds cannot silently select production settings', 
     assert.equal(profile.env?.SUPABASE_SERVICE_ROLE_KEY, undefined, name + ' must not embed a service-role key');
   }
 });
+
+test('Android staging build workflow is manual, branch-gated and uses secrets', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  assert.match(workflow, /^\s*workflow_dispatch:\s*$/m);
+  assert.doesNotMatch(workflow, /^\s*(push|schedule|pull_request):\s*$/m);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203'/);
+  assert.match(workflow, /secrets\.EXPO_TOKEN/);
+  assert.match(workflow, /vars\.STAGING_SUPABASE_URL/);
+  assert.match(workflow, /vars\.STAGING_SUPABASE_PUBLISHABLE_KEY/);
+  assert.match(workflow, /--platform android --profile preview --non-interactive --no-wait/);
+  assert.doesNotMatch(workflow, /--profile production|eas-cli[^\n]*submit|--platform all/);
+  assert.match(workflow, /persist-credentials: false/);
+});
