@@ -128,3 +128,10 @@ test('cloud Android staging build requires explicit operator confirmation', asyn
   assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203' && inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
   assert.doesNotMatch(workflow, /^\s*(push|schedule|pull_request):\s*$/m);
 });
+
+test('staging build fails closed without a production project URL comparison', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  assert.match(workflow, /test -n "\$PRODUCTION_SUPABASE_URL"/);
+  assert.match(workflow, /Missing PRODUCTION_SUPABASE_URL GitHub Actions variable; refusing unverified staging build/);
+  assert.doesNotMatch(workflow, /\[ -n "\$PRODUCTION_SUPABASE_URL" \] &&/);
+});
