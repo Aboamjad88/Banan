@@ -3,7 +3,7 @@ name: Banana safety tests
 on:
   push:
     branches:
-      - development/banana-test-migrations
+      - 'development/**'
   workflow_dispatch:
 
 permissions:
