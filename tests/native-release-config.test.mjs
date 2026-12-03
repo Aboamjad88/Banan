@@ -135,3 +135,12 @@ test('staging build fails closed without a production project URL comparison', a
   assert.match(workflow, /Missing PRODUCTION_SUPABASE_URL GitHub Actions variable; refusing unverified staging build/);
   assert.doesNotMatch(workflow, /\[ -n "\$PRODUCTION_SUPABASE_URL" \] &&/);
 });
+
+test('staging build refuses an invalid production Supabase URL before comparing project identities', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const validate = workflow.indexOf('Invalid production Supabase URL; refusing unverified staging build');
+  const compare = workflow.indexOf('if [ "$STAGING_SUPABASE_URL" = "$PRODUCTION_SUPABASE_URL" ]');
+  assert.ok(validate > 0, 'Production URL format validation must be present');
+  assert.ok(compare > validate, 'Production URL must be validated before staging comparison');
+  assert.match(workflow, /https:\/\/\*\.supabase\.co\) ;;[\s\S]*?Invalid production Supabase URL/);
+});
