@@ -66,3 +66,25 @@ test('malformed cleanup paths are retried without deleting storage objects', asy
   assert.equal(logged.mock.callCount(), 3);
   assert.deepEqual(finishes.map(({ p_retry }) => p_retry), [true, true, true]);
 });
+
+test('unsafe cleanup object keys are retried without deleting storage', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const unsafe = ['/absolute.jpg', '../outside.jpg', 'folder/../outside.jpg', 'folder/./photo.jpg', 'folder//photo.jpg', 'folder\\\\photo.jpg', 'https://example.com/photo.jpg'];
+  const jobs = unsafe.map((path, index) => ({ listing_id: String(index), attempt: 1, paths: [path] }));
+  const finishes = [];
+  let storageCalls = 0;
+  const result = await processPhotoCleanup({
+    async rpc(name, args) {
+      if (name === 'banana_claim_photo_cleanup') return { data: jobs, error: null };
+      assert.equal(name, 'banana_finish_photo_cleanup');
+      finishes.push(args);
+      return { error: null };
+    },
+    storage: { from() { storageCalls++; throw new Error('Unsafe paths must not reach storage'); } },
+  });
+  assert.deepEqual(result, { claimed: unsafe.length, retrying: unsafe.length });
+  assert.equal(storageCalls, 0);
+  assert.equal(logged.mock.callCount(), unsafe.length);
+  assert.equal(finishes.length, unsafe.length);
+  assert.ok(finishes.every(finish => finish.p_retry === true));
+});
