@@ -94,3 +94,12 @@ test('staging build verifies Expo identity before requesting cloud build', async
   assert.ok(build > identity, 'Expo identity must be checked before starting a build');
   assert.match(workflow, /Verify Expo account access before requesting a build/);
 });
+
+test('Android staging workflow exports a bundle before requesting a paid cloud build', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const exportIndex = workflow.indexOf('expo export --platform android');
+  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  assert.ok(exportIndex > 0, 'Android staging bundle preflight must exist');
+  assert.ok(buildIndex > exportIndex, 'Android bundle export must finish before cloud build');
+  assert.match(workflow, /Verify Android JavaScript bundle before cloud build/);
+});
