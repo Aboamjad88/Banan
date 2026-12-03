@@ -146,3 +146,12 @@ test('staging build refuses an invalid production Supabase URL before comparing 
   assert.ok(compare > validate, 'Production URL must be validated before staging comparison');
   assert.match(workflow, /https:\/\/\*\.supabase\.co\) ;;[\s\S]*?Invalid production Supabase URL/);
 });
+
+test('Android staging workflow runs safety tests before any cloud build', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const testsIndex = workflow.indexOf('node --test ../tests/*.test.mjs');
+  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  assert.ok(testsIndex > 0, 'Safety test preflight must exist');
+  assert.ok(buildIndex > testsIndex, 'Safety tests must run before cloud build');
+  assert.match(workflow, /Run JavaScript safety tests before cloud build/);
+});
