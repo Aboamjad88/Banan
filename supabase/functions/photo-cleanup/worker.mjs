@@ -2,6 +2,7 @@ export async function processPhotoCleanup(client) {
   const { data: jobs, error } = await client.rpc('banana_claim_photo_cleanup');
   if (error) throw error;
   const queue = jobs ?? [];
+  if (!Array.isArray(queue)) throw new TypeError('Photo cleanup claim must return an array');
 
   const outcomes = await Promise.allSettled(queue.map(async (job) => {
     let retry = false;
