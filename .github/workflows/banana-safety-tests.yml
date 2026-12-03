@@ -21,3 +21,12 @@ jobs:
           node-version: '22'
       - name: Run JavaScript safety tests
         run: node --test tests/*.test.mjs
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Check mobile TypeScript
+        working-directory: mobile
+        run: npm run typecheck
+      - name: Lint mobile app
+        working-directory: mobile
+        run: npm run lint
