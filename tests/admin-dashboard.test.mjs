@@ -138,3 +138,29 @@ test('approval requires every signed image to load successfully', async () => {
   photos[1].onerror();
   assert.equal(approve.disabled, true, 'a failed image must block approval again');
 });
+
+test('signed-out visitors cannot see moderation controls or load queues', async () => {
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice'];
+  const ui = new Map(selectors.map(id => [id, element()]));
+  let calls = 0;
+  const client = {
+    auth: {
+      async getSession() { return { data: { session: null } }; },
+      onAuthStateChange() {},
+    },
+    async rpc() { calls++; return { data: [] }; },
+  };
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: element },
+    window: { supabase: { createClient: () => client } },
+    setTimeout,
+  });
+  await flush();
+  assert.equal(ui.get('#signin').hidden, false);
+  assert.equal(ui.get('#signout').hidden, true);
+  assert.equal(ui.get('#queues').hidden, true);
+  assert.equal(ui.get('#reload').hidden, true);
+  assert.equal(ui.get('#reports').children.length, 0);
+  assert.equal(calls, 0, 'signed-out users must not request moderation data');
+  assert.equal(ui.get('#status').textContent, 'Sign in with a moderator account.');
+});
