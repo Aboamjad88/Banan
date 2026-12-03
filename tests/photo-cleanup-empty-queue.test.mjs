@@ -37,3 +37,32 @@ test('photo cleanup rejects malformed claim responses without touching storage',
     });
   }
 });
+
+test('malformed cleanup paths are retried without deleting storage objects', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const finishes = [];
+  let storageCalls = 0;
+  const data = [
+    { listing_id: 'string', attempt: 1, paths: 'unexpected.jpg' },
+    { listing_id: 'null', attempt: 1, paths: null },
+    { listing_id: 'mixed', attempt: 1, paths: ['valid.jpg', null] },
+  ];
+  const result = await processPhotoCleanup({
+    async rpc(name, args) {
+      if (name === 'banana_claim_photo_cleanup') return { data };
+      assert.equal(name, 'banana_finish_photo_cleanup');
+      finishes.push(args);
+      return { error: null };
+    },
+    storage: {
+      from() {
+        storageCalls++;
+        throw new Error('Malformed paths must not reach storage');
+      },
+    },
+  });
+  assert.deepEqual(result, { claimed: 3, retrying: 3 });
+  assert.equal(storageCalls, 0);
+  assert.equal(logged.mock.callCount(), 3);
+  assert.deepEqual(finishes.map(({ p_retry }) => p_retry), [true, true, true]);
+});
