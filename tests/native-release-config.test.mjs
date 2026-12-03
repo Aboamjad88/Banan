@@ -110,3 +110,12 @@ test('Android staging workflow rejects a known production Supabase project URL',
   assert.match(workflow, /"\$STAGING_SUPABASE_URL" = "\$PRODUCTION_SUPABASE_URL"/);
   assert.match(workflow, /Staging Supabase URL must differ from production Supabase URL/);
 });
+
+test('Android staging build requires an exact explicitly approved Supabase project ref', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  assert.match(workflow, /vars\.STAGING_SUPABASE_PROJECT_REF/);
+  assert.match(workflow, /test -n "\$STAGING_SUPABASE_PROJECT_REF"/);
+  assert.match(workflow, /\*\[!a-z0-9\]\*/);
+  assert.match(workflow, /"https:\/\/\$\{STAGING_SUPABASE_PROJECT_REF\}\.supabase\.co"/);
+  assert.doesNotMatch(workflow, /https:\/\/\*\.supabase\.co/);
+});
