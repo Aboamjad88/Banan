@@ -43,3 +43,21 @@ test('staging template contains no credentials and Android disables backups', as
   assert.equal(app.android.allowBackup, false, 'Android app data backups must remain disabled');
   assert.equal(app.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker' && plugin[1]?.cameraPermission === false && plugin[1]?.microphonePermission === false), true, 'camera and microphone permissions must remain disabled');
 });
+
+test('simulator and preview builds cannot silently select production settings', async () => {
+  const eas = await load('mobile/eas.json');
+  const preview = eas.build.preview;
+  const simulator = eas.build.simulator;
+  const production = eas.build.production;
+  assert.equal(simulator.extends, 'preview');
+  assert.equal(simulator.ios.simulator, true);
+  assert.equal(preview.environment, 'preview');
+  assert.equal(preview.distribution, 'internal');
+  assert.notEqual(preview.channel, 'production');
+  assert.notEqual(simulator.channel, 'production');
+  assert.notEqual(production.distribution, 'internal');
+  for (const [name, profile] of Object.entries(eas.build)) {
+    assert.equal(profile.env?.EXPO_PUBLIC_SUPABASE_SERVICE_ROLE_KEY, undefined, name + ' must not embed a service-role key');
+    assert.equal(profile.env?.SUPABASE_SERVICE_ROLE_KEY, undefined, name + ' must not embed a service-role key');
+  }
+});
