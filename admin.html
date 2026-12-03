@@ -188,18 +188,34 @@
             addText(card, 'p', row.city + ' · ' + row.category + ' · $' + row.price);
             if (row.description) addText(card, 'p', row.description);
             const allPhotosAvailable = row.paths.length > 0 && row.paths.every(path => photoUrls.has(path));
+            let loadedPhotos = 0;
+            let photoLoadFailed = false;
             for (const [index, path] of row.paths.entries()) {
               if (!photoUrls.has(path)) continue;
               const photo = document.createElement('img');
               photo.src = photoUrls.get(path);
               photo.alt = 'Listing photo ' + (index + 1);
+              photo.onload = () => {
+                loadedPhotos++;
+                approve.disabled = !allPhotosAvailable || photoLoadFailed || loadedPhotos !== row.paths.length;
+              };
+              photo.onerror = () => {
+                photoLoadFailed = true;
+                approve.disabled = true;
+                if (!card.querySelector('[data-photo-error]')) {
+                  const warning = document.createElement('p');
+                  warning.dataset.photoError = 'true';
+                  warning.textContent = 'A listing photo could not load. Refresh the queue before approving.';
+                  card.append(warning);
+                }
+              };
               card.append(photo);
             }
             if (!allPhotosAvailable) addText(card, 'p', 'Refresh the queue to review the missing photos.');
             const approve = action(card, 'Approve', 'banana_review_listing',
               { p_id: row.id, p_revision: row.revision, p_approve: true }, null,
               value => value ? 'Listing approved.' : 'The listing changed or was already reviewed.');
-            approve.disabled = !allPhotosAvailable;
+            approve.disabled = true;
             action(card, 'Decline', 'banana_review_listing',
               { p_id: row.id, p_revision: row.revision, p_approve: false }, null,
               value => value ? 'Listing declined.' : 'The listing changed or was already reviewed.');
