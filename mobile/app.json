@@ -24,7 +24,10 @@
       "expo-font"
     ],
     "ios": {
-      "bundleIdentifier": "com.bananamarketplace.app"
+      "bundleIdentifier": "com.bananamarketplace.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.bananamarketplace.app",
