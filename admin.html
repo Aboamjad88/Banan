@@ -188,7 +188,7 @@
             addText(card, 'p', row.city + ' · ' + row.category + ' · $' + row.price);
             if (row.description) addText(card, 'p', row.description);
             const allPhotosAvailable = row.paths.length > 0 && row.paths.every(path => photoUrls.has(path));
-            let loadedPhotos = 0;
+            const loadedPhotos = new Set();
             let photoLoadFailed = false;
             for (const [index, path] of row.paths.entries()) {
               if (!photoUrls.has(path)) continue;
@@ -196,8 +196,8 @@
               photo.src = photoUrls.get(path);
               photo.alt = 'Listing photo ' + (index + 1);
               photo.onload = () => {
-                loadedPhotos++;
-                approve.disabled = !allPhotosAvailable || photoLoadFailed || loadedPhotos !== row.paths.length;
+                loadedPhotos.add(index);
+                approve.disabled = !allPhotosAvailable || photoLoadFailed || loadedPhotos.size !== row.paths.length;
               };
               photo.onerror = () => {
                 photoLoadFailed = true;

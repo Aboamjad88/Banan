@@ -133,6 +133,8 @@ test('approval requires every signed image to load successfully', async () => {
   assert.equal(approve.disabled, true, 'signed URLs alone must not enable approval');
   photos[0].onload();
   assert.equal(approve.disabled, true, 'one loaded image is not sufficient');
+  photos[0].onload();
+  assert.equal(approve.disabled, true, 'duplicate load events must not count as another image');
   photos[1].onload();
   assert.equal(approve.disabled, false, 'all loaded images allow approval');
   photos[1].onerror();
