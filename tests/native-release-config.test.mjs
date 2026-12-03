@@ -29,3 +29,17 @@ test('native app uses stable iOS and Android identities and bundled icon', async
   const icon = await readFile(new URL('mobile/' + app.icon.slice(2), root));
   assert.equal(icon.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
 });
+
+test('staging template contains no credentials and Android disables backups', async () => {
+  const example = await readFile(new URL('mobile/.env.example', root), 'utf8');
+  const entries = example.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const expected = ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
+  assert.deepEqual(entries.map((line) => line.split('=')[0]).sort(), expected.sort());
+  for (const entry of entries) {
+    assert.equal(entry.slice(entry.indexOf('=') + 1), '', 'example env variables must be blank');
+  }
+
+  const app = (await load('mobile/app.json')).expo;
+  assert.equal(app.android.allowBackup, false, 'Android app data backups must remain disabled');
+  assert.equal(app.plugins.some((plugin) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker' && plugin[1]?.cameraPermission === false && plugin[1]?.microphonePermission === false), true, 'camera and microphone permissions must remain disabled');
+});
