@@ -27,3 +27,13 @@ test('mobile photo picker does not request unnecessary camera or microphone acce
   assert.equal(picker[1].cameraPermission, false);
   assert.equal(picker[1].microphonePermission, false);
 });
+
+test('internal previews cannot silently use production build environment or submit to stores', async () => {
+  const eas = await readJson('../mobile/eas.json');
+  assert.equal(eas.build.preview.environment, 'preview');
+  assert.equal(eas.build.preview.distribution, 'internal');
+  assert.equal(eas.build.production.environment, 'production');
+  for (const [profileName, profile] of Object.entries(eas.build)) {
+    assert.notEqual(profile.autoSubmit, true, `${profileName} must not auto-submit to stores`);
+  }
+});
