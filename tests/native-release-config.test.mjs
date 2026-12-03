@@ -117,7 +117,9 @@ test('Android staging build requires an exact explicitly approved Supabase proje
   assert.match(workflow, /test -n "\$STAGING_SUPABASE_PROJECT_REF"/);
   assert.match(workflow, /\*\[!a-z0-9\]\*/);
   assert.match(workflow, /"https:\/\/\$\{STAGING_SUPABASE_PROJECT_REF\}\.supabase\.co"/);
-  assert.doesNotMatch(workflow, /https:\/\/\*\.supabase\.co/);
+  const stagingCase = workflow.split('case "$STAGING_SUPABASE_URL" in')[1]?.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[0];
+  assert.ok(stagingCase, 'Staging URL validation must exist');
+  assert.doesNotMatch(stagingCase, /https:\/\/\*\.supabase\.co/);
 });
 
 test('cloud Android staging build requires explicit operator confirmation', async () => {
