@@ -37,3 +37,12 @@ test('internal previews cannot silently use production build environment or subm
     assert.notEqual(profile.autoSubmit, true, `${profileName} must not auto-submit to stores`);
   }
 });
+
+test('safety CI retains least-privilege checkout and never deploys', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/banana-safety-tests.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /^permissions:\s*\n\s+contents: read\s*$/m);
+  assert.match(workflow, /uses: actions\/checkout@v4\s*\n\s+with:\s*\n\s+persist-credentials: false/m);
+  assert.match(workflow, /^\s+timeout-minutes: 20\s*$/m);
+  assert.doesNotMatch(workflow, /^\s+(?:deploy|publish|release|submit):\s*$/m);
+  assert.doesNotMatch(workflow, /\b(?:eas submit|eas build|npm publish|gh release create)\b/i);
+});
