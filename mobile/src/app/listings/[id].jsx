@@ -31,9 +31,11 @@ function ListingDetails({ id, userId }) {
   const [reported, setReported] = useState(false);
   const [saved, setSaved] = useState(/** @type {boolean | null} */ (null));
   const [photosUnavailable, setPhotosUnavailable] = useState(false);
+  const [photoLoad, setPhotoLoad] = useState(0);
   const [request, setRequest] = useState(0);
   const focus = useRef(0);
   const requestInFlight = useRef(false);
+  const retryPhotos = () => setRequest(value => value + 1);
 
   useFocusEffect(useCallback(() => {
     const current = ++focus.current;
@@ -70,6 +72,7 @@ function ListingDetails({ id, userId }) {
         if (current !== focus.current) return;
         const urls = photoResult.status === 'fulfilled' ? photoResult.value.urls : [];
         setPhotosUnavailable(photoResult.status === 'rejected' || urls.length !== photoResult.value.count);
+        setPhotoLoad(current);
         setListing(previous => previous ? { ...previous, urls } : null);
         if (favoriteResult.status === 'fulfilled' && favoriteResult.value && !favoriteResult.value.error) {
           setSaved(Boolean(favoriteResult.value.data));
@@ -198,10 +201,10 @@ function ListingDetails({ id, userId }) {
             <Text>{listing.banana_review_state === 'pending' ? 'Waiting for listing review' : 'This listing was declined. Edit it to send it back for review.'}</Text>}
           <Text>{listing.city} · {listing.category}</Text>
           {listing.description ? <Text>{listing.description}</Text> : null}
-          {photosUnavailable && <Button title="Could not load photos. Retry" onPress={() => setRequest(value => value + 1)} />}
+          {photosUnavailable && <Button title="Could not load photos. Retry" disabled={status === 'loading'} onPress={retryPhotos} />}
           {listing.urls.map((url, index) => (
-            <Image key={url} source={{ uri: url }} style={styles.photo}
-              resizeMode="contain" accessible accessibilityLabel={`Listing photo ${index + 1}`} />
+            <ListingPhoto key={JSON.stringify([photoLoad, index, url])} url={url}
+              number={index + 1} retrying={status === 'loading'} onRetry={retryPhotos} />
           ))}
           {saved !== null && <Button title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
           {canReport && <Button title="Message seller" disabled={busy} onPress={openChat} />}
@@ -231,6 +234,16 @@ function ListingDetails({ id, userId }) {
       )}
     </ScrollView>
   );
+}
+
+/** @param {{url: string, number: number, retrying: boolean, onRetry: () => void}} props */
+function ListingPhoto({ url, number, retrying, onRetry }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <Button title={`Could not load photo ${number}. Retry`} disabled={retrying} onPress={onRetry} />;
+  }
+  return <Image source={{ uri: url }} style={styles.photo} resizeMode="contain"
+    accessible accessibilityLabel={`Listing photo ${number}`} onError={() => setFailed(true)} />;
 }
 
 const styles = StyleSheet.create({
