@@ -2,6 +2,11 @@ name: Android staging EAS build
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_build:
+        description: 'Type BUILD-BANANA-TEST-APK to authorize this manual cloud build'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -13,7 +18,7 @@ concurrency:
 jobs:
   android-staging:
     # Never run this workflow from main or a production branch.
-    if: github.ref == 'refs/heads/development/native-release-config-tests-20261203'
+    if: github.ref == 'refs/heads/development/native-release-config-tests-20261203' && inputs.confirm_build == 'BUILD-BANANA-TEST-APK'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
