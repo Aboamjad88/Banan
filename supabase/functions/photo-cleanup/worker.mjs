@@ -1,8 +1,9 @@
 export async function processPhotoCleanup(client) {
   const { data: jobs, error } = await client.rpc('banana_claim_photo_cleanup');
   if (error) throw error;
+  const queue = jobs ?? [];
 
-  const outcomes = await Promise.allSettled(jobs.map(async (job) => {
+  const outcomes = await Promise.allSettled(queue.map(async (job) => {
     let retry = false;
     try {
       if (job.paths.length) {
@@ -27,5 +28,5 @@ export async function processPhotoCleanup(client) {
   if (failed.length) {
     throw new AggregateError(failed.map((outcome) => outcome.reason), 'Could not record photo cleanup outcome');
   }
-  return { claimed: jobs.length, retrying: outcomes.filter((outcome) => outcome.value).length };
+  return { claimed: queue.length, retrying: outcomes.filter((outcome) => outcome.value).length };
 }
