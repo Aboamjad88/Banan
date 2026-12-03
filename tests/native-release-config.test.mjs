@@ -119,3 +119,12 @@ test('Android staging build requires an exact explicitly approved Supabase proje
   assert.match(workflow, /"https:\/\/\$\{STAGING_SUPABASE_PROJECT_REF\}\.supabase\.co"/);
   assert.doesNotMatch(workflow, /https:\/\/\*\.supabase\.co/);
 });
+
+test('cloud Android staging build requires explicit operator confirmation', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  assert.match(workflow, /workflow_dispatch:\s*\n\s*inputs:/);
+  assert.match(workflow, /confirm_build:\s*\n\s*description:/);
+  assert.match(workflow, /required: true/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203' && inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
+  assert.doesNotMatch(workflow, /^\s*(push|schedule|pull_request):\s*$/m);
+});
