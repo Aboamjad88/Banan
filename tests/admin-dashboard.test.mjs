@@ -118,7 +118,7 @@ test('approval requires every signed image to load successfully', async () => {
   runInNewContext(script, {
     document: {
       querySelector: id => ui.get(id),
-      createElement: tag => ({ ...element(), tag, querySelector() { return null; } }),
+      createElement: tag => ({ ...element(), tag, dataset: {}, querySelector() { return null; } }),
     },
     window: { supabase: { createClient: () => client } },
     setTimeout,
