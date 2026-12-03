@@ -62,7 +62,8 @@ jobs:
           STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
           PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
         run: |
-          if [ -n "$PRODUCTION_SUPABASE_URL" ] && [ "$STAGING_SUPABASE_URL" = "$PRODUCTION_SUPABASE_URL" ]; then
+          test -n "$PRODUCTION_SUPABASE_URL" || { echo 'Missing PRODUCTION_SUPABASE_URL GitHub Actions variable; refusing unverified staging build'; exit 1; }
+          if [ "$STAGING_SUPABASE_URL" = "$PRODUCTION_SUPABASE_URL" ]; then
             echo 'Staging Supabase URL must differ from production Supabase URL'
             exit 1
           fi
