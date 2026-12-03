@@ -34,13 +34,18 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PROJECT_REF: ${{ vars.STAGING_SUPABASE_PROJECT_REF }}
           STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           test -n "$EXPO_TOKEN" || { echo 'Missing EXPO_TOKEN GitHub Actions secret'; exit 1; }
           test -n "$STAGING_SUPABASE_URL" || { echo 'Missing STAGING_SUPABASE_URL GitHub Actions variable'; exit 1; }
+          test -n "$STAGING_SUPABASE_PROJECT_REF" || { echo 'Missing STAGING_SUPABASE_PROJECT_REF GitHub Actions variable'; exit 1; }
           test -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" || { echo 'Missing STAGING_SUPABASE_PUBLISHABLE_KEY GitHub Actions variable'; exit 1; }
+          case "$STAGING_SUPABASE_PROJECT_REF" in
+            *[!a-z0-9]* | "") echo 'Invalid staging project ref'; exit 1 ;;
+          esac
           case "$STAGING_SUPABASE_URL" in
-            https://*.supabase.co) ;;
+            "https://${STAGING_SUPABASE_PROJECT_REF}.supabase.co") ;;
             *) echo 'Invalid staging Supabase URL'; exit 1 ;;
           esac
           case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in
