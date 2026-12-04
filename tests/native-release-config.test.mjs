@@ -188,3 +188,14 @@ test('staging build rejects a publishable key with no suffix', async () => {
   assert.doesNotMatch(validation, /\bsb_publishable_\*\) ;;/, 'Empty suffix must not be accepted');
   assert.match(validation, /Expected Supabase publishable key, never a service-role key/);
 });
+
+test('Android staging build rejects whitespace in the Supabase publishable key', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const validation = workflow.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('esac')[0];
+  assert.ok(validation, 'Publishable key validation must exist');
+  const rejectWhitespace = validation.indexOf('*[[:space:]]*)');
+  const acceptPublishable = validation.indexOf('sb_publishable_?*)');
+  assert.ok(rejectWhitespace >= 0 && acceptPublishable > rejectWhitespace,
+    'Whitespace must be rejected before accepting the publishable-key prefix');
+  assert.match(validation, /Invalid whitespace in staging publishable key/);
+});
