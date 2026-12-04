@@ -70,7 +70,7 @@ test('Android staging build workflow is manual, branch-gated and uses secrets', 
   assert.match(workflow, /secrets\.EXPO_TOKEN/);
   assert.match(workflow, /vars\.STAGING_SUPABASE_URL/);
   assert.match(workflow, /vars\.STAGING_SUPABASE_PUBLISHABLE_KEY/);
-  assert.match(workflow, /--platform android --profile preview --non-interactive --no-wait/);
+  assert.match(workflow, /--platform android --profile preview --non-interactive/);
   assert.doesNotMatch(workflow, /--profile production|eas-cli[^\n]*submit|--platform all/);
   assert.match(workflow, /persist-credentials: false/);
 });
@@ -289,4 +289,13 @@ test('staging identity guard executes safely for approved and mismatched project
       'Unexpected staging identity validation for ' + JSON.stringify([ref, url]) +
       ': ' + (result.stderr || result.stdout));
   }
+});
+
+
+test('manual Android staging build waits for a finished EAS result instead of reporting a queued job as success', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const command = workflow.match(/run: (npx --yes eas-cli@latest build --platform android[^\n]*)/);
+  assert.ok(command, 'Expected the manual Android staging build command');
+  assert.match(command[1], /--profile preview --non-interactive/);
+  assert.doesNotMatch(command[1], /--no-wait/, 'A queued EAS job must not be reported as a completed build');
 });
