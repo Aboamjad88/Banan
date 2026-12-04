@@ -155,3 +155,15 @@ test('Android staging workflow runs safety tests before any cloud build', async 
   assert.ok(buildIndex > testsIndex, 'Safety tests must run before cloud build');
   assert.match(workflow, /Run JavaScript safety tests before cloud build/);
 });
+
+test('Android staging workflow checks types and lint before any cloud build', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const install = workflow.indexOf('run: npm ci');
+  const typecheck = workflow.indexOf('run: npx tsc --noEmit');
+  const lint = workflow.indexOf('run: npm run lint');
+  const build = workflow.indexOf('eas-cli@latest build --platform android');
+  assert.ok(install > 0, 'Dependencies must be installed');
+  assert.ok(typecheck > install, 'TypeScript check must run after dependency installation');
+  assert.ok(lint > typecheck, 'Lint must run after TypeScript check');
+  assert.ok(build > lint, 'Both checks must finish before cloud build');
+});
