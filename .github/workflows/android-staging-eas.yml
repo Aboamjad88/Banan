@@ -54,6 +54,7 @@ jobs:
             *) echo 'Invalid staging Supabase URL'; exit 1 ;;
           esac
           case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in
+            *[[:space:]]*) echo 'Invalid whitespace in staging publishable key'; exit 1 ;;
             sb_publishable_?*) ;;
             *) echo 'Expected Supabase publishable key, never a service-role key'; exit 1 ;;
           esac
