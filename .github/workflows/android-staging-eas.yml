@@ -67,6 +67,15 @@ jobs:
             https://*.supabase.co) ;;
             *) echo 'Invalid production Supabase URL; refusing unverified staging build'; exit 1 ;;
           esac
+          production_ref="${PRODUCTION_SUPABASE_URL#https://}"
+          production_ref="${production_ref%.supabase.co}"
+          case "$production_ref" in
+            *[!a-z0-9]* | "") echo 'Invalid production project ref; refusing unverified staging build'; exit 1 ;;
+          esac
+          if [ "$PRODUCTION_SUPABASE_URL" != "https://${production_ref}.supabase.co" ]; then
+            echo 'Invalid production Supabase project URL; refusing unverified staging build'
+            exit 1
+          fi
           if [ "$STAGING_SUPABASE_URL" = "$PRODUCTION_SUPABASE_URL" ]; then
             echo 'Staging Supabase URL must differ from production Supabase URL'
             exit 1
