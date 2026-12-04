@@ -253,3 +253,40 @@ test('production URL isolation guard executes safely for valid, malformed and id
       ': ' + (result.stderr || result.stdout));
   }
 });
+
+
+test('staging identity guard executes safely for approved and mismatched project references', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const step = workflow.split('      - name: Validate Expo authentication and staging environment\n')[1]
+    ?.split('      - name: Verify the staging project URL is not the production project\n')[0];
+  assert.ok(step, 'Staging identity preflight step must exist');
+  const script = step.split('        run: |\n')[1];
+  assert.ok(script, 'Staging identity shell guard must exist');
+  const shell = script.split('\n').filter(Boolean).map(line => line.replace(/^          /, '')).join('\n');
+  const cases = [
+    ['staging123', 'https://staging123.supabase.co', true],
+    ['staging123', 'https://production123.supabase.co', false],
+    ['staging123', 'http://staging123.supabase.co', false],
+    ['staging123', 'https://staging123.supabase.co/', false],
+    ['staging123', 'https://staging123.supabase.co.evil.test', false],
+    ['staging-123', 'https://staging-123.supabase.co', false],
+    ['STAGING123', 'https://STAGING123.supabase.co', false],
+    ['', 'https://staging123.supabase.co', false],
+  ];
+  for (const [ref, url, allowed] of cases) {
+    const result = spawnSync('sh', ['-e', '-c', shell], {
+      env: {
+        ...process.env,
+        EXPO_TOKEN: 'placeholder-test-token',
+        STAGING_SUPABASE_PROJECT_REF: ref,
+        STAGING_SUPABASE_URL: url,
+        STAGING_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test123',
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status === 0, allowed,
+      'Unexpected staging identity validation for ' + JSON.stringify([ref, url]) +
+      ': ' + (result.stderr || result.stdout));
+  }
+});
