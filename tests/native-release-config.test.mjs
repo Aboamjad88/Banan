@@ -167,3 +167,15 @@ test('Android staging workflow checks types and lint before any cloud build', as
   assert.ok(lint > typecheck, 'Lint must run after TypeScript check');
   assert.ok(build > lint, 'Both checks must finish before cloud build');
 });
+
+test('production Supabase URL must contain exactly one lowercase project ref before staging comparison', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const extract = workflow.indexOf('production_ref="${PRODUCTION_SUPABASE_URL#https://}"');
+  const validate = workflow.indexOf('case "$production_ref" in');
+  const reconstruct = workflow.indexOf('"https://${production_ref}.supabase.co"');
+  const compare = workflow.indexOf('if [ "$STAGING_SUPABASE_URL" = "$PRODUCTION_SUPABASE_URL" ]');
+  assert.ok(extract > 0 && validate > extract && reconstruct > validate && compare > reconstruct,
+    'Production URL must be parsed, checked and reconstructed before comparing staging');
+  assert.match(workflow, /\*\[!a-z0-9\]\* \| ""\) echo 'Invalid production project ref/);
+  assert.match(workflow, /Invalid production Supabase project URL; refusing unverified staging build/);
+});
