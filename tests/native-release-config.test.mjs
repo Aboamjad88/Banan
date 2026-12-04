@@ -179,3 +179,12 @@ test('production Supabase URL must contain exactly one lowercase project ref bef
   assert.match(workflow, /\*\[!a-z0-9\]\* \| ""\) echo 'Invalid production project ref/);
   assert.match(workflow, /Invalid production Supabase project URL; refusing unverified staging build/);
 });
+
+test('staging build rejects a publishable key with no suffix', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const validation = workflow.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('esac')[0];
+  assert.ok(validation, 'Publishable key validation must exist');
+  assert.match(validation, /sb_publishable_\?\*\) ;;/, 'A nonempty suffix must be required');
+  assert.doesNotMatch(validation, /\bsb_publishable_\*\) ;;/, 'Empty suffix must not be accepted');
+  assert.match(validation, /Expected Supabase publishable key, never a service-role key/);
+});
