@@ -224,3 +224,32 @@ test('staging key guard executes safely against valid and invalid key values', a
     assert.equal(result.status === 0, allowed, 'Unexpected shell validation for ' + JSON.stringify(value));
   }
 });
+
+test('production URL isolation guard executes safely for valid, malformed and identical project URLs', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const step = workflow.split('      - name: Verify the staging project URL is not the production project\n')[1]
+    ?.split('      - name: Verify Expo account access before requesting a build\n')[0];
+  assert.ok(step, 'Production isolation preflight step must exist');
+  const script = step.split('        run: |\n')[1];
+  assert.ok(script, 'Production isolation shell script must exist');
+  const shell = script.split('\n').filter(Boolean).map(line => line.replace(/^          /, '')).join('\n');
+  const cases = [
+    ['https://staging123.supabase.co', 'https://production123.supabase.co', true],
+    ['https://staging123.supabase.co', 'https://staging123.supabase.co', false],
+    ['https://staging123.supabase.co', '', false],
+    ['https://staging123.supabase.co', 'https://production123.supabase.co/extra', false],
+    ['https://staging123.supabase.co', 'https://production-123.supabase.co', false],
+    ['https://staging123.supabase.co', 'http://production123.supabase.co', false],
+    ['https://staging123.supabase.co', 'https://production123.supabase.co.evil.test', false],
+  ];
+  for (const [staging, production, allowed] of cases) {
+    const result = spawnSync('sh', ['-e', '-c', shell], {
+      env: { ...process.env, STAGING_SUPABASE_URL: staging, PRODUCTION_SUPABASE_URL: production },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status === 0, allowed,
+      'Unexpected production isolation validation for ' + JSON.stringify(production) +
+      ': ' + (result.stderr || result.stdout));
+  }
+});
