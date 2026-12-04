@@ -199,3 +199,28 @@ test('Android staging build rejects whitespace in the Supabase publishable key',
     'Whitespace must be rejected before accepting the publishable-key prefix');
   assert.match(validation, /Invalid whitespace in staging publishable key/);
 });
+
+test('staging key guard executes safely against valid and invalid key values', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const validation = workflow.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('esac')[0];
+  assert.ok(validation, 'Staging publishable key shell guard must exist');
+  const shellGuard = 'case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in' + validation + 'esac';
+  const cases = [
+    ['sb_publishable_test123', true],
+    ['sb_publishable_', false],
+    ['sb_publishable_test 123', false],
+    ['sb_publishable_test\\t123', false],
+    ['sb_publishable_test\\n123', false],
+    ['service_role_secret', false],
+    ['sb_secret_test123', false],
+    ['', false],
+  ];
+  for (const [value, allowed] of cases) {
+    const result = spawnSync('sh', ['-c', shellGuard], {
+      env: { ...process.env, STAGING_SUPABASE_PUBLISHABLE_KEY: value },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status === 0, allowed, 'Unexpected shell validation for ' + JSON.stringify(value));
+  }
+});
