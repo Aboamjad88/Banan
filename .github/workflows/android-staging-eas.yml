@@ -40,11 +40,17 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
           STAGING_SUPABASE_PROJECT_REF: ${{ vars.STAGING_SUPABASE_PROJECT_REF }}
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
           STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           test -n "$EXPO_TOKEN" || { echo 'Missing EXPO_TOKEN GitHub Actions secret'; exit 1; }
           test -n "$STAGING_SUPABASE_URL" || { echo 'Missing STAGING_SUPABASE_URL GitHub Actions variable'; exit 1; }
           test -n "$STAGING_SUPABASE_PROJECT_REF" || { echo 'Missing STAGING_SUPABASE_PROJECT_REF GitHub Actions variable'; exit 1; }
+          test -n "$APPROVED_BANANA_TEST_PROJECT_REF" || { echo 'Missing independently approved Banana-Test project ref; refusing build'; exit 1; }
+          if [ "$STAGING_SUPABASE_PROJECT_REF" != "$APPROVED_BANANA_TEST_PROJECT_REF" ]; then
+            echo 'Staging project ref does not match approved Banana-Test project; refusing build'
+            exit 1
+          fi
           test -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" || { echo 'Missing STAGING_SUPABASE_PUBLISHABLE_KEY GitHub Actions variable'; exit 1; }
           case "$STAGING_SUPABASE_PROJECT_REF" in
             *[!a-z0-9]* | "") echo 'Invalid staging project ref'; exit 1 ;;
