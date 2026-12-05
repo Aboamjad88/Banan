@@ -299,3 +299,19 @@ test('manual Android staging build waits for a finished EAS result instead of re
   assert.match(command[1], /--profile preview --non-interactive/);
   assert.doesNotMatch(command[1], /--no-wait/, 'A queued EAS job must not be reported as a completed build');
 });
+
+test('manual staging build verifies fixed Expo project and Android package before contacting EAS', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const app = (await load('mobile/app.json')).expo;
+  const guard = workflow.indexOf('Verify Expo project and Android package identity before cloud build');
+  const whoami = workflow.indexOf('eas-cli@latest whoami');
+  const build = workflow.indexOf('eas-cli@latest build --platform android');
+  assert.ok(guard > 0 && guard < whoami && whoami < build,
+    'Expo project identity guard must run before EAS authentication and build');
+  assert.equal(app.owner, 'aboamjad');
+  assert.equal(app.extra?.eas?.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb');
+  assert.equal(app.android.package, 'com.bananamarketplace.app');
+  assert.match(workflow, /assert\.equal\(app\.owner, 'aboamjad'/);
+  assert.match(workflow, /assert\.equal\(app\.extra\?\.eas\?\.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb'/);
+  assert.match(workflow, /assert\.equal\(app\.android\?\.package, 'com\.bananamarketplace\.app'/);
+});
