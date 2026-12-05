@@ -38,6 +38,8 @@ function assertSafePreviewProfiles(config) {
     }
     assert.notEqual(effective.autoSubmit, true, name + ' must never auto-submit, including inherited settings');
     for (const key of Object.keys(effective.env ?? {})) {
+      assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
+        name + ' must obtain backend endpoints and keys from reviewed EAS environments, not inline eas.json');
       assert.doesNotMatch(key, /(?:SECRET|SERVICE_ROLE|TOKEN|PASSWORD|PRIVATE_KEY)/i,
         name + ' must not embed sensitive credentials in eas.json');
     }
@@ -152,4 +154,14 @@ test('regression: Android staging cloud build requires explicit manual authoriza
   }
   assert.match(workflow, /eas-cli@latest build --platform android --profile preview --non-interactive\s*$/m);
   assert.doesNotMatch(workflow, /--no-wait|--auto-submit|--profile production/, 'staging build must wait for completion and never publish');
+});
+
+test('regression: reject inline backend endpoints and public keys in any EAS build profile', () => {
+  for (const name of Object.keys(eas.build)) {
+    for (const key of ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_ANON_KEY', 'DATABASE_URL']) {
+      const altered = structuredClone(eas);
+      altered.build[name].env = { [key]: 'fixture-only' };
+      assert.throws(() => assertSafePreviewProfiles(altered), name + ' must reject ' + key);
+    }
+  }
 });
