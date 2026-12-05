@@ -162,7 +162,7 @@ jobs:
           assert.equal(process.env.EXPO_PUBLIC_SUPABASE_URL, `https://${ref}.supabase.co`, 'Resolved public staging URL mismatch');
           assert.match(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '', /^sb_publishable_\S+$/, 'Invalid public staging key');
           const fs = require('node:fs');
-          for (const filename of ['.env', '.env.local', '.env.production', '.env.production.local']) {
+          for (const filename of ['.env', '.env.local', '.env.production', '.env.production.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local', '.env.preview', '.env.preview.local']) {
             if (fs.existsSync(filename)) throw new Error('Unexpected local Expo env file: ' + filename);
           }
           console.log('Public staging environment and local env-file isolation verified');
