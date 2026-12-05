@@ -26,7 +26,7 @@ test('internal Android preview cannot inherit production EAS environment', () =>
   assert.equal(preview.environment, 'preview');
   assert.equal(preview.android.buildType, 'apk');
   assert.notEqual(preview.environment, production.environment);
-  assert.notEqual(preview.channel, 'production');
+  assert.equal(preview.channel, 'banana-test-preview', 'Internal APKs must use a dedicated staging OTA channel');
   assert.notEqual(preview.releaseChannel, 'production');
   assert.notEqual(preview.android.gradleCommand, ':app:bundleRelease');
 });
@@ -35,6 +35,8 @@ test('production Android build is not a privately distributed test APK', () => {
   const production = resolveProfile('production');
   assert.equal(production.environment, 'production');
   assert.equal(production.android.buildType, 'app-bundle');
+  assert.equal(production.channel, 'production', 'Store builds must use the production OTA channel');
+  assert.notEqual(production.channel, resolveProfile('preview').channel);
   assert.notEqual(production.distribution, 'internal');
 });
 
@@ -51,4 +53,5 @@ test('simulator profile remains an iOS simulator, not a production-distributed b
   assert.equal(simulator.environment, 'preview');
   assert.equal(simulator.distribution, 'internal');
   assert.equal(simulator.ios.simulator, true);
+  assert.equal(simulator.channel, 'banana-test-preview', 'Simulator must inherit the staging OTA channel');
 });
