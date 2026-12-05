@@ -11,14 +11,24 @@ function assertSafePreviewProfiles(config) {
   assert.equal(profiles.preview.distribution, 'internal');
   assert.equal(profiles.preview.android?.buildType, 'apk');
   assert.notEqual(profiles.preview.channel, profiles.production?.channel);
+  function resolveProfile(name, visiting = new Set()) {
+    assert.ok(Object.hasOwn(profiles, name), name + ' must reference an existing build profile');
+    assert.ok(!visiting.has(name), name + ' must not participate in an inheritance cycle');
+    const profile = profiles[name];
+    if (!profile.extends) return profile;
+    const parent = resolveProfile(profile.extends, new Set([...visiting, name]));
+    return { ...parent, ...profile, env: { ...parent.env, ...profile.env } };
+  }
   for (const [name, profile] of Object.entries(profiles)) {
+    const effective = resolveProfile(name);
     if (name !== 'production') {
       assert.notEqual(profile.environment, 'production', name + ' must not select production EAS environment');
       assert.notEqual(profile.channel, 'production', name + ' must not select production update channel');
-      assert.notEqual(profile.extends, 'production', name + ' must not inherit production settings');
+      assert.notEqual(effective.environment, 'production', name + ' must not inherit production environment');
+      assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
-    assert.notEqual(profile.autoSubmit, true, name + ' must never auto-submit');
-    for (const key of Object.keys(profile.env ?? {})) {
+    assert.notEqual(effective.autoSubmit, true, name + ' must never auto-submit, including inherited settings');
+    for (const key of Object.keys(effective.env ?? {})) {
       assert.doesNotMatch(key, /(?:SECRET|SERVICE_ROLE|TOKEN|PASSWORD|PRIVATE_KEY)/i,
         name + ' must not embed sensitive credentials in eas.json');
     }
@@ -42,6 +52,20 @@ test('regression: fail on inherited production settings or embedded credentials'
     (c) => { c.build.simulator.extends = 'production'; },
     (c) => { c.build.preview.env = { SUPABASE_SERVICE_ROLE_KEY: 'fixture-only' }; },
     (c) => { c.build.preview.autoSubmit = true; },
+  ]) {
+    const altered = structuredClone(eas);
+    change(altered);
+    assert.throws(() => assertSafePreviewProfiles(altered));
+  }
+});
+
+test('regression: reject transitive production inheritance, cycles, and inherited secrets', () => {
+  for (const change of [
+    (c) => { c.build.intermediate = { extends: 'production' }; c.build.simulator.extends = 'intermediate'; },
+    (c) => { c.build.preview.extends = 'simulator'; },
+    (c) => { c.build.preview.env = { PRIVATE_KEY: 'fixture-only' }; },
+    (c) => { c.build.preview.autoSubmit = true; },
+    (c) => { c.build.simulator.extends = 'missing-profile'; },
   ]) {
     const altered = structuredClone(eas);
     change(altered);
