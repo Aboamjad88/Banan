@@ -20,7 +20,7 @@ function assertSafePreviewProfiles(config) {
     }
     if (!profile.extends) return profile;
     const parent = resolveProfile(profile.extends, new Set([...visiting, name]));
-    return { ...parent, ...profile, env: { ...parent.env, ...profile.env } };
+    return { ...parent, ...profile, android: { ...parent.android, ...profile.android }, env: { ...parent.env, ...profile.env } };
   }
   for (const [name, profile] of Object.entries(profiles)) {
     const effective = resolveProfile(name);
@@ -28,6 +28,9 @@ function assertSafePreviewProfiles(config) {
       assert.notEqual(profile.environment, 'production', name + ' must not select production EAS environment');
       assert.notEqual(profile.channel, 'production', name + ' must not select production update channel');
       assert.notEqual(effective.environment, 'production', name + ' must not inherit production environment');
+      assert.equal(effective.environment, 'preview', name + ' must use the preview EAS environment');
+      assert.equal(effective.distribution, 'internal', name + ' must use internal distribution');
+      assert.equal(effective.android?.buildType, 'apk', name + ' must produce installable Android APKs, not store bundles');
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
     assert.notEqual(effective.autoSubmit, true, name + ' must never auto-submit, including inherited settings');
@@ -81,6 +84,20 @@ test('regression: reject direct or transitive production ancestry even when unsa
     (c) => { c.build.preview.extends = 'production'; },
     (c) => { c.build.simulator.extends = 'production'; c.build.simulator.environment = 'preview'; c.build.simulator.channel = 'banana-test-preview'; },
     (c) => { c.build.intermediate = { extends: 'production', environment: 'preview', channel: 'banana-test-preview' }; c.build.simulator.extends = 'intermediate'; },
+  ]) {
+    const altered = structuredClone(eas);
+    change(altered);
+    assert.throws(() => assertSafePreviewProfiles(altered));
+  }
+});
+
+test('regression: reject store distribution, production bundles, and inherited Android build overrides', () => {
+  for (const change of [
+    (c) => { c.build.preview.distribution = 'store'; },
+    (c) => { c.build.simulator.distribution = 'store'; },
+    (c) => { c.build.preview.android.buildType = 'app-bundle'; },
+    (c) => { c.build.simulator.android = { buildType: 'app-bundle' }; },
+    (c) => { c.build.simulator.environment = 'development'; },
   ]) {
     const altered = structuredClone(eas);
     change(altered);
