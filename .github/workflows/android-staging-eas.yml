@@ -81,6 +81,16 @@ jobs:
             echo 'Staging Supabase URL must differ from production Supabase URL'
             exit 1
           fi
+      - name: Verify Expo project and Android package identity before cloud build
+        run: |
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const app = require('./app.json').expo;
+          assert.equal(app.owner, 'aboamjad', 'Unexpected Expo account owner');
+          assert.equal(app.extra?.eas?.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb', 'Unexpected Expo EAS project');
+          assert.equal(app.android?.package, 'com.bananamarketplace.app', 'Unexpected Android package identity');
+          console.log('Expo project and Android package identities verified');
+          NODE
       - name: Verify Expo account access before requesting a build
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
