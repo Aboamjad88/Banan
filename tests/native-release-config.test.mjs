@@ -229,7 +229,7 @@ test('production URL isolation guard executes safely for valid, malformed and id
   const { spawnSync } = await import('node:child_process');
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   const step = workflow.split('      - name: Verify the staging project URL is not the production project\n')[1]
-    ?.split('      - name: Verify Expo account access before requesting a build\n')[0];
+    ?.split(/\n      - name: /)[0];
   assert.ok(step, 'Production isolation preflight step must exist');
   const script = step.split('        run: |\n')[1];
   assert.ok(script, 'Production isolation shell script must exist');
