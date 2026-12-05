@@ -352,3 +352,19 @@ test('Android staging build rejects a mismatched or missing independently approv
     assert.equal(result.status === 0, allowed, 'Approval mismatch must fail closed');
   }
 });
+
+test('Android staging export rejects embedded production Supabase URLs before any cloud build', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const exportIndex = workflow.indexOf('expo export --platform android');
+  const guardIndex = workflow.indexOf('Reject production Supabase URL in exported Android bundle');
+  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  assert.ok(exportIndex >= 0 && guardIndex > exportIndex && buildIndex > guardIndex,
+    'Export inspection must run after bundling and before cloud build');
+  const step = workflow.split('      - name: Reject production Supabase URL in exported Android bundle\n')[1]
+    ?.split(/\n      - name: /)[0];
+  assert.ok(step, 'Production URL export inspection step must exist');
+  assert.match(step, /vars\.PRODUCTION_SUPABASE_URL/);
+  assert.match(step, /grep -R -F -q -- "\$PRODUCTION_SUPABASE_URL"/);
+  assert.match(step, /Production Supabase URL found in staging Android export; refusing build/);
+  assert.doesNotMatch(step, /echo[^\n]*\$PRODUCTION_SUPABASE_URL/);
+});
