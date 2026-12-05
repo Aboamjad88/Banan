@@ -19,3 +19,15 @@ test('simulator profile cannot silently replace the private Android tester build
   assert.equal(config.build.simulator.extends, 'preview');
   assert.equal(config.build.simulator.ios.simulator, true);
 });
+
+test('staging workflow blocks local Expo environment overrides before EAS build', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/android-staging-eas.yml', import.meta.url), 'utf8');
+  const guard = workflow.indexOf('Verify resolved Expo public config points to Banana-Test');
+  const build = workflow.indexOf('Start internal Android preview build (manual trigger only)');
+  assert.ok(guard > 0 && build > guard, 'Local env-file guard must precede the cloud build');
+  assert.match(workflow, /\['\.env', '\.env\.local', '\.env\.production', '\.env\.production\.local'\]/);
+  assert.match(workflow, /fs\.existsSync\(filename\)/);
+  assert.match(workflow, /Unexpected local Expo env file/);
+  assert.match(workflow, /APPROVED_BANANA_TEST_PROJECT_REF/);
+  assert.match(workflow, /Resolved public staging URL mismatch/);
+});
