@@ -22,5 +22,5 @@ test('production Android build is not a privately distributed test APK', () => {
 
 test('EAS configuration does not embed Supabase credentials or project endpoints', () => {
   const raw = JSON.stringify(eas);
-  assert.doesNotMatch(raw, /(?:SUPABASE|SERVICE_ROLE|EXPO_PUBLIC_SUPABASE|https?:\\/\\/[^" ]*supabase\\.co)/i);
+  assert.doesNotMatch(raw, /SUPABASE|SERVICE_ROLE|EXPO_PUBLIC_SUPABASE/i);
 });
