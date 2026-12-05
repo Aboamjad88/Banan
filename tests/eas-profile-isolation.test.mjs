@@ -31,6 +31,7 @@ function assertSafePreviewProfiles(config) {
       assert.equal(effective.environment, 'preview', name + ' must use the preview EAS environment');
       assert.equal(effective.distribution, 'internal', name + ' must use internal distribution');
       assert.equal(effective.android?.buildType, 'apk', name + ' must produce installable Android APKs, not store bundles');
+      assert.equal(effective.channel, 'banana-test-preview', name + ' must use the isolated Banana-Test preview update channel');
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
     assert.notEqual(effective.autoSubmit, true, name + ' must never auto-submit, including inherited settings');
@@ -98,6 +99,18 @@ test('regression: reject store distribution, production bundles, and inherited A
     (c) => { c.build.preview.android.buildType = 'app-bundle'; },
     (c) => { c.build.simulator.android = { buildType: 'app-bundle' }; },
     (c) => { c.build.simulator.environment = 'development'; },
+  ]) {
+    const altered = structuredClone(eas);
+    change(altered);
+    assert.throws(() => assertSafePreviewProfiles(altered));
+  }
+});
+
+test('regression: reject arbitrary or inherited non-Banana-Test update channels', () => {
+  for (const change of [
+    (c) => { c.build.preview.channel = 'staging-other-project'; },
+    (c) => { c.build.simulator.channel = 'unreviewed-preview'; },
+    (c) => { delete c.build.preview.channel; },
   ]) {
     const altered = structuredClone(eas);
     change(altered);
