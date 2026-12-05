@@ -137,7 +137,7 @@ jobs:
           const ref = process.env.APPROVED_BANANA_TEST_PROJECT_REF;
           assert.match(ref || '', /^[a-z0-9]+$/, 'Missing or invalid approved Banana-Test project');
           assert.equal(process.env.EXPO_PUBLIC_SUPABASE_URL, `https://${ref}.supabase.co`, 'Resolved public staging URL mismatch');
-          assert.match(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '', /^sb_publishable_\\S+$/, 'Invalid public staging key');
+          assert.match(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '', /^sb_publishable_\S+$/, 'Invalid public staging key');
           const fs = require('node:fs');
           for (const filename of ['.env', '.env.local', '.env.production', '.env.production.local']) {
             if (fs.existsSync(filename)) throw new Error('Unexpected local Expo env file: ' + filename);
