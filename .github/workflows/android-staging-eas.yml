@@ -124,6 +124,17 @@ jobs:
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
         run: npx expo export --platform android --output-dir /tmp/banana-staging-android-export
+      - name: Reject production Supabase URL in exported Android bundle
+        env:
+          PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+        run: |
+          test -n "$PRODUCTION_SUPABASE_URL" || { echo 'Missing production URL for bundle isolation check'; exit 1; }
+          test -d /tmp/banana-staging-android-export || { echo 'Missing exported Android bundle'; exit 1; }
+          if grep -R -F -q -- "$PRODUCTION_SUPABASE_URL" /tmp/banana-staging-android-export; then
+            echo 'Production Supabase URL found in staging Android export; refusing build'
+            exit 1
+          fi
+          echo 'Exported Android bundle contains no configured production Supabase URL'
       - name: Verify resolved Expo public config points to Banana-Test
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
