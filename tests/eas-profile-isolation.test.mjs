@@ -36,7 +36,7 @@ function assertSafePreviewProfiles(config) {
       assert.equal(effective.channel, 'banana-test-preview', name + ' must use the isolated Banana-Test preview update channel');
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
-    assert.notEqual(effective.autoSubmit, true, name + ' must never auto-submit, including inherited settings');
+    assert.ok(effective.autoSubmit === undefined || effective.autoSubmit === false, name + ' must not configure auto-submit in any form, including inherited settings');
     for (const key of Object.keys(effective.env ?? {})) {
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
         name + ' must obtain backend endpoints and keys from reviewed EAS environments, not inline eas.json');
@@ -163,5 +163,20 @@ test('regression: reject inline backend endpoints and public keys in any EAS bui
       altered.build[name].env = { [key]: 'fixture-only' };
       assert.throws(() => assertSafePreviewProfiles(altered), name + ' must reject ' + key);
     }
+  }
+});
+
+
+test('regression: reject nonboolean and inherited auto-submit configurations', () => {
+  for (const change of [
+    (c) => { c.build.preview.autoSubmit = {}; },
+    (c) => { c.build.production.autoSubmit = { android: true }; },
+    (c) => { c.build.preview.autoSubmit = 'true'; },
+    (c) => { c.build.preview.autoSubmit = 1; },
+    (c) => { c.build.preview.autoSubmit = true; c.build.simulator.autoSubmit = false; },
+  ]) {
+    const altered = structuredClone(eas);
+    change(altered);
+    assert.throws(() => assertSafePreviewProfiles(altered));
   }
 });
