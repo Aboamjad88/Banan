@@ -1,0 +1,188 @@
+name: Android staging EAS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_build:
+        description: 'Type BUILD-BANANA-TEST-APK to authorize this manual cloud build'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: banana-android-staging
+  cancel-in-progress: false
+
+jobs:
+  android-staging:
+    # Never run this workflow from main or a production branch.
+    if: github.ref == 'refs/heads/development/native-release-config-tests-20261203' && inputs.confirm_build == 'BUILD-BANANA-TEST-APK'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out development code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Validate Expo authentication and staging environment
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PROJECT_REF: ${{ vars.STAGING_SUPABASE_PROJECT_REF }}
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$EXPO_TOKEN" || { echo 'Missing EXPO_TOKEN GitHub Actions secret'; exit 1; }
+          test -n "$STAGING_SUPABASE_URL" || { echo 'Missing STAGING_SUPABASE_URL GitHub Actions variable'; exit 1; }
+          test -n "$STAGING_SUPABASE_PROJECT_REF" || { echo 'Missing STAGING_SUPABASE_PROJECT_REF GitHub Actions variable'; exit 1; }
+          test -n "$APPROVED_BANANA_TEST_PROJECT_REF" || { echo 'Missing independently approved Banana-Test project ref; refusing build'; exit 1; }
+          if [ "$STAGING_SUPABASE_PROJECT_REF" != "$APPROVED_BANANA_TEST_PROJECT_REF" ]; then
+            echo 'Staging project ref does not match approved Banana-Test project; refusing build'
+            exit 1
+          fi
+          test -n "$STAGING_SUPABASE_PUBLISHABLE_KEY" || { echo 'Missing STAGING_SUPABASE_PUBLISHABLE_KEY GitHub Actions variable'; exit 1; }
+          case "$STAGING_SUPABASE_PROJECT_REF" in
+            *[!a-z0-9]* | "") echo 'Invalid staging project ref'; exit 1 ;;
+          esac
+          case "$STAGING_SUPABASE_URL" in
+            "https://${STAGING_SUPABASE_PROJECT_REF}.supabase.co") ;;
+            *) echo 'Invalid staging Supabase URL'; exit 1 ;;
+          esac
+          case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in
+            *[[:space:]]*) echo 'Invalid whitespace in staging publishable key'; exit 1 ;;
+            sb_publishable_?*) ;;
+            *) echo 'Expected Supabase publishable key, never a service-role key'; exit 1 ;;
+          esac
+      - name: Verify the staging project URL is not the production project
+        env:
+          STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+        run: |
+          test -n "$PRODUCTION_SUPABASE_URL" || { echo 'Missing PRODUCTION_SUPABASE_URL GitHub Actions variable; refusing unverified staging build'; exit 1; }
+          case "$PRODUCTION_SUPABASE_URL" in
+            https://*.supabase.co) ;;
+            *) echo 'Invalid production Supabase URL; refusing unverified staging build'; exit 1 ;;
+          esac
+          production_ref="${PRODUCTION_SUPABASE_URL#https://}"
+          production_ref="${production_ref%.supabase.co}"
+          case "$production_ref" in
+            *[!a-z0-9]* | "") echo 'Invalid production project ref; refusing unverified staging build'; exit 1 ;;
+          esac
+          if [ "$PRODUCTION_SUPABASE_URL" != "https://${production_ref}.supabase.co" ]; then
+            echo 'Invalid production Supabase project URL; refusing unverified staging build'
+            exit 1
+          fi
+          if [ "$STAGING_SUPABASE_URL" = "$PRODUCTION_SUPABASE_URL" ]; then
+            echo 'Staging Supabase URL must differ from production Supabase URL'
+            exit 1
+          fi
+      - name: Require commit-specific approval of remote EAS preview environment
+        env:
+          APPROVED_EAS_PREVIEW_BUILD_SHA: ${{ vars.APPROVED_EAS_PREVIEW_BUILD_SHA }}
+          CURRENT_BUILD_SHA: ${{ github.sha }}
+        run: |
+          test -n "$APPROVED_EAS_PREVIEW_BUILD_SHA" || { echo 'Remote EAS preview environment has not been approved for this commit; refusing build'; exit 1; }
+          if [ "$APPROVED_EAS_PREVIEW_BUILD_SHA" != "$CURRENT_BUILD_SHA" ]; then
+            echo 'Remote EAS preview environment approval is stale or belongs to a different commit; refusing build'
+            exit 1
+          fi
+          echo 'Commit-specific remote EAS preview environment approval verified'
+      - name: Verify Expo project and Android package identity before cloud build
+        run: |
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const app = require('./app.json').expo;
+          assert.equal(app.owner, 'aboamjad', 'Unexpected Expo account owner');
+          assert.equal(app.extra?.eas?.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb', 'Unexpected Expo EAS project');
+          assert.equal(app.android?.package, 'com.bananamarketplace.app', 'Unexpected Android package identity');
+          console.log('Expo project and Android package identities verified');
+          NODE
+      - name: Verify Expo account access before requesting a build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          account="$(npx --yes eas-cli@latest whoami)"
+          if [ "$account" != "aboamjad" ]; then
+            echo 'Authenticated Expo account does not match approved project owner; refusing build'
+            exit 1
+          fi
+          echo 'Approved Expo account verified'
+      - name: Install dependencies
+        run: npm ci
+      - name: Run JavaScript safety tests before cloud build
+        run: node --test ../tests/*.test.mjs
+      - name: Check mobile TypeScript before cloud build
+        run: npx tsc --noEmit
+      - name: Lint mobile app before cloud build
+        run: npm run lint
+      - name: Verify Android JavaScript bundle before cloud build
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: npx expo export --platform android --output-dir /tmp/banana-staging-android-export
+      - name: Reject production Supabase URL in exported Android bundle
+        env:
+          PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+        run: |
+          test -n "$PRODUCTION_SUPABASE_URL" || { echo 'Missing production URL for bundle isolation check'; exit 1; }
+          test -d /tmp/banana-staging-android-export || { echo 'Missing exported Android bundle'; exit 1; }
+          if grep -R -F -q -- "$PRODUCTION_SUPABASE_URL" /tmp/banana-staging-android-export; then
+            echo 'Production Supabase URL found in staging Android export; refusing build'
+            exit 1
+          fi
+          echo 'Exported Android bundle contains no configured production Supabase URL'
+      - name: Require approved Banana-Test URL in exported Android bundle
+        env:
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+        run: |
+          test -d /tmp/banana-staging-android-export || { echo 'Missing exported Android bundle'; exit 1; }
+          test -n "$APPROVED_BANANA_TEST_PROJECT_REF" || { echo 'Missing approved Banana-Test project reference'; exit 1; }
+          expected_url="https://${APPROVED_BANANA_TEST_PROJECT_REF}.supabase.co"
+          if ! grep -R -F -q -- "$expected_url" /tmp/banana-staging-android-export; then
+            echo 'Approved Banana-Test URL absent from exported Android bundle; refusing build'
+            exit 1
+          fi
+          echo 'Exported Android bundle includes the approved Banana-Test URL'
+      - name: Verify resolved Expo public config points to Banana-Test
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const ref = process.env.APPROVED_BANANA_TEST_PROJECT_REF;
+          assert.match(ref || '', /^[a-z0-9]+$/, 'Missing or invalid approved Banana-Test project');
+          assert.equal(process.env.EXPO_PUBLIC_SUPABASE_URL, `https://${ref}.supabase.co`, 'Resolved public staging URL mismatch');
+          assert.match(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '', /^sb_publishable_\S+$/, 'Invalid public staging key');
+          const fs = require('node:fs');
+          for (const filename of ['.env', '.env.local', '.env.production', '.env.production.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local', '.env.preview', '.env.preview.local']) {
+            if (fs.existsSync(filename)) throw new Error('Unexpected local Expo env file: ' + filename);
+          }
+          console.log('Public staging environment and local env-file isolation verified');
+          NODE
+      - name: Start internal Android preview build (manual trigger only)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive
