@@ -25,7 +25,9 @@ test('staging workflow blocks local Expo environment overrides before EAS build'
   const guard = workflow.indexOf('Verify resolved Expo public config points to Banana-Test');
   const build = workflow.indexOf('Start internal Android preview build (manual trigger only)');
   assert.ok(guard > 0 && build > guard, 'Local env-file guard must precede the cloud build');
-  assert.match(workflow, /\['\.env', '\.env\.local', '\.env\.production', '\.env\.production\.local'\]/);
+  for (const filename of ['.env', '.env.local', '.env.production', '.env.production.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local', '.env.preview', '.env.preview.local']) {
+    assert.ok(workflow.includes(`'${filename}'`), `Missing local environment override guard: ${filename}`);
+  }
   assert.match(workflow, /fs\.existsSync\(filename\)/);
   assert.match(workflow, /Unexpected local Expo env file/);
   assert.match(workflow, /APPROVED_BANANA_TEST_PROJECT_REF/);
