@@ -315,3 +315,17 @@ test('manual staging build verifies fixed Expo project and Android package befor
   assert.match(workflow, /assert\.equal\(app\.extra\?\.eas\?\.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb'/);
   assert.match(workflow, /assert\.equal\(app\.android\?\.package, 'com\.bananamarketplace\.app'/);
 });
+
+test('Android staging build rejects authentication as a different Expo account', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const step = workflow.split('      - name: Verify Expo account access before requesting a build\n')[1]
+    ?.split(/\n      - name: /)[0];
+  assert.ok(step, 'Expo authentication gate must exist');
+  const script = step.split('        run: |\n')[1];
+  assert.ok(script, 'Authentication gate must use a checked shell script');
+  assert.match(script, /account="\$\(npx --yes eas-cli@latest whoami\)"/);
+  assert.match(script, /if \[ "\$account" != "aboamjad" \]; then/);
+  assert.match(script, /exit 1/);
+  const build = workflow.indexOf('eas-cli@latest build --platform android');
+  assert.ok(build > workflow.indexOf('Authenticated Expo account does not match approved project owner'));
+});
