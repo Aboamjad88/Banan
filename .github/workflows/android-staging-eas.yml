@@ -87,6 +87,17 @@ jobs:
             echo 'Staging Supabase URL must differ from production Supabase URL'
             exit 1
           fi
+      - name: Require commit-specific approval of remote EAS preview environment
+        env:
+          APPROVED_EAS_PREVIEW_BUILD_SHA: ${{ vars.APPROVED_EAS_PREVIEW_BUILD_SHA }}
+          CURRENT_BUILD_SHA: ${{ github.sha }}
+        run: |
+          test -n "$APPROVED_EAS_PREVIEW_BUILD_SHA" || { echo 'Remote EAS preview environment has not been approved for this commit; refusing build'; exit 1; }
+          if [ "$APPROVED_EAS_PREVIEW_BUILD_SHA" != "$CURRENT_BUILD_SHA" ]; then
+            echo 'Remote EAS preview environment approval is stale or belongs to a different commit; refusing build'
+            exit 1
+          fi
+          echo 'Commit-specific remote EAS preview environment approval verified'
       - name: Verify Expo project and Android package identity before cloud build
         run: |
           node - <<'NODE'
