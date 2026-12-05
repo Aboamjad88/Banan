@@ -280,6 +280,7 @@ test('staging identity guard executes safely for approved and mismatched project
         ...process.env,
         EXPO_TOKEN: 'placeholder-test-token',
         STAGING_SUPABASE_PROJECT_REF: ref,
+        APPROVED_BANANA_TEST_PROJECT_REF: 'staging123',
         STAGING_SUPABASE_URL: url,
         STAGING_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test123',
       },
@@ -328,4 +329,26 @@ test('Android staging build rejects authentication as a different Expo account',
   assert.match(script, /exit 1/);
   const build = workflow.indexOf('eas-cli@latest build --platform android');
   assert.ok(build > workflow.indexOf('Authenticated Expo account does not match approved project owner'));
+});
+
+
+test('Android staging build rejects a mismatched or missing independently approved Banana-Test project', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const step = workflow.split('      - name: Validate Expo authentication and staging environment\n')[1]
+    ?.split('      - name: Verify the staging project URL is not the production project\n')[0];
+  assert.ok(step, 'Staging identity step must exist');
+  const script = step.split('        run: |\n')[1];
+  assert.ok(script, 'Staging identity shell guard must exist');
+  const shell = script.split('\n').filter(Boolean).map(line => line.replace(/^          /, '')).join('\n');
+  for (const [approved, allowed] of [['staging123', true], ['production123', false], ['', false]]) {
+    const result = spawnSync('sh', ['-e', '-c', shell], {
+      env: { ...process.env, EXPO_TOKEN: 'placeholder-test-token',
+        STAGING_SUPABASE_PROJECT_REF: 'staging123',
+        APPROVED_BANANA_TEST_PROJECT_REF: approved,
+        STAGING_SUPABASE_URL: 'https://staging123.supabase.co',
+        STAGING_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test123' }, encoding: 'utf8',
+    });
+    assert.equal(result.status === 0, allowed, 'Approval mismatch must fail closed');
+  }
 });
