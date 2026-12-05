@@ -124,6 +124,26 @@ jobs:
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
         run: npx expo export --platform android --output-dir /tmp/banana-staging-android-export
+      - name: Verify resolved Expo public config points to Banana-Test
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const ref = process.env.APPROVED_BANANA_TEST_PROJECT_REF;
+          assert.match(ref || '', /^[a-z0-9]+$/, 'Missing or invalid approved Banana-Test project');
+          assert.equal(process.env.EXPO_PUBLIC_SUPABASE_URL, `https://${ref}.supabase.co`, 'Resolved public staging URL mismatch');
+          assert.match(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '', /^sb_publishable_\\S+$/, 'Invalid public staging key');
+          const fs = require('node:fs');
+          for (const filename of ['.env', '.env.local', '.env.production', '.env.production.local']) {
+            if (fs.existsSync(filename)) throw new Error('Unexpected local Expo env file: ' + filename);
+          }
+          console.log('Public staging environment and local env-file isolation verified');
+          NODE
       - name: Start internal Android preview build (manual trigger only)
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
