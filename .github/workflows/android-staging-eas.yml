@@ -96,7 +96,13 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
-        run: npx --yes eas-cli@latest whoami
+        run: |
+          account="$(npx --yes eas-cli@latest whoami)"
+          if [ "$account" != "aboamjad" ]; then
+            echo 'Authenticated Expo account does not match approved project owner; refusing build'
+            exit 1
+          fi
+          echo 'Approved Expo account verified'
       - name: Install dependencies
         run: npm ci
       - name: Run JavaScript safety tests before cloud build
