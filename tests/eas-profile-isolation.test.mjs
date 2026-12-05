@@ -15,6 +15,9 @@ function assertSafePreviewProfiles(config) {
     assert.ok(Object.hasOwn(profiles, name), name + ' must reference an existing build profile');
     assert.ok(!visiting.has(name), name + ' must not participate in an inheritance cycle');
     const profile = profiles[name];
+    if (name !== 'production') {
+      assert.notEqual(profile.extends, 'production', name + ' must not extend production even when overrides appear safe');
+    }
     if (!profile.extends) return profile;
     const parent = resolveProfile(profile.extends, new Set([...visiting, name]));
     return { ...parent, ...profile, env: { ...parent.env, ...profile.env } };
@@ -66,6 +69,18 @@ test('regression: reject transitive production inheritance, cycles, and inherite
     (c) => { c.build.preview.env = { PRIVATE_KEY: 'fixture-only' }; },
     (c) => { c.build.preview.autoSubmit = true; },
     (c) => { c.build.simulator.extends = 'missing-profile'; },
+  ]) {
+    const altered = structuredClone(eas);
+    change(altered);
+    assert.throws(() => assertSafePreviewProfiles(altered));
+  }
+});
+
+test('regression: reject direct or transitive production ancestry even when unsafe values are overridden', () => {
+  for (const change of [
+    (c) => { c.build.preview.extends = 'production'; },
+    (c) => { c.build.simulator.extends = 'production'; c.build.simulator.environment = 'preview'; c.build.simulator.channel = 'banana-test-preview'; },
+    (c) => { c.build.intermediate = { extends: 'production', environment: 'preview', channel: 'banana-test-preview' }; c.build.simulator.extends = 'intermediate'; },
   ]) {
     const altered = structuredClone(eas);
     change(altered);
