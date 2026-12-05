@@ -31,6 +31,8 @@ function assertSafePreviewProfiles(config) {
       assert.equal(effective.environment, 'preview', name + ' must use the preview EAS environment');
       assert.equal(effective.distribution, 'internal', name + ' must use internal distribution');
       assert.equal(effective.android?.buildType, 'apk', name + ' must produce installable Android APKs, not store bundles');
+      assert.notEqual(effective.developmentClient, true, name + ' must produce a standalone tester APK, not a development client');
+      assert.equal(effective.android?.gradleCommand, undefined, name + ' must not override APK output using a custom Gradle command');
       assert.equal(effective.channel, 'banana-test-preview', name + ' must use the isolated Banana-Test preview update channel');
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
@@ -111,6 +113,19 @@ test('regression: reject arbitrary or inherited non-Banana-Test update channels'
     (c) => { c.build.preview.channel = 'staging-other-project'; },
     (c) => { c.build.simulator.channel = 'unreviewed-preview'; },
     (c) => { delete c.build.preview.channel; },
+  ]) {
+    const altered = structuredClone(eas);
+    change(altered);
+    assert.throws(() => assertSafePreviewProfiles(altered));
+  }
+});
+
+test('regression: reject development-client and custom Gradle overrides of tester APKs', () => {
+  for (const change of [
+    (c) => { c.build.preview.developmentClient = true; },
+    (c) => { c.build.simulator.developmentClient = true; },
+    (c) => { c.build.preview.android.gradleCommand = ':app:bundleRelease'; },
+    (c) => { c.build.simulator.android = { gradleCommand: ':app:bundleRelease' }; },
   ]) {
     const altered = structuredClone(eas);
     change(altered);
