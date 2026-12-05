@@ -132,3 +132,24 @@ test('regression: reject development-client and custom Gradle overrides of teste
     assert.throws(() => assertSafePreviewProfiles(altered));
   }
 });
+
+test('regression: Android staging cloud build requires explicit manual authorization and isolation gates', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/android-staging-eas.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /^on:\s*\n\s*workflow_dispatch:/m, 'staging build must be manually triggered only');
+  assert.doesNotMatch(workflow, /^\s*(?:push|pull_request|schedule|workflow_run):/m, 'staging build must not run automatically');
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203'/);
+  assert.match(workflow, /inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
+  for (const required of [
+    'APPROVED_BANANA_TEST_PROJECT_REF',
+    'PRODUCTION_SUPABASE_URL',
+    'APPROVED_EAS_PREVIEW_BUILD_SHA',
+    'STAGING_SUPABASE_PUBLISHABLE_KEY',
+    'Reject production Supabase URL in exported Android bundle',
+    'Require approved Banana-Test URL in exported Android bundle',
+    'Verify resolved Expo public config points to Banana-Test',
+  ]) {
+    assert.ok(workflow.includes(required), 'missing staging isolation gate: ' + required);
+  }
+  assert.match(workflow, /eas-cli@latest build --platform android --profile preview --non-interactive\s*$/m);
+  assert.doesNotMatch(workflow, /--no-wait|--auto-submit|--profile production/, 'staging build must wait for completion and never publish');
+});
