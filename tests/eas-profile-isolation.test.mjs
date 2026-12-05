@@ -37,7 +37,13 @@ function assertSafePreviewProfiles(config) {
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
     assert.ok(effective.autoSubmit === undefined || effective.autoSubmit === false, name + ' must not configure auto-submit in any form, including inherited settings');
-    for (const key of Object.keys(effective.env ?? {})) {
+    for (const [key, value] of Object.entries(effective.env ?? {})) {
+      // Key-name checks alone miss credentials hidden under innocent-looking names.
+      // Keep all Supabase connection material out of checked-in EAS profiles.
+      if (typeof value === 'string') {
+        assert.doesNotMatch(value, /(?:https?:\\/\\/[a-z0-9-]+\\.supabase\\.co|postgres(?:ql)?:\\/\\/|sb_secret_|sb_publishable_)/i,
+          name + ' must not embed Supabase endpoints or keys under alternate env names');
+      }
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
         name + ' must obtain backend endpoints and keys from reviewed EAS environments, not inline eas.json');
       assert.doesNotMatch(key, /(?:SECRET|SERVICE_ROLE|TOKEN|PASSWORD|PRIVATE_KEY)/i,
@@ -178,5 +184,20 @@ test('regression: reject nonboolean and inherited auto-submit configurations', (
     const altered = structuredClone(eas);
     change(altered);
     assert.throws(() => assertSafePreviewProfiles(altered));
+  }
+});
+
+test('regression: reject Supabase URLs and keys hidden in harmless-looking EAS env names', () => {
+  for (const name of Object.keys(eas.build)) {
+    for (const value of [
+      'https://example.supabase.co',
+      'postgresql://fixture@localhost/db',
+      'sb_secret_fixture-only',
+      'sb_publishable_fixture-only',
+    ]) {
+      const altered = structuredClone(eas);
+      altered.build[name].env = { CONFIG_VALUE: value };
+      assert.throws(() => assertSafePreviewProfiles(altered), name + ' must reject hidden connection material');
+    }
   }
 });
