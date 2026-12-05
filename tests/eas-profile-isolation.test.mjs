@@ -41,7 +41,7 @@ function assertSafePreviewProfiles(config) {
       // Key-name checks alone miss credentials hidden under innocent-looking names.
       // Keep all Supabase connection material out of checked-in EAS profiles.
       if (typeof value === 'string') {
-        assert.doesNotMatch(value, /(?:https?:\\/\\/[a-z0-9-]+\\.supabase\\.co|postgres(?:ql)?:\\/\\/|sb_secret_|sb_publishable_)/i,
+        assert.doesNotMatch(value, /(?:https?:\/\/[a-z0-9-]+\.supabase\.co|postgres(?:ql)?:\/\/|sb_secret_|sb_publishable_)/i,
           name + ' must not embed Supabase endpoints or keys under alternate env names');
       }
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
