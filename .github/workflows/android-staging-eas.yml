@@ -135,6 +135,18 @@ jobs:
             exit 1
           fi
           echo 'Exported Android bundle contains no configured production Supabase URL'
+      - name: Require approved Banana-Test URL in exported Android bundle
+        env:
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+        run: |
+          test -d /tmp/banana-staging-android-export || { echo 'Missing exported Android bundle'; exit 1; }
+          test -n "$APPROVED_BANANA_TEST_PROJECT_REF" || { echo 'Missing approved Banana-Test project reference'; exit 1; }
+          expected_url="https://${APPROVED_BANANA_TEST_PROJECT_REF}.supabase.co"
+          if ! grep -R -F -q -- "$expected_url" /tmp/banana-staging-android-export; then
+            echo 'Approved Banana-Test URL absent from exported Android bundle; refusing build'
+            exit 1
+          fi
+          echo 'Exported Android bundle includes the approved Banana-Test URL'
       - name: Verify resolved Expo public config points to Banana-Test
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
