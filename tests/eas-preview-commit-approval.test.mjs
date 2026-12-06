@@ -21,6 +21,11 @@ test('remote EAS environment approval is commit-specific and precedes cloud buil
     ['', sha, false],
     ['b'.repeat(40), sha, false],
     [sha, 'b'.repeat(40), false],
+    ['a'.repeat(39), 'a'.repeat(39), false],
+    ['a'.repeat(41), 'a'.repeat(41), false],
+    ['A'.repeat(40), 'A'.repeat(40), false],
+    ['g'.repeat(40), 'g'.repeat(40), false],
+    ['a'.repeat(39) + ' ', 'a'.repeat(39) + ' ', false],
   ]) {
     const result = spawnSync('sh', ['-e', '-c', script], {
       env: { ...process.env, APPROVED_EAS_PREVIEW_BUILD_SHA: approved, CURRENT_BUILD_SHA: current },
