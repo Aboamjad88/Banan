@@ -69,7 +69,7 @@ test('malformed cleanup paths are retried without deleting storage objects', asy
 
 test('unsafe cleanup object keys are retried without deleting storage', async (t) => {
   const logged = t.mock.method(console, 'error', () => {});
-  const unsafe = ['/absolute.jpg', '../outside.jpg', 'folder/../outside.jpg', 'folder/./photo.jpg', 'folder//photo.jpg', 'folder\\\\photo.jpg', 'https://example.com/photo.jpg'];
+  const unsafe = ['/absolute.jpg', 'folder/zero\0byte.jpg', 'folder/newline\nphoto.jpg', 'folder/tab\tphoto.jpg', 'folder/delete\x7f.jpg', '../outside.jpg', 'folder/../outside.jpg', 'folder/./photo.jpg', 'folder//photo.jpg', 'folder\\\\photo.jpg', 'https://example.com/photo.jpg'];
   const jobs = unsafe.map((path, index) => ({ listing_id: String(index), attempt: 1, paths: [path] }));
   const finishes = [];
   let storageCalls = 0;
