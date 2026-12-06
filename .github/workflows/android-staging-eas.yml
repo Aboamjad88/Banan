@@ -216,6 +216,34 @@ jobs:
             exit 1
           fi
           echo 'Exported Android bundle includes the approved staging publishable key'
+      - name: Reject unapproved Supabase publishable keys in exported Android bundle
+        env:
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = '/tmp/banana-staging-android-export';
+          const approved = process.env.STAGING_SUPABASE_PUBLISHABLE_KEY;
+          if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(approved || '')) throw new Error('Invalid approved publishable key');
+          let scanned = 0;
+          function scan(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const file = path.join(dir, entry.name);
+              if (entry.isSymbolicLink()) throw new Error('Unexpected symlink in Android export');
+              if (entry.isDirectory()) { scan(file); continue; }
+              if (!entry.isFile()) continue;
+              scanned++;
+              const contents = fs.readFileSync(file, 'utf8');
+              for (const match of contents.matchAll(/sb_publishable_[A-Za-z0-9_-]+/g)) {
+                if (match[0] !== approved) throw new Error('Unapproved Supabase publishable key found in Android export');
+              }
+            }
+          }
+          scan(root);
+          if (!scanned) throw new Error('Empty Android export');
+          console.log('No unapproved Supabase publishable keys found in Android export');
+          NODE
       - name: Verify resolved Expo public config points to Banana-Test
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
