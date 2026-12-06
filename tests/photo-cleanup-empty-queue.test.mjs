@@ -88,3 +88,30 @@ test('unsafe cleanup object keys are retried without deleting storage', async (t
   assert.equal(finishes.length, unsafe.length);
   assert.ok(finishes.every(finish => finish.p_retry === true));
 });
+
+
+test('malformed cleanup job metadata never reaches storage and valid jobs still finish', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const invalid = [
+    { listing_id: '', attempt: 1, paths: ['photo.jpg'] },
+    { listing_id: 'listing', attempt: 0, paths: ['photo.jpg'] },
+    { listing_id: 'listing', attempt: 1.5, paths: ['photo.jpg'] },
+    { listing_id: 'listing', attempt: '1', paths: ['photo.jpg'] },
+    { listing_id: null, attempt: 1, paths: ['photo.jpg'] },
+  ];
+  const finished = [];
+  let removals = 0;
+  const result = await processPhotoCleanup({
+    async rpc(name, args) {
+      if (name === 'banana_claim_photo_cleanup') return { data: invalid };
+      assert.equal(name, 'banana_finish_photo_cleanup');
+      finished.push(args);
+      return { error: null };
+    },
+    storage: { from() { removals++; throw new Error('Invalid metadata must not delete files'); } },
+  });
+  assert.deepEqual(result, { claimed: invalid.length, retrying: invalid.length });
+  assert.equal(removals, 0);
+  assert.equal(finished.length, invalid.length);
+  assert.ok(finished.every(x => x.p_retry === true));
+});
