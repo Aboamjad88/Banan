@@ -7,7 +7,7 @@ export async function processPhotoCleanup(client) {
   const outcomes = await Promise.allSettled(queue.map(async (job) => {
     let retry = false;
     try {
-      if (!Array.isArray(job.paths) || !job.paths.every(path => typeof path === 'string' && path.length > 0 && !path.includes('\\') && path.split('/').every(segment => segment !== '' && segment !== '.' && segment !== '..'))) {
+      if (!Array.isArray(job.paths) || !job.paths.every(path => typeof path === 'string' && path.length > 0 && !/[\x00-\x1f\x7f]/.test(path) && !path.includes('\\') && path.split('/').every(segment => segment !== '' && segment !== '.' && segment !== '..'))) {
         throw new TypeError('Photo cleanup paths must be an array of non-empty strings');
       }
       if (job.paths.length) {
