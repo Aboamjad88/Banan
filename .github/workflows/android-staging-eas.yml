@@ -93,6 +93,13 @@ jobs:
           CURRENT_BUILD_SHA: ${{ github.sha }}
         run: |
           test -n "$APPROVED_EAS_PREVIEW_BUILD_SHA" || { echo 'Remote EAS preview environment has not been approved for this commit; refusing build'; exit 1; }
+          case "$APPROVED_EAS_PREVIEW_BUILD_SHA" in
+            *[!0-9a-f]* | "") echo 'Approved commit SHA must be lowercase hexadecimal; refusing build'; exit 1 ;;
+          esac
+          if [ "${#APPROVED_EAS_PREVIEW_BUILD_SHA}" -ne 40 ]; then
+            echo 'Approved commit SHA must contain exactly 40 characters; refusing build'
+            exit 1
+          fi
           if [ "$APPROVED_EAS_PREVIEW_BUILD_SHA" != "$CURRENT_BUILD_SHA" ]; then
             echo 'Remote EAS preview environment approval is stale or belongs to a different commit; refusing build'
             exit 1
