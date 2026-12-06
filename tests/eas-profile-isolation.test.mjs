@@ -46,7 +46,7 @@ function assertSafePreviewProfiles(config) {
       // Keep all Supabase connection material out of checked-in EAS profiles.
       // EAS env values should be scalars; reject nested values rather than
       // letting credentials evade string checks inside objects or arrays.
-      assert.ok(value === null || ['string', 'number', 'boolean'].includes(typeof value),
+      assert.ok(['string', 'number', 'boolean'].includes(typeof value),
         name + ' must not embed nested env values');
       if (typeof value === 'string') {
         assert.doesNotMatch(value, /(?:https?:\/\/[a-z0-9-]+\.supabase\.co|postgres(?:ql)?:\/\/|sb_secret_|sb_publishable_)/i,
@@ -217,6 +217,7 @@ test('regression: reject nested EAS env values that could conceal backend creden
       { nested: 'https://example.supabase.co' },
       ['sb_secret_fixture-only'],
       { config: { url: 'postgresql://fixture@localhost/db' } },
+      null,
     ]) {
       const altered = structuredClone(eas);
       altered.build[name].env = { CONFIG_VALUE: value };
