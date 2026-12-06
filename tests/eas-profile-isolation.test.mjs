@@ -37,6 +37,8 @@ function assertSafePreviewProfiles(config) {
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
     assert.ok(effective.autoSubmit === undefined || effective.autoSubmit === false, name + ' must not configure auto-submit in any form, including inherited settings');
+    assert.ok(effective.env === undefined || (effective.env !== null && typeof effective.env === 'object' && !Array.isArray(effective.env)),
+      name + ' must use an EAS env key-value object, not a string, array, or null');
     for (const [key, value] of Object.entries(effective.env ?? {})) {
       // Key-name checks alone miss credentials hidden under innocent-looking names.
       // Keep all Supabase connection material out of checked-in EAS profiles.
@@ -217,6 +219,17 @@ test('regression: reject nested EAS env values that could conceal backend creden
       const altered = structuredClone(eas);
       altered.build[name].env = { CONFIG_VALUE: value };
       assert.throws(() => assertSafePreviewProfiles(altered), name + ' must reject nested env values');
+    }
+  }
+});
+
+
+test('regression: reject malformed EAS env containers in every build profile', () => {
+  for (const name of Object.keys(eas.build)) {
+    for (const env of [null, [], ['sb_secret_fixture'], 'SUPABASE_URL=https://example.supabase.co', 42, true]) {
+      const altered = structuredClone(eas);
+      altered.build[name].env = env;
+      assert.throws(() => assertSafePreviewProfiles(altered), name + ' must reject malformed env containers');
     }
   }
 });
