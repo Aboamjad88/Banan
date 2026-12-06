@@ -368,3 +368,17 @@ test('Android staging export rejects embedded production Supabase URLs before an
   assert.match(step, /Production Supabase URL found in staging Android export; refusing build/);
   assert.doesNotMatch(step, /echo[^\n]*\$PRODUCTION_SUPABASE_URL/);
 });
+
+test('Android staging export rejects every unapproved Supabase project URL before cloud build', async () => {
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const guard = workflow.indexOf('Reject unapproved Supabase project URLs in exported Android bundle');
+  const build = workflow.indexOf('Start internal Android preview build (manual trigger only)');
+  assert.ok(guard > 0 && build > guard, 'Cross-project export guard must precede cloud build');
+  const script = workflow.slice(guard, workflow.indexOf('      - name:', guard + 10));
+  assert.match(script, /APPROVED_BANANA_TEST_PROJECT_REF/);
+  assert.match(script, /matchAll/);
+  assert.match(script, /supabase/);
+  assert.match(script, /host !== expected/);
+  assert.match(script, /Unapproved Supabase project URL found in Android export/);
+  assert.match(script, /Unexpected symlink in Android export/);
+});
