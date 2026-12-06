@@ -115,6 +115,22 @@ jobs:
           assert.equal(app.android?.package, 'com.bananamarketplace.app', 'Unexpected Android package identity');
           console.log('Expo project and Android package identities verified');
           NODE
+      - name: Validate EAS preview APK profile before cloud build
+        run: |
+          node - <<'NODE'
+          const assert = require('node:assert/strict');
+          const eas = require('./eas.json');
+          const preview = eas.build?.preview;
+          const production = eas.build?.production;
+          assert.ok(preview && production, 'Missing preview or production EAS profile');
+          assert.equal(preview.environment, 'preview', 'Staging must use the preview EAS environment');
+          assert.equal(preview.distribution, 'internal', 'Staging must be an internal distribution');
+          assert.equal(preview.android?.buildType, 'apk', 'Staging must produce an installable APK');
+          assert.equal(preview.channel, 'banana-test-preview', 'Unexpected staging update channel');
+          assert.notEqual(preview.channel, production.channel, 'Staging and production update channels must differ');
+          assert.notEqual(preview.environment, production.environment, 'Staging and production EAS environments must differ');
+          console.log('EAS preview APK profile isolation verified');
+          NODE
       - name: Verify Expo account access before requesting a build
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
