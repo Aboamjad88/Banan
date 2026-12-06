@@ -173,6 +173,38 @@ jobs:
             exit 1
           fi
           echo 'Exported Android bundle includes the approved Banana-Test URL'
+      - name: Reject unapproved Supabase project URLs in exported Android bundle
+        env:
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const root = '/tmp/banana-staging-android-export';
+          const approved = process.env.APPROVED_BANANA_TEST_PROJECT_REF;
+          if (!/^[a-z0-9]+$/.test(approved || '')) throw new Error('Missing approved Banana-Test project ref');
+          if (!fs.statSync(root).isDirectory()) throw new Error('Missing Android export directory');
+          const expected = approved + '.supabase.co';
+          let scanned = 0;
+          function inspect(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isSymbolicLink()) throw new Error('Unexpected symlink in Android export');
+              if (entry.isDirectory()) { inspect(full); continue; }
+              if (!entry.isFile()) continue;
+              scanned++;
+              const content = fs.readFileSync(full, 'utf8');
+              const urls = content.matchAll(/https?:\\?\/\\?\/[a-z0-9-]+\.supabase\.co/gi);
+              for (const match of urls) {
+                const host = match[0].replace(/\\/g, '').replace(/^https?:\/\//i, '').toLowerCase();
+                if (host !== expected) throw new Error('Unapproved Supabase project URL found in Android export');
+              }
+            }
+          }
+          inspect(root);
+          if (!scanned) throw new Error('Empty Android export');
+          console.log('No unapproved Supabase project URLs found in Android export');
+          NODE
       - name: Require approved publishable key in exported Android bundle
         env:
           STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
