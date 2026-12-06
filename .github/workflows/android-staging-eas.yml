@@ -128,6 +128,7 @@ jobs:
           assert.equal(app.extra?.eas?.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb', 'Unexpected Expo EAS project');
           assert.equal(app.android?.package, 'com.bananamarketplace.app', 'Unexpected Android package identity');
           assert.equal(app.android?.allowBackup, false, 'Android backups must remain disabled for marketplace user data');
+          assert.equal(app.android?.usesCleartextTraffic, false, 'Android cleartext HTTP traffic must remain disabled');
           console.log('Expo project and Android package identities verified');
           NODE
       - name: Validate EAS preview APK profile before cloud build
