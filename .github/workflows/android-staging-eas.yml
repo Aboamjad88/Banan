@@ -193,6 +193,14 @@ jobs:
             exit 1
           fi
           echo 'Exported Android bundle contains no Supabase secret key marker'
+      - name: Reject legacy Supabase service-role JWTs in exported Android bundle
+        run: |
+          test -d /tmp/banana-staging-android-export || { echo 'Missing exported Android bundle'; exit 1; }
+          if grep -R -E -q -- 'service_role|SUPABASE_SERVICE_ROLE_KEY' /tmp/banana-staging-android-export; then
+            echo 'Legacy service-role credential marker found in Android export; refusing build'
+            exit 1
+          fi
+          echo 'No legacy service-role credential markers found in Android export'
       - name: Require approved Banana-Test URL in exported Android bundle
         env:
           APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
