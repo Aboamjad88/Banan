@@ -45,7 +45,7 @@ function assertSafePreviewProfiles(config) {
       assert.ok(value === null || ['string', 'number', 'boolean'].includes(typeof value),
         name + ' must not embed nested env values');
       if (typeof value === 'string') {
-        assert.doesNotMatch(value, /(?:https?:\\/\\/[a-z0-9-]+\\.supabase\\.co|postgres(?:ql)?:\\/\\/|sb_secret_|sb_publishable_)/i,
+        assert.doesNotMatch(value, /(?:https?:\/\/[a-z0-9-]+\.supabase\.co|postgres(?:ql)?:\/\/|sb_secret_|sb_publishable_)/i,
           name + ' must not embed Supabase endpoints or keys under alternate env names');
       }
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
