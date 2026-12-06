@@ -87,6 +87,20 @@ jobs:
             echo 'Staging Supabase URL must differ from production Supabase URL'
             exit 1
           fi
+      - name: Reject production publishable key in staging configuration
+        env:
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          PRODUCTION_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" || { echo 'Missing production publishable key comparison; refusing unverified staging build'; exit 1; }
+          case "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" in
+            sb_publishable_?*) ;;
+            *) echo 'Invalid production publishable key comparison; refusing build'; exit 1 ;;
+          esac
+          if [ "$STAGING_SUPABASE_PUBLISHABLE_KEY" = "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo 'Staging publishable key must differ from production publishable key; refusing build'
+            exit 1
+          fi
       - name: Require commit-specific approval of remote EAS preview environment
         env:
           APPROVED_EAS_PREVIEW_BUILD_SHA: ${{ vars.APPROVED_EAS_PREVIEW_BUILD_SHA }}
