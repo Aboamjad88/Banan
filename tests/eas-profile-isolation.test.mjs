@@ -40,8 +40,12 @@ function assertSafePreviewProfiles(config) {
     for (const [key, value] of Object.entries(effective.env ?? {})) {
       // Key-name checks alone miss credentials hidden under innocent-looking names.
       // Keep all Supabase connection material out of checked-in EAS profiles.
+      // EAS env values should be scalars; reject nested values rather than
+      // letting credentials evade string checks inside objects or arrays.
+      assert.ok(value === null || ['string', 'number', 'boolean'].includes(typeof value),
+        name + ' must not embed nested env values');
       if (typeof value === 'string') {
-        assert.doesNotMatch(value, /(?:https?:\/\/[a-z0-9-]+\.supabase\.co|postgres(?:ql)?:\/\/|sb_secret_|sb_publishable_)/i,
+        assert.doesNotMatch(value, /(?:https?:\\/\\/[a-z0-9-]+\\.supabase\\.co|postgres(?:ql)?:\\/\\/|sb_secret_|sb_publishable_)/i,
           name + ' must not embed Supabase endpoints or keys under alternate env names');
       }
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
@@ -198,6 +202,21 @@ test('regression: reject Supabase URLs and keys hidden in harmless-looking EAS e
       const altered = structuredClone(eas);
       altered.build[name].env = { CONFIG_VALUE: value };
       assert.throws(() => assertSafePreviewProfiles(altered), name + ' must reject hidden connection material');
+    }
+  }
+});
+
+
+test('regression: reject nested EAS env values that could conceal backend credentials', () => {
+  for (const name of Object.keys(eas.build)) {
+    for (const value of [
+      { nested: 'https://example.supabase.co' },
+      ['sb_secret_fixture-only'],
+      { config: { url: 'postgresql://fixture@localhost/db' } },
+    ]) {
+      const altered = structuredClone(eas);
+      altered.build[name].env = { CONFIG_VALUE: value };
+      assert.throws(() => assertSafePreviewProfiles(altered), name + ' must reject nested env values');
     }
   }
 });
