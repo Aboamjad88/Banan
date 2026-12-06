@@ -382,3 +382,27 @@ test('Android staging export rejects every unapproved Supabase project URL befor
   assert.match(script, /Unapproved Supabase project URL found in Android export/);
   assert.match(script, /Unexpected symlink in Android export/);
 });
+
+test('Android staging rejects missing or reused production publishable keys before cloud build', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
+  const start = workflow.indexOf('      - name: Reject production publishable key in staging configuration\n');
+  const end = workflow.indexOf('      - name: Require commit-specific approval', start);
+  const build = workflow.indexOf('      - name: Start internal Android preview build');
+  assert.ok(start >= 0 && end > start && build > end, 'Production key comparison must precede the build');
+  const script = workflow.slice(start, end).split('        run: |\n')[1];
+  assert.ok(script, 'Production publishable key guard must have an executable shell script');
+  const shell = script.split('\n').filter(Boolean).map(line => line.replace(/^          /, '')).join('\n');
+  for (const [staging, production, allowed] of [
+    ['sb_publishable_staging123', 'sb_publishable_production456', true],
+    ['sb_publishable_staging123', 'sb_publishable_staging123', false],
+    ['sb_publishable_staging123', '', false],
+    ['sb_publishable_staging123', 'sb_secret_production456', false],
+  ]) {
+    const result = spawnSync('sh', ['-e', '-c', shell], {
+      env: { ...process.env, STAGING_SUPABASE_PUBLISHABLE_KEY: staging, PRODUCTION_SUPABASE_PUBLISHABLE_KEY: production },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status === 0, allowed, 'Unexpected production publishable key isolation result');
+  }
+});
