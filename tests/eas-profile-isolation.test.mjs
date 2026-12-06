@@ -15,6 +15,8 @@ function assertSafePreviewProfiles(config) {
     assert.ok(Object.hasOwn(profiles, name), name + ' must reference an existing build profile');
     assert.ok(!visiting.has(name), name + ' must not participate in an inheritance cycle');
     const profile = profiles[name];
+    assert.ok(profile.env === undefined || (profile.env !== null && typeof profile.env === 'object' && !Array.isArray(profile.env)),
+      name + ' must declare EAS env as a key-value object before inheritance');
     if (name !== 'production') {
       assert.notEqual(profile.extends, 'production', name + ' must not extend production even when overrides appear safe');
     }
