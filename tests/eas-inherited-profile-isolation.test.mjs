@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+
+const eas = JSON.parse(await readFile(new URL('../mobile/eas.json', import.meta.url), 'utf8'));
+
+function effectiveProfile(name, profiles = eas.build, visited = new Set()) {
+  assert.ok(!visited.has(name), 'Cyclic EAS profile inheritance: ' + name);
+  const profile = profiles[name];
+  assert.ok(profile, 'Missing EAS profile: ' + name);
+  const next = new Set(visited);
+  next.add(name);
+  const parent = profile.extends ? effectiveProfile(profile.extends, profiles, next) : {};
+  return {
+    ...parent,
+    ...profile,
+    android: { ...parent.android, ...profile.android },
+    ios: { ...parent.ios, ...profile.ios },
+    env: { ...parent.env, ...profile.env },
+  };
+}
+
+function assertSafeInternalProfile(profile) {
+  assert.equal(profile.environment, 'preview', 'Internal build must use preview environment');
+  assert.equal(profile.distribution, 'internal', 'Internal build must use internal distribution');
+  assert.equal(profile.channel, 'banana-test-preview', 'Internal build must use isolated update channel');
+  assert.equal(profile.android.buildType, 'apk', 'Internal Android build must be an APK');
+  assert.notEqual(profile.autoSubmit, true, 'Internal build must never auto-submit');
+  for (const [key, value] of Object.entries(profile.env)) {
+    assert.doesNotMatch(key, /SERVICE_ROLE|SECRET|PRIVATE_KEY/i, 'Privileged environment key: ' + key);
+    assert.doesNotMatch(String(value), /sb_secret_|service_role|\.supabase\.co/i,
+      'Potential embedded credential or hardcoded Supabase URL: ' + key);
+  }
+}
+
+test('every internal EAS profile remains isolated after inheritance is resolved', () => {
+  for (const name of ['preview', 'simulator']) {
+    assertSafeInternalProfile(effectiveProfile(name));
+  }
+});
+
+test('inherited production settings are rejected, including environment and update channel', () => {
+  const fixture = structuredClone(eas.build);
+  fixture.preview.environment = 'production';
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /preview environment/);
+  fixture.preview.environment = 'preview';
+  fixture.preview.channel = 'production';
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /isolated update channel/);
+});
+
+test('privileged inherited EAS env values and automatic submission are rejected', () => {
+  const fixture = structuredClone(eas.build);
+  fixture.preview.env = { SUPABASE_SERVICE_ROLE_KEY: 'placeholder-not-a-real-secret' };
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /Privileged environment key/);
+  delete fixture.preview.env;
+  fixture.preview.autoSubmit = true;
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /never auto-submit/);
+});
+
+test('EAS profile inheritance cycles fail closed', () => {
+  const fixture = structuredClone(eas.build);
+  fixture.preview.extends = 'simulator';
+  assert.throws(() => effectiveProfile('simulator', fixture), /Cyclic EAS profile inheritance/);
+});
