@@ -17,8 +17,8 @@ test('production publishable key comparison rejects whitespace and invalid keys 
     ['sb_publishable_production123', true],
     ['sb_publishable_', false],
     ['sb_publishable_a b', false],
-    ['sb_publishable_a\\tb', false],
-    ['sb_publishable_a\\nb', false],
+    ['sb_publishable_a' + String.fromCharCode(9) + 'b', false],
+    ['sb_publishable_a' + String.fromCharCode(10) + 'b', false],
     ['sb_secret_invalid', false],
     ['sb_publishable_ok!', true],
   ]) {
