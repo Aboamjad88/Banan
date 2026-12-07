@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { signListingPhotos } from '../mobile/src/listingApi.js';
+
+function clientWithResponse(data, error = null) {
+  const calls = [];
+  return {
+    calls,
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'photos');
+        return {
+          createSignedUrls(paths, expiry) {
+            calls.push({ paths, expiry });
+            return { data, error };
+          },
+        };
+      },
+    },
+  };
+}
+
+test('deduplicates photo signing requests and returns only valid signed paths', async () => {
+  const client = clientWithResponse([
+    { path: 'owner/listing/0.jpg', signedUrl: 'https://example.test/photo' },
+    { path: 'owner/listing/1.jpg', error: { message: 'missing' } },
+  ]);
+  const result = await signListingPhotos(client, ['owner/listing/0.jpg', 'owner/listing/0.jpg', 'owner/listing/1.jpg']);
+  assert.deepEqual(client.calls, [{ paths: ['owner/listing/0.jpg', 'owner/listing/1.jpg'], expiry: 300 }]);
+  assert.deepEqual([...result], [['owner/listing/0.jpg', 'https://example.test/photo']]);
+});
+
+test('empty requests do not contact storage', async () => {
+  const client = clientWithResponse(null);
+  assert.equal((await signListingPhotos(client, [])).size, 0);
+  assert.equal(client.calls.length, 0);
+});
+
+test('malformed signed URL responses fail closed', async () => {
+  for (const response of [null, {}, 'bad', [null], [42], [{ signedUrl: 'https://example.test/photo' }], [{ path: 'other/listing/0.jpg', signedUrl: 'https://example.test/photo' }]]) {
+    const client = clientWithResponse(response);
+    await assert.rejects(signListingPhotos(client, ['owner/listing/0.jpg']));
+  }
+});
+
+test('storage signing errors propagate', async () => {
+  const error = new Error('storage unavailable');
+  await assert.rejects(signListingPhotos(clientWithResponse(null, error), ['owner/listing/0.jpg']), e => e === error);
+});
