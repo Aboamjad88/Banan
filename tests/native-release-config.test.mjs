@@ -379,7 +379,7 @@ test('Android staging export rejects every unapproved Supabase project URL befor
   assert.match(script, /matchAll/);
   assert.match(script, /supabase/);
   assert.match(script, /host !== expected/);
-  assert.match(script, /Unapproved Supabase project URL found in Android export/);
+  assert.match(script, /Insecure or unapproved Supabase project URL found in Android export/);
   assert.match(script, /Unexpected symlink in Android export/);
 });
 
