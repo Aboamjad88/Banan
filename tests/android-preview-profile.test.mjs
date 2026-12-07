@@ -56,3 +56,25 @@ test('child environment variables are checked alongside inherited variables', ()
     else profiles.simulator.env = original;
   }
 });
+
+test('preview fails closed if a profile is redirected to production or automatic submission', () => {
+  const original = profiles.preview;
+  const mutations = [
+    { environment: 'production' },
+    { distribution: 'store' },
+    { channel: 'production' },
+    { autoSubmit: true },
+    { android: { ...original.android, buildType: 'app-bundle' } },
+  ];
+  try {
+    for (const mutation of mutations) {
+      profiles.preview = { ...original, ...mutation };
+      assert.throws(() => assertSafePreview('preview'),
+        undefined, `unsafe preview override unexpectedly passed: ${JSON.stringify(mutation)}`);
+      assert.throws(() => assertSafePreview('simulator'),
+        undefined, `unsafe inherited override unexpectedly passed: ${JSON.stringify(mutation)}`);
+    }
+  } finally {
+    profiles.preview = original;
+  }
+});
