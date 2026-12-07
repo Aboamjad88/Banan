@@ -248,7 +248,7 @@ jobs:
               const urls = content.matchAll(/https?:\\?\/\\?\/[a-z0-9-]+\.supabase\.co/gi);
               for (const match of urls) {
                 const host = match[0].replace(/\\/g, '').replace(/^https?:\/\//i, '').toLowerCase();
-                if (host !== expected) throw new Error('Unapproved Supabase project URL found in Android export');
+                if (!match[0].replace(/\\/g, '').toLowerCase().startsWith('https://') || host !== expected) throw new Error('Insecure or unapproved Supabase project URL found in Android export');
               }
             }
           }
