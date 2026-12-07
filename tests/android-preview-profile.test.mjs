@@ -37,6 +37,13 @@ test('preview profiles cannot embed production or privileged Supabase credential
     const serialized = JSON.stringify(p).toLowerCase();
     assert.doesNotMatch(serialized, /service[_-]?role|supabase[_-]?secret|production\.supabase/);
     assert.equal(p.autoSubmit ?? false, false);
+    // EAS preview secrets must come from the independently verified remote
+    // Banana-Test environment, never from a committed profile or inheritance.
+    const env = p.env ?? {};
+    for (const key of Object.keys(env)) {
+      assert.doesNotMatch(key, /supabase|service.?role|secret|token|password|api.?key/i,
+        `embedded credential/config variable in ${name}: ${key}`);
+    }
     assert.equal(p.env?.EXPO_PUBLIC_SUPABASE_URL, undefined,
       'EAS effective preview environment must be independently approved, not hard-coded');
   }
