@@ -94,6 +94,7 @@ jobs:
         run: |
           test -n "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" || { echo 'Missing production publishable key comparison; refusing unverified staging build'; exit 1; }
           case "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" in
+            *[[:space:]]*) echo 'Invalid whitespace in production publishable key comparison; refusing build'; exit 1 ;;
             sb_publishable_?*) ;;
             *) echo 'Invalid production publishable key comparison; refusing build'; exit 1 ;;
           esac
