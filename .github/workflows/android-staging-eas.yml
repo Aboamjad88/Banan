@@ -159,6 +159,16 @@ jobs:
             exit 1
           fi
           echo 'Approved Expo account verified'
+      - name: Reject local Expo environment files before dependency install or export
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const files = ['.env', '.env.local', '.env.production', '.env.production.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local', '.env.preview', '.env.preview.local'];
+          for (const filename of files) {
+            if (fs.existsSync(filename)) throw new Error('Unexpected local Expo env file before build preparation: ' + filename);
+          }
+          console.log('No local Expo env files can override approved staging configuration');
+          NODE
       - name: Install dependencies
         run: npm ci
       - name: Run JavaScript safety tests before cloud build
