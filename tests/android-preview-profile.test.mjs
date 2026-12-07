@@ -9,42 +9,50 @@ const resolve = (name, seen = new Set()) => {
   assert.ok(!seen.has(name), 'cyclic EAS profile inheritance');
   assert.ok(Object.hasOwn(profiles, name), 'unknown EAS profile');
   const profile = profiles[name];
-  return profile.extends
-    ? { ...resolve(profile.extends, new Set([...seen, name])), ...profile, android: { ...resolve(profile.extends, new Set([...seen, name])).android, ...profile.android } }
-    : profile;
+  if (!profile.extends) return profile;
+  const parent = resolve(profile.extends, new Set([...seen, name]));
+  return {
+    ...parent, ...profile,
+    android: { ...parent.android, ...profile.android },
+    ios: { ...parent.ios, ...profile.ios },
+    env: { ...parent.env, ...profile.env },
+  };
 };
 
-test('preview is internal, APK-only, and on a staging update channel', () => {
-  const p = resolve('preview');
+const assertSafePreview = (name) => {
+  const p = resolve(name);
   assert.equal(p.distribution, 'internal');
   assert.equal(p.environment, 'preview');
   assert.equal(p.android?.buildType, 'apk');
   assert.equal(p.channel, 'banana-test-preview');
   assert.notEqual(p.channel, resolve('production').channel);
-});
+  assert.equal(p.autoSubmit ?? false, false);
+  assert.doesNotMatch(JSON.stringify(p).toLowerCase(), /service[_-]?role|supabase[_-]?secret|production\.supabase/);
+  for (const key of Object.keys(p.env ?? {})) {
+    assert.doesNotMatch(key, /supabase|service.?role|secret|token|password|api.?key/i,
+      `embedded credential/config variable in ${name}: ${key}`);
+  }
+};
 
-test('simulator inheritance does not weaken Android preview safeguards', () => {
-  const p = resolve('simulator');
-  assert.equal(p.distribution, 'internal');
-  assert.equal(p.environment, 'preview');
-  assert.equal(p.android?.buildType, 'apk');
-  assert.equal(p.channel, 'banana-test-preview');
+test('preview is internal, APK-only, and on a staging update channel', () => assertSafePreview('preview'));
+test('simulator inheritance does not weaken Android preview safeguards', () => assertSafePreview('simulator'));
+test('inherited environment variables are checked instead of silently discarded', () => {
+  const original = profiles.preview.env;
+  try {
+    profiles.preview.env = { EXPO_PUBLIC_SUPABASE_URL: 'https://example.invalid' };
+    assert.throws(() => assertSafePreview('simulator'), /embedded credential\/config variable/);
+  } finally {
+    if (original === undefined) delete profiles.preview.env;
+    else profiles.preview.env = original;
+  }
 });
-
-test('preview profiles cannot embed production or privileged Supabase credentials', () => {
-  for (const name of ['preview', 'simulator']) {
-    const p = resolve(name);
-    const serialized = JSON.stringify(p).toLowerCase();
-    assert.doesNotMatch(serialized, /service[_-]?role|supabase[_-]?secret|production\.supabase/);
-    assert.equal(p.autoSubmit ?? false, false);
-    // EAS preview secrets must come from the independently verified remote
-    // Banana-Test environment, never from a committed profile or inheritance.
-    const env = p.env ?? {};
-    for (const key of Object.keys(env)) {
-      assert.doesNotMatch(key, /supabase|service.?role|secret|token|password|api.?key/i,
-        `embedded credential/config variable in ${name}: ${key}`);
-    }
-    assert.equal(p.env?.EXPO_PUBLIC_SUPABASE_URL, undefined,
-      'EAS effective preview environment must be independently approved, not hard-coded');
+test('child environment variables are checked alongside inherited variables', () => {
+  const original = profiles.simulator.env;
+  try {
+    profiles.simulator.env = { SERVICE_ROLE_KEY: 'not-a-real-key' };
+    assert.throws(() => assertSafePreview('simulator'));
+  } finally {
+    if (original === undefined) delete profiles.simulator.env;
+    else profiles.simulator.env = original;
   }
 });
