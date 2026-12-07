@@ -37,3 +37,77 @@ test('photo cleanup rejects malformed claim responses without touching storage',
     });
   }
 });
+
+test('malformed cleanup paths are retried without deleting storage objects', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const finishes = [];
+  let storageCalls = 0;
+  const data = [
+    { listing_id: 'string', attempt: 1, paths: 'unexpected.jpg' },
+    { listing_id: 'null', attempt: 1, paths: null },
+    { listing_id: 'mixed', attempt: 1, paths: ['valid.jpg', null] },
+  ];
+  const result = await processPhotoCleanup({
+    async rpc(name, args) {
+      if (name === 'banana_claim_photo_cleanup') return { data };
+      assert.equal(name, 'banana_finish_photo_cleanup');
+      finishes.push(args);
+      return { error: null };
+    },
+    storage: {
+      from() {
+        storageCalls++;
+        throw new Error('Malformed paths must not reach storage');
+      },
+    },
+  });
+  assert.deepEqual(result, { claimed: 3, retrying: 3 });
+  assert.equal(storageCalls, 0);
+  assert.equal(logged.mock.callCount(), 3);
+  assert.deepEqual(finishes.map(({ p_retry }) => p_retry), [true, true, true]);
+});
+
+test('unsafe cleanup object keys are retried without deleting storage', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const unsafe = [' ', '   ', '/absolute.jpg', 'folder/zero\0byte.jpg', 'folder/newline\nphoto.jpg', 'folder/tab\tphoto.jpg', 'folder/delete\x7f.jpg', '../outside.jpg', 'folder/../outside.jpg', 'folder/./photo.jpg', 'folder//photo.jpg', 'folder\\\\photo.jpg', 'https://example.com/photo.jpg'];
+  const jobs = unsafe.map((path, index) => ({ listing_id: String(index), attempt: 1, paths: [path] }));
+  const finishes = [];
+  let storageCalls = 0;
+  const result = await processPhotoCleanup({
+    async rpc(name, args) {
+      if (name === 'banana_claim_photo_cleanup') return { data: jobs, error: null };
+      assert.equal(name, 'banana_finish_photo_cleanup');
+      finishes.push(args);
+      return { error: null };
+    },
+    storage: { from() { storageCalls++; throw new Error('Unsafe paths must not reach storage'); } },
+  });
+  assert.deepEqual(result, { claimed: unsafe.length, retrying: unsafe.length });
+  assert.equal(storageCalls, 0);
+  assert.equal(logged.mock.callCount(), unsafe.length);
+  assert.equal(finishes.length, unsafe.length);
+  assert.ok(finishes.every(finish => finish.p_retry === true));
+});
+
+
+test('malformed cleanup metadata fails closed without storage deletion or privileged finish RPC', async (t) => {
+  const invalid = [
+    { listing_id: '', attempt: 1, paths: ['photo.jpg'] },
+    { listing_id: 'listing', attempt: 0, paths: ['photo.jpg'] },
+    { listing_id: 'listing', attempt: 1.5, paths: ['photo.jpg'] },
+    { listing_id: 'listing', attempt: '1', paths: ['photo.jpg'] },
+    { listing_id: null, attempt: 1, paths: ['photo.jpg'] },
+  ];
+  let finishes = 0;
+  let removals = 0;
+  await assert.rejects(processPhotoCleanup({
+    async rpc(name) {
+      if (name === 'banana_claim_photo_cleanup') return { data: invalid };
+      finishes++;
+      throw new Error('Malformed claim must not be acknowledged');
+    },
+    storage: { from() { removals++; throw new Error('Invalid metadata must not delete files'); } },
+  }), { name: 'AggregateError', message: 'Could not record photo cleanup outcome' });
+  assert.equal(removals, 0);
+  assert.equal(finishes, 0);
+});
