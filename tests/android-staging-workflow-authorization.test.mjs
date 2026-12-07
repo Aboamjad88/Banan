@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+
+const workflow = readFileSync(new URL('../.github/workflows/android-staging-eas.yml', import.meta.url), 'utf8');
+
+test('Android cloud builds require explicit manual confirmation on the dedicated development branch', () => {
+  const header = workflow.split('\npermissions:')[0];
+  assert.match(header, /workflow_dispatch:/);
+  assert.match(header, /confirm_build:/);
+  assert.doesNotMatch(header, /(?:^|\n)\s*(?:push|pull_request|pull_request_target|schedule|workflow_run|repository_dispatch):/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203'/);
+  assert.match(workflow, /inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
+});
+
+test('Android staging workflow remains read-only and does not persist checkout credentials', () => {
+  assert.match(workflow, /\npermissions:\s*\n\s+contents: read\s*\n/);
+  assert.doesNotMatch(workflow, /(?:contents|actions|packages|deployments|id-token|pull-requests): write/);
+  assert.match(workflow, /persist-credentials: false/);
+});
+
+test('Android staging build fails closed without approved Banana-Test environment and code verification', () => {
+  for (const marker of [
+    'APPROVED_BANANA_TEST_PROJECT_REF',
+    'APPROVED_EAS_PREVIEW_BUILD_SHA',
+    'PRODUCTION_SUPABASE_URL',
+    'STAGING_SUPABASE_PUBLISHABLE_KEY',
+    'Reject Supabase secret keys in exported Android bundle',
+    'Reject legacy Supabase service-role JWTs in exported Android bundle',
+    'Reject unapproved Supabase project URLs in exported Android bundle',
+    'Require approved Banana-Test URL in exported Android bundle',
+    'npm ci',
+    'npx tsc --noEmit',
+    'npm run lint',
+  ]) assert.ok(workflow.includes(marker), `Missing staging build safeguard: ${marker}`);
+  assert.doesNotMatch(workflow, /eas submit|expo publish|npm publish/);
+});
