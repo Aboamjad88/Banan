@@ -10,4 +10,9 @@ for (const [name, mutate] of [
   ['app bundle instead of APK', c => c.build.preview.android.buildType = 'app-bundle'],
   ['public distribution', c => c.build.preview.distribution = 'store'],
   ['missing production profile', c => delete c.build.production],
+  ['inherited production profile', c => c.build.preview.extends = 'production'],
+  ['automatic submission', c => c.build.preview.autoSubmit = true],
+  ['Supabase URL override', c => c.build.preview.env = { EXPO_PUBLIC_SUPABASE_URL: 'https://example.supabase.co' }],
+  ['Supabase publishable key override', c => c.build.preview.env = { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'unapproved' }],
+  ['service-role override', c => c.build.preview.env = { SERVICE_ROLE_KEY: 'unsafe' }],
 ]) test(`rejects ${name}`, () => { const c = valid(); mutate(c); assert.throws(() => verify(c)); });
