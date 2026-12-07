@@ -90,8 +90,7 @@ test('unsafe cleanup object keys are retried without deleting storage', async (t
 });
 
 
-test('malformed cleanup job metadata never reaches storage and valid jobs still finish', async (t) => {
-  t.mock.method(console, 'error', () => {});
+test('malformed cleanup metadata fails closed without storage deletion or privileged finish RPC', async (t) => {
   const invalid = [
     { listing_id: '', attempt: 1, paths: ['photo.jpg'] },
     { listing_id: 'listing', attempt: 0, paths: ['photo.jpg'] },
@@ -99,19 +98,16 @@ test('malformed cleanup job metadata never reaches storage and valid jobs still 
     { listing_id: 'listing', attempt: '1', paths: ['photo.jpg'] },
     { listing_id: null, attempt: 1, paths: ['photo.jpg'] },
   ];
-  const finished = [];
+  let finishes = 0;
   let removals = 0;
-  const result = await processPhotoCleanup({
-    async rpc(name, args) {
+  await assert.rejects(processPhotoCleanup({
+    async rpc(name) {
       if (name === 'banana_claim_photo_cleanup') return { data: invalid };
-      assert.equal(name, 'banana_finish_photo_cleanup');
-      finished.push(args);
-      return { error: null };
+      finishes++;
+      throw new Error('Malformed claim must not be acknowledged');
     },
     storage: { from() { removals++; throw new Error('Invalid metadata must not delete files'); } },
-  });
-  assert.deepEqual(result, { claimed: invalid.length, retrying: invalid.length });
+  }), { name: 'AggregateError', message: 'Could not record photo cleanup outcome' });
   assert.equal(removals, 0);
-  assert.equal(finished.length, invalid.length);
-  assert.ok(finished.every(x => x.p_retry === true));
+  assert.equal(finishes, 0);
 });
