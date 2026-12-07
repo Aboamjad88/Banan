@@ -6,9 +6,18 @@ export async function signListingPhotos(client, paths) {
   if (!paths.length) return new Map();
   const { data, error } = await client.storage.from('photos').createSignedUrls([...new Set(paths)], 300);
   if (error) throw error;
+  if (!Array.isArray(data)) throw new Error('Invalid signed photo response');
+  const requested = new Set(paths);
   const urls = new Map();
-  for (const { path, signedUrl, error: photoError } of data) {
-    if (path && signedUrl && !photoError) urls.set(path, signedUrl);
+  for (const photo of data) {
+    if (!photo || typeof photo !== 'object') throw new Error('Invalid signed photo entry');
+    const { path, signedUrl, error: photoError } = photo;
+    if (typeof path !== 'string' || !requested.has(path)) {
+      throw new Error('Unexpected signed photo path');
+    }
+    if (photoError) continue;
+    if (typeof signedUrl !== 'string' || !signedUrl) continue;
+    urls.set(path, signedUrl);
   }
   return urls;
 }
