@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../mobile/', import.meta.url);
+const root = fileURLToPath(new URL('../mobile/', import.meta.url));
 const ignored = new Set(['node_modules', '.expo', '.git', 'dist', 'build', '.next']);
 const sourceExtensions = /\.(?:js|jsx|ts|tsx|json)$/i;
 
@@ -44,7 +45,7 @@ test('mobile source contains no embedded privileged Supabase credentials', () =>
   const failures = [];
   for (const file of sourceFiles(root)) {
     const findings = findEmbeddedPrivilegedCredentials(readFileSync(file, 'utf8'));
-    if (findings.length) failures.push(`${relative(root.pathname, file)}: ${findings.join(', ')}`);
+    if (findings.length) failures.push(`${relative(root, file)}: ${findings.join(', ')}`);
   }
   assert.deepEqual(failures, [], 'Privileged credentials must not be embedded in a mobile bundle');
 });
