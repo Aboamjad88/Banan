@@ -58,3 +58,13 @@ test('rejects Android Gradle overrides and development-client preview builds', (
   developmentClient.build.preview.developmentClient = true;
   assert.ok(validatePreviewConfig(developmentClient, app).some(error => error.includes('development-client')));
 });
+
+
+test('requires an independently supplied valid production project reference', () => {
+  const url = `https://${ref}.supabase.co`;
+  for (const productionRef of [undefined, null, '', 'short', 'ABCDEFGHIJKLMNOPQRST', 'abcdefghijklmnopqrs-']) {
+    assert.ok(validateStagingUrl(url, ref, productionRef).some(error => error.includes('production project ref required')));
+  }
+  assert.deepEqual(validateStagingUrl(url, ref, 'zzzzzzzzzzzzzzzzzzzz'), []);
+  assert.ok(validateStagingUrl(url, ref, ref).some(error => error.includes('must differ')));
+});
