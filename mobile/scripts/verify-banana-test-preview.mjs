@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+// Local, read-only gate. This does not verify the remote EAS environment.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+export function validatePreviewConfig(eas, app) {
+  const errors = [];
+  const preview = eas?.build?.preview;
+  const production = eas?.build?.production;
+  if (!preview || preview.environment !== 'preview') errors.push('Preview must select the preview EAS environment');
+  if (preview?.distribution !== 'internal') errors.push('Preview must use internal distribution');
+  if (preview?.android?.buildType !== 'apk') errors.push('Preview Android must build an APK');
+  if (preview?.autoIncrement !== false) errors.push('Preview autoIncrement must be explicitly false');
+  if (preview?.env && Object.keys(preview.env).length) errors.push('Preview must not contain inline environment variables');
+  if (preview?.channel === production?.channel) errors.push('Preview and production channels must differ');
+  if (preview?.environment === production?.environment) errors.push('Preview and production environments must differ');
+  if (!app?.expo?.android?.package || !app?.expo?.ios?.bundleIdentifier) errors.push('Native package identifiers are required');
+  return errors;
+}
+
+export function validateStagingUrl(url, expectedRef, productionRef) {
+  const errors = [];
+  if (!/^[a-z0-9]{20}$/.test(expectedRef || '')) errors.push('Explicit 20-character Banana-Test project ref required');
+  if (productionRef && expectedRef === productionRef) errors.push('Staging and production project refs must differ');
+  let host;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.pathname !== '/' || parsed.search || parsed.hash) throw Error('invalid');
+    host = parsed.hostname;
+  } catch { errors.push('Staging URL must be a bare HTTPS Supabase project URL'); }
+  if (host && host !== `${expectedRef}.supabase.co`) errors.push('Staging URL does not match the approved Banana-Test project ref');
+  return errors;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const dir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const errors = [
+    ...validatePreviewConfig(JSON.parse(readFileSync(resolve(dir, 'eas.json'), 'utf8')), JSON.parse(readFileSync(resolve(dir, 'app.json'), 'utf8'))),
+    ...validateStagingUrl(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.BANANA_TEST_PROJECT_REF, process.env.PRODUCTION_SUPABASE_PROJECT_REF)
+  ];
+  if (errors.length) {
+    for (const error of errors) console.error('BLOCKED:', error);
+    process.exitCode = 1;
+  } else console.log('Local preview configuration and supplied staging URL checks passed. Remote EAS environment remains UNVERIFIED.');
+}
