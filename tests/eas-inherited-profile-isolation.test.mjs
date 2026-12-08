@@ -30,6 +30,8 @@ function assertSafeInternalProfile(profile) {
   assert.notEqual(profile.android.withoutCredentials, true, 'Tester APK must be signed for installation');
   assert.notEqual(profile.developmentClient, true, 'Tester APK must not require a development server');
   assert.equal(profile.android.gradleCommand, undefined, 'Tester APK must not override the Android Gradle build command');
+  assert.equal(Object.keys(profile.env).length, 0,
+    'Internal build must use only verified remote EAS preview environment variables');
   for (const [key, value] of Object.entries(profile.env)) {
     assert.doesNotMatch(key, /SERVICE_ROLE|SECRET|PRIVATE_KEY/i, 'Privileged environment key: ' + key);
     assert.doesNotMatch(key, /^(?:EXPO_PUBLIC_)?SUPABASE_(?:URL|ANON_KEY|PUBLISHABLE_KEY)$/i,
@@ -97,4 +99,12 @@ test('internal profiles reject embedded Supabase connection overrides even on cu
     assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)),
       /verified remote EAS preview environment/);
   }
+});
+
+
+test('internal profiles reject arbitrary inline env overrides that could bypass remote staging isolation', () => {
+  const fixture = structuredClone(eas.build);
+  fixture.preview.env = { EXPO_PUBLIC_API_BASE_URL: 'https://example.invalid' };
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)),
+    /only verified remote EAS preview environment variables/);
 });
