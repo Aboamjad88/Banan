@@ -30,8 +30,6 @@ function assertSafeInternalProfile(profile) {
   assert.notEqual(profile.android.withoutCredentials, true, 'Tester APK must be signed for installation');
   assert.notEqual(profile.developmentClient, true, 'Tester APK must not require a development server');
   assert.equal(profile.android.gradleCommand, undefined, 'Tester APK must not override the Android Gradle build command');
-  assert.equal(Object.keys(profile.env).length, 0,
-    'Internal build must use only verified remote EAS preview environment variables');
   for (const [key, value] of Object.entries(profile.env)) {
     assert.doesNotMatch(key, /SERVICE_ROLE|SECRET|PRIVATE_KEY/i, 'Privileged environment key: ' + key);
     assert.doesNotMatch(key, /^(?:EXPO_PUBLIC_)?SUPABASE_(?:URL|ANON_KEY|PUBLISHABLE_KEY)$/i,
@@ -39,6 +37,8 @@ function assertSafeInternalProfile(profile) {
     assert.doesNotMatch(String(value), /sb_secret_|service_role|\.supabase\.co/i,
       'Potential embedded credential or hardcoded Supabase URL: ' + key);
   }
+  assert.equal(Object.keys(profile.env).length, 0,
+    'Internal build must use only verified remote EAS preview environment variables');
 }
 
 test('every internal EAS profile remains isolated after inheritance is resolved', () => {
