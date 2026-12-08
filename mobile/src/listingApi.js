@@ -27,6 +27,11 @@ export async function signListingPhotos(client, paths) {
 
 /** @param {Client} client @param {string} userId @param {string} id @param {ListingInput} input @param {ArrayBuffer[]} photos */
 export async function postListing(client, userId, id, input, photos) {
+  // Reject invalid photo counts before creating a draft or uploading any files.
+  // The marketplace supports at most four photos per listing.
+  if (!Array.isArray(photos) || photos.length > 4) {
+    throw new Error('A listing must contain at most four photos');
+  }
   try {
     const draft = await client.from('listings').insert({
       ...input, id, seller_id: userId, banana_published: false,
