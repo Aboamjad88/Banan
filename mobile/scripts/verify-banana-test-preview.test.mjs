@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validatePreviewConfig, validateStagingUrl } from './verify-banana-test-preview.mjs';
+
+const ref = 'abcdefghijklmnopqrst';
+const app = { expo: { android: { package: 'com.example.test' }, ios: { bundleIdentifier: 'com.example.test' } } };
+const eas = { build: { preview: { environment: 'preview', distribution: 'internal', android: { buildType: 'apk' }, autoIncrement: false, channel: 'banana-test-preview' }, production: { environment: 'production', channel: 'production' } } };
+
+test('accepts isolated local preview configuration', () => {
+  assert.deepEqual(validatePreviewConfig(eas, app), []);
+  assert.deepEqual(validateStagingUrl(`https://${ref}.supabase.co`, ref, 'zzzzzzzzzzzzzzzzzzzz'), []);
+});
+
+test('rejects production channel and inline environment override', () => {
+  const bad = structuredClone(eas);
+  bad.build.preview.channel = 'production';
+  bad.build.preview.env = { EXPO_PUBLIC_API_BASE_URL: 'https://example.org' };
+  assert.equal(validatePreviewConfig(bad, app).length, 2);
+});
+
+test('rejects accidental production, malformed URL and mismatched project', () => {
+  assert.ok(validateStagingUrl(`https://${ref}.supabase.co`, ref, ref).length);
+  assert.ok(validateStagingUrl('http://abcdefghijklmnopqrst.supabase.co', ref).length);
+  assert.ok(validateStagingUrl('https://otherproject.supabase.co', ref).length);
+  assert.ok(validateStagingUrl(`https://${ref}.supabase.co/path`, ref).length);
+  assert.ok(validateStagingUrl(`https://${ref}.supabase.co?key=secret`, ref).length);
+  assert.ok(validateStagingUrl(`https://${ref}.supabase.co`, '').length);
+});
