@@ -13,7 +13,9 @@ export function validatePreviewConfig(eas, app) {
   if (preview?.android?.buildType !== 'apk') errors.push('Preview Android must build an APK');
   if (preview?.autoIncrement !== false) errors.push('Preview autoIncrement must be explicitly false');
   if (preview?.env && Object.keys(preview.env).length) errors.push('Preview must not contain inline environment variables');
-  if (preview?.channel === production?.channel) errors.push('Preview and production channels must differ');
+  if (typeof preview?.channel !== 'string' || !preview.channel.trim()) errors.push('Preview channel must be explicitly set');
+  if (!production || production.environment !== 'production' || typeof production.channel !== 'string' || !production.channel.trim()) errors.push('Production must have an explicit production environment and channel');
+  if (preview?.channel && preview.channel === production?.channel) errors.push('Preview and production channels must differ');
   if (preview?.environment === production?.environment) errors.push('Preview and production environments must differ');
   if (!app?.expo?.android?.package || !app?.expo?.ios?.bundleIdentifier) errors.push('Native package identifiers are required');
   return errors;
