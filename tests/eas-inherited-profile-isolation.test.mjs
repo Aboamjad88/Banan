@@ -26,6 +26,8 @@ function assertSafeInternalProfile(profile) {
   assert.equal(profile.channel, 'banana-test-preview', 'Internal build must use isolated update channel');
   assert.equal(profile.android.buildType, 'apk', 'Internal Android build must be an APK');
   assert.notEqual(profile.autoSubmit, true, 'Internal build must never auto-submit');
+  assert.notEqual(profile.developmentClient, true, 'Tester APK must not require a development server');
+  assert.equal(profile.android.gradleCommand, undefined, 'Tester APK must not override the Android Gradle build command');
   for (const [key, value] of Object.entries(profile.env)) {
     assert.doesNotMatch(key, /SERVICE_ROLE|SECRET|PRIVATE_KEY/i, 'Privileged environment key: ' + key);
     assert.doesNotMatch(String(value), /sb_secret_|service_role|\.supabase\.co/i,
@@ -61,4 +63,14 @@ test('EAS profile inheritance cycles fail closed', () => {
   const fixture = structuredClone(eas.build);
   fixture.preview.extends = 'simulator';
   assert.throws(() => effectiveProfile('simulator', fixture), /Cyclic EAS profile inheritance/);
+});
+
+
+test('internal APK profiles reject development-client and custom Gradle overrides, including inherited values', () => {
+  const fixture = structuredClone(eas.build);
+  fixture.preview.developmentClient = true;
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /development server/);
+  delete fixture.preview.developmentClient;
+  fixture.preview.android.gradleCommand = ':app:assembleRelease';
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /Gradle build command/);
 });
