@@ -32,9 +32,18 @@ export async function postListing(client, userId, id, input, photos) {
   if (!Array.isArray(photos) || photos.length < 1 || photos.length > 4) {
     throw new Error('A listing must contain between one and four photos');
   }
-  // Reject malformed or empty JPEG payloads before any database/storage writes.
+  // Validate the actual file signature, not just the declared JPEG MIME type.
+  // Reject before creating a draft or touching storage; JPEG files begin FF D8 FF
+  // and end with the FF D9 end-of-image marker.
   if (photos.some(bytes => !(bytes instanceof ArrayBuffer) || bytes.byteLength === 0)) {
     throw new Error('Listing photos must be non-empty ArrayBuffers');
+  }
+  if (photos.some(bytes => {
+    const view = new Uint8Array(bytes);
+    return view.length < 5 || view[0] !== 0xff || view[1] !== 0xd8 ||
+      view[2] !== 0xff || view[view.length - 2] !== 0xff || view[view.length - 1] !== 0xd9;
+  })) {
+    throw new Error('Listing photos must contain valid JPEG signatures');
   }
   try {
     const draft = await client.from('listings').insert({
