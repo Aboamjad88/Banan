@@ -123,6 +123,12 @@ function assertSafeProductionProfile(profile) {
   assert.equal(profile.android.buildType, 'app-bundle', 'Android store build must be an AAB');
   assert.notEqual(profile.distribution, 'internal', 'Store build must not use internal distribution');
   assert.notEqual(profile.developmentClient, true, 'Store build must not require a development server');
+  assert.notEqual(profile.autoSubmit, true, 'Store build must not auto-submit without approval');
+  assert.notEqual(profile.credentialsSource, 'local', 'Store build must not use local signing credentials');
+  assert.notEqual(profile.android.withoutCredentials, true, 'Store Android bundle must be signed');
+  assert.equal(profile.android.gradleCommand, undefined, 'Store build must not override the Gradle command');
+  assert.equal(profile.android.applicationArchivePath, undefined, 'Store build must not override the artifact path');
+  assert.notEqual(profile.ios.simulator, true, 'Store iOS build must target physical devices');
   assert.equal(Object.keys(profile.env).length, 0, 'Store build must not embed inline environment variables');
 }
 
@@ -137,4 +143,29 @@ test('production EAS profile stays separate from staging and emits an Android Ap
   fixture.production.android.buildType = 'app-bundle';
   fixture.production.env = { EXPO_PUBLIC_API_BASE_URL: 'https://example.invalid' };
   assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /must not embed inline environment variables/);
+});
+
+
+test('production profiles reject automatic submission, unsigned bundles, custom artifacts, and simulator builds', () => {
+  const cases = [
+    ['autoSubmit', true, /must not auto-submit/],
+    ['credentialsSource', 'local', /local signing credentials/],
+  ];
+  for (const [key, value, error] of cases) {
+    const fixture = structuredClone(eas.build);
+    fixture.production[key] = value;
+    assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), error);
+  }
+  for (const [key, value, error] of [
+    ['withoutCredentials', true, /must be signed/],
+    ['gradleCommand', ':app:assembleDebug', /Gradle command/],
+    ['applicationArchivePath', 'outputs/debug/*.apk', /artifact path/],
+  ]) {
+    const fixture = structuredClone(eas.build);
+    fixture.production.android[key] = value;
+    assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), error);
+  }
+  const fixture = structuredClone(eas.build);
+  fixture.production.ios.simulator = true;
+  assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /physical devices/);
 });
