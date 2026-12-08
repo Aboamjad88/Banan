@@ -9,12 +9,15 @@ export async function signListingPhotos(client, paths) {
   if (!Array.isArray(data)) throw new Error('Invalid signed photo response');
   const requested = new Set(paths);
   const urls = new Map();
+  const seen = new Set();
   for (const photo of data) {
     if (!photo || typeof photo !== 'object') throw new Error('Invalid signed photo entry');
     const { path, signedUrl, error: photoError } = photo;
     if (typeof path !== 'string' || !requested.has(path)) {
       throw new Error('Unexpected signed photo path');
     }
+    if (seen.has(path)) throw new Error('Duplicate signed photo path');
+    seen.add(path);
     if (photoError) continue;
     if (typeof signedUrl !== 'string' || !signedUrl) continue;
     urls.set(path, signedUrl);
