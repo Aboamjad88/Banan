@@ -26,7 +26,8 @@ export function validatePreviewConfig(eas, app) {
 export function validateStagingUrl(url, expectedRef, productionRef) {
   const errors = [];
   if (!/^[a-z0-9]{20}$/.test(expectedRef || '')) errors.push('Explicit 20-character Banana-Test project ref required');
-  if (productionRef && expectedRef === productionRef) errors.push('Staging and production project refs must differ');
+  if (!/^[a-z0-9]{20}$/.test(productionRef || '')) errors.push('Explicit 20-character production project ref required for isolation');
+  if (expectedRef && productionRef && expectedRef === productionRef) errors.push('Staging and production project refs must differ');
   let host;
   try {
     const parsed = new URL(url);
