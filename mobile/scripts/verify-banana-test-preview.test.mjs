@@ -26,3 +26,21 @@ test('rejects accidental production, malformed URL and mismatched project', () =
   assert.ok(validateStagingUrl(`https://${ref}.supabase.co?key=secret`, ref).length);
   assert.ok(validateStagingUrl(`https://${ref}.supabase.co`, '').length);
 });
+
+test('fails closed when preview channel or production isolation config is missing', () => {
+  const noPreviewChannel = structuredClone(eas);
+  delete noPreviewChannel.build.preview.channel;
+  assert.ok(validatePreviewConfig(noPreviewChannel, app).some(error => error.includes('Preview channel')));
+
+  const noProduction = structuredClone(eas);
+  delete noProduction.build.production;
+  assert.ok(validatePreviewConfig(noProduction, app).some(error => error.includes('Production must')));
+
+  const noProductionChannel = structuredClone(eas);
+  delete noProductionChannel.build.production.channel;
+  assert.ok(validatePreviewConfig(noProductionChannel, app).some(error => error.includes('Production must')));
+
+  const wrongProductionEnvironment = structuredClone(eas);
+  wrongProductionEnvironment.build.production.environment = 'preview2';
+  assert.ok(validatePreviewConfig(wrongProductionEnvironment, app).some(error => error.includes('Production must')));
+});
