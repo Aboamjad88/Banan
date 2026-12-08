@@ -47,3 +47,13 @@ test('storage signing errors propagate', async () => {
   const error = new Error('storage unavailable');
   await assert.rejects(signListingPhotos(clientWithResponse(null, error), ['owner/listing/0.jpg']), e => e === error);
 });
+
+test('duplicate storage response paths fail closed instead of overwriting a signed URL', async () => {
+  const path = 'owner/listing/0.jpg';
+  for (const response of [
+    [{ path, signedUrl: 'https://example.test/first' }, { path, signedUrl: 'https://example.test/second' }],
+    [{ path, error: { message: 'missing' } }, { path, signedUrl: 'https://example.test/second' }],
+  ]) {
+    await assert.rejects(signListingPhotos(clientWithResponse(response), [path]), /Duplicate signed photo path/);
+  }
+});
