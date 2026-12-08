@@ -26,6 +26,8 @@ function assertSafeInternalProfile(profile) {
   assert.equal(profile.channel, 'banana-test-preview', 'Internal build must use isolated update channel');
   assert.equal(profile.android.buildType, 'apk', 'Internal Android build must be an APK');
   assert.notEqual(profile.autoSubmit, true, 'Internal build must never auto-submit');
+  assert.ok(profile.autoIncrement === undefined || profile.autoIncrement === false,
+    'Internal build must not increment remote app versions');
   assert.notEqual(profile.credentialsSource, 'local', 'Internal build must not use local signing credentials');
   assert.notEqual(profile.android.withoutCredentials, true, 'Tester APK must be signed for installation');
   assert.notEqual(profile.developmentClient, true, 'Tester APK must not require a development server');
@@ -182,4 +184,14 @@ test('internal iOS preview targets physical devices while simulator stays simula
     assert.notEqual(effectiveProfile('preview', fixture).ios.simulator, true,
       'Preview distribution must produce an installable physical-device iOS build');
   }, /physical-device iOS build/);
+});
+
+
+test('internal profiles reject inherited remote app version increments', () => {
+  for (const value of [true, 'version', 'buildNumber']) {
+    const fixture = structuredClone(eas.build);
+    fixture.preview.autoIncrement = value;
+    assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)),
+      /must not increment remote app versions/);
+  }
 });
