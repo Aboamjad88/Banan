@@ -73,7 +73,8 @@ test('noncanonical and traversal photo paths never reach storage signing', async
     '/owner/listing/0.jpg', 'owner//0.jpg', 'owner/./0.jpg',
     'owner/../other/0.jpg', 'owner/listing/', 'owner\\listing\\0.jpg',
     'owner/listing/0.jpg?token=x', 'owner/listing/0.jpg#fragment',
-    'owner/listing/0.jpg\\n',
+    'owner/listing/0.jpg\\n', ' owner/listing/0.jpg', 'owner/listing/0.jpg ',
+    'owner/%2e%2e/other/0.jpg', 'owner/listing/%2f0.jpg',
   ];
   for (const path of invalid) {
     const client = clientWithResponse([]);
