@@ -116,3 +116,25 @@ test('internal APK rejects inherited custom artifact paths that could select the
   fixture.preview.android.applicationArchivePath = 'android/app/build/outputs/apk/debug/*.apk';
   assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /Android artifact path/);
 });
+
+function assertSafeProductionProfile(profile) {
+  assert.equal(profile.environment, 'production', 'Store build must use production EAS environment');
+  assert.equal(profile.channel, 'production', 'Store build must use production update channel');
+  assert.equal(profile.android.buildType, 'app-bundle', 'Android store build must be an AAB');
+  assert.notEqual(profile.distribution, 'internal', 'Store build must not use internal distribution');
+  assert.notEqual(profile.developmentClient, true, 'Store build must not require a development server');
+  assert.equal(Object.keys(profile.env).length, 0, 'Store build must not embed inline environment variables');
+}
+
+test('production EAS profile stays separate from staging and emits an Android App Bundle', () => {
+  assertSafeProductionProfile(effectiveProfile('production'));
+  const fixture = structuredClone(eas.build);
+  fixture.production.extends = 'preview';
+  assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /internal distribution/);
+  delete fixture.production.extends;
+  fixture.production.android.buildType = 'apk';
+  assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /Android store build must be an AAB/);
+  fixture.production.android.buildType = 'app-bundle';
+  fixture.production.env = { EXPO_PUBLIC_API_BASE_URL: 'https://example.invalid' };
+  assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /must not embed inline environment variables/);
+});
