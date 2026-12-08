@@ -32,6 +32,8 @@ function assertSafeInternalProfile(profile) {
   assert.equal(profile.android.gradleCommand, undefined, 'Tester APK must not override the Android Gradle build command');
   for (const [key, value] of Object.entries(profile.env)) {
     assert.doesNotMatch(key, /SERVICE_ROLE|SECRET|PRIVATE_KEY/i, 'Privileged environment key: ' + key);
+    assert.doesNotMatch(key, /^(?:EXPO_PUBLIC_)?SUPABASE_(?:URL|ANON_KEY|PUBLISHABLE_KEY)$/i,
+      'Supabase connection must come from verified remote EAS preview environment: ' + key);
     assert.doesNotMatch(String(value), /sb_secret_|service_role|\.supabase\.co/i,
       'Potential embedded credential or hardcoded Supabase URL: ' + key);
   }
@@ -85,4 +87,14 @@ test('internal APK rejects inherited local signing credentials and unsigned buil
   delete fixture.preview.credentialsSource;
   fixture.preview.android.withoutCredentials = true;
   assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /signed for installation/);
+});
+
+
+test('internal profiles reject embedded Supabase connection overrides even on custom domains', () => {
+  for (const key of ['SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_URL', 'SUPABASE_ANON_KEY', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY']) {
+    const fixture = structuredClone(eas.build);
+    fixture.preview.env = { [key]: 'https://staging.example.test' };
+    assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)),
+      /verified remote EAS preview environment/);
+  }
 });
