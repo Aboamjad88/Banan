@@ -169,3 +169,17 @@ test('production profiles reject automatic submission, unsigned bundles, custom 
   fixture.production.ios.simulator = true;
   assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /physical devices/);
 });
+
+
+test('internal iOS preview targets physical devices while simulator stays simulator-only', () => {
+  assert.notEqual(effectiveProfile('preview').ios.simulator, true,
+    'Preview distribution must produce an installable physical-device iOS build');
+  assert.equal(effectiveProfile('simulator').ios.simulator, true,
+    'Simulator profile must explicitly target the iOS simulator');
+  const fixture = structuredClone(eas.build);
+  fixture.preview.ios = { ...fixture.preview.ios, simulator: true };
+  assert.throws(() => {
+    assert.notEqual(effectiveProfile('preview', fixture).ios.simulator, true,
+      'Preview distribution must produce an installable physical-device iOS build');
+  }, /physical-device iOS build/);
+});
