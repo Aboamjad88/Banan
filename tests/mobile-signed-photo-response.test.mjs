@@ -66,3 +66,18 @@ test('invalid photo path inputs fail before contacting storage', async () => {
     assert.equal(client.calls.length, 0);
   }
 });
+
+
+test('noncanonical and traversal photo paths never reach storage signing', async () => {
+  const invalid = [
+    '/owner/listing/0.jpg', 'owner//0.jpg', 'owner/./0.jpg',
+    'owner/../other/0.jpg', 'owner/listing/', 'owner\\listing\\0.jpg',
+    'owner/listing/0.jpg?token=x', 'owner/listing/0.jpg#fragment',
+    'owner/listing/0.jpg\\n',
+  ];
+  for (const path of invalid) {
+    const client = clientWithResponse([]);
+    await assert.rejects(signListingPhotos(client, [path]), /Invalid photo paths/);
+    assert.equal(client.calls.length, 0, path);
+  }
+});
