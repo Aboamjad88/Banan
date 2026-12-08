@@ -26,6 +26,8 @@ function assertSafeInternalProfile(profile) {
   assert.equal(profile.channel, 'banana-test-preview', 'Internal build must use isolated update channel');
   assert.equal(profile.android.buildType, 'apk', 'Internal Android build must be an APK');
   assert.notEqual(profile.autoSubmit, true, 'Internal build must never auto-submit');
+  assert.notEqual(profile.credentialsSource, 'local', 'Internal build must not use local signing credentials');
+  assert.notEqual(profile.android.withoutCredentials, true, 'Tester APK must be signed for installation');
   assert.notEqual(profile.developmentClient, true, 'Tester APK must not require a development server');
   assert.equal(profile.android.gradleCommand, undefined, 'Tester APK must not override the Android Gradle build command');
   for (const [key, value] of Object.entries(profile.env)) {
@@ -73,4 +75,14 @@ test('internal APK profiles reject development-client and custom Gradle override
   delete fixture.preview.developmentClient;
   fixture.preview.android.gradleCommand = ':app:assembleRelease';
   assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /Gradle build command/);
+});
+
+
+test('internal APK rejects inherited local signing credentials and unsigned builds', () => {
+  const fixture = structuredClone(eas.build);
+  fixture.preview.credentialsSource = 'local';
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /local signing credentials/);
+  delete fixture.preview.credentialsSource;
+  fixture.preview.android.withoutCredentials = true;
+  assert.throws(() => assertSafeInternalProfile(effectiveProfile('simulator', fixture)), /signed for installation/);
 });
