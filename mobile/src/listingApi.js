@@ -29,8 +29,12 @@ export async function signListingPhotos(client, paths) {
 export async function postListing(client, userId, id, input, photos) {
   // Reject invalid photo counts before creating a draft or uploading any files.
   // The marketplace supports at most four photos per listing.
-  if (!Array.isArray(photos) || photos.length > 4) {
-    throw new Error('A listing must contain at most four photos');
+  if (!Array.isArray(photos) || photos.length < 1 || photos.length > 4) {
+    throw new Error('A listing must contain between one and four photos');
+  }
+  // Reject malformed or empty JPEG payloads before any database/storage writes.
+  if (photos.some(bytes => !(bytes instanceof ArrayBuffer) || bytes.byteLength === 0)) {
+    throw new Error('Listing photos must be non-empty ArrayBuffers');
   }
   try {
     const draft = await client.from('listings').insert({
