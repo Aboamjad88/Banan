@@ -57,3 +57,12 @@ test('duplicate storage response paths fail closed instead of overwriting a sign
     await assert.rejects(signListingPhotos(clientWithResponse(response), [path]), /Duplicate signed photo path/);
   }
 });
+
+
+test('invalid photo path inputs fail before contacting storage', async () => {
+  for (const paths of [null, undefined, 'owner/listing/0.jpg', {}, [null], [42], [''], ['   '], ['owner/listing/0.jpg', undefined]]) {
+    const client = clientWithResponse([]);
+    await assert.rejects(signListingPhotos(client, paths), /Invalid photo paths/);
+    assert.equal(client.calls.length, 0);
+  }
+});
