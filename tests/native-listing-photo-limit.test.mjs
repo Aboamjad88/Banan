@@ -46,3 +46,25 @@ test('native listing rejects malformed and empty photo bytes before any database
     );
   }
 });
+
+test('native listing rejects spoofed JPEG content before any database or storage writes', async () => {
+  const client = {
+    from() { throw new Error('Unexpected database access'); },
+    storage: { from() { throw new Error('Unexpected storage access'); } },
+    rpc() { throw new Error('Unexpected publication'); },
+  };
+  const bytes = values => Uint8Array.from(values).buffer;
+  const validJpegSignature = bytes([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]);
+  for (const photos of [
+    [bytes([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00])], // PNG disguised as JPEG
+    [bytes([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x00])], // Missing end marker
+    [bytes([0xff, 0xd8, 0x00, 0xff, 0xd9])],       // Invalid third marker byte
+    [bytes([0xff, 0xd8, 0xff, 0xd9])],             // Truncated payload
+    [validJpegSignature, bytes([1, 2, 3, 4, 5, 6])], // Reject entire batch
+  ]) {
+    await assert.rejects(
+      postListing(client, 'seller', 'listing', { title: 'Test' }, photos),
+      /valid JPEG signatures/,
+    );
+  }
+});
