@@ -3,7 +3,7 @@
 
 /** @param {Client} client @param {string[]} paths */
 export async function signListingPhotos(client, paths) {
-  if (!paths.length) return new Map();
+  // Reject malformed caller data before requesting signed access to storage.\n  if (!Array.isArray(paths) || paths.some(path => typeof path !== 'string' || !path.trim())) {\n    throw new Error('Invalid photo paths');\n  }\n  if (!paths.length) return new Map();
   const { data, error } = await client.storage.from('photos').createSignedUrls([...new Set(paths)], 300);
   if (error) throw error;
   if (!Array.isArray(data)) throw new Error('Invalid signed photo response');
