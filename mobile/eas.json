@@ -13,7 +13,8 @@
       "ios": {
         "image": "macos-tahoe-26.6-xcode-27.2"
       },
-      "channel": "banana-test-preview"
+      "channel": "banana-test-preview",
+      "autoIncrement": false
     },
     "simulator": {
       "extends": "preview",
