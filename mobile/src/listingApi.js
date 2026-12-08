@@ -9,7 +9,7 @@ export async function signListingPhotos(client, paths) {
   }
   // Storage paths must be canonical object keys, not URLs or traversal paths.
   // Reject ambiguous separators before asking Storage to sign anything.
-  if (paths.some(path => path.startsWith('/') || path.includes('\\') ||
+  if (paths.some(path => path.startsWith('/') || path !== path.trim() || path.includes('%') || path.includes('\\') ||
     path.includes('?') || path.includes('#') || /[\u0000-\u001f\u007f]/.test(path) ||
     path.split('/').some(segment => !segment || segment === '.' || segment === '..'))) {
     throw new Error('Invalid photo paths');
