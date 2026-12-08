@@ -44,3 +44,17 @@ test('fails closed when preview channel or production isolation config is missin
   wrongProductionEnvironment.build.production.environment = 'preview2';
   assert.ok(validatePreviewConfig(wrongProductionEnvironment, app).some(error => error.includes('Production must')));
 });
+
+test('rejects Android Gradle overrides and development-client preview builds', () => {
+  const gradleOverride = structuredClone(eas);
+  gradleOverride.build.preview.android.gradleCommand = ':app:bundleRelease';
+  assert.ok(validatePreviewConfig(gradleOverride, app).some(error => error.includes('Gradle command')));
+
+  const emptyGradleOverride = structuredClone(eas);
+  emptyGradleOverride.build.preview.android.gradleCommand = '';
+  assert.ok(validatePreviewConfig(emptyGradleOverride, app).some(error => error.includes('Gradle command')));
+
+  const developmentClient = structuredClone(eas);
+  developmentClient.build.preview.developmentClient = true;
+  assert.ok(validatePreviewConfig(developmentClient, app).some(error => error.includes('development-client')));
+});
