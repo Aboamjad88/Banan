@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { postListing } from '../mobile/src/listingApi.js';
+
+const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]).buffer;
+
+test('native listing creation rejects privileged fields before any database or storage access', async () => {
+  const client = {
+    from() { throw new Error('Unexpected database access'); },
+    storage: { from() { throw new Error('Unexpected storage access'); } },
+    rpc() { throw new Error('Unexpected publication'); },
+  };
+  for (const input of [
+    null, undefined, [], {},
+    { seller_id: 'attacker' }, { banana_published: true },
+    { banana_review_state: 'approved' }, { id: 'other' },
+    { photo_count: 99 }, { sold: true },
+    { title: 'Legitimate title', seller_id: 'attacker' },
+    { title: 'Legitimate title', banana_published: true },
+  ]) {
+    await assert.rejects(
+      postListing(client, 'seller', 'listing', input, [jpeg]),
+      /Invalid listing creation fields/,
+    );
+  }
+});
+
+test('native listing creation accepts editable fields but forces ownership and unpublished draft state', async () => {
+  const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
+  let inserted;
+  const client = {
+    from(table) {
+      assert.equal(table, 'listings');
+      return {
+        insert(row) { inserted = row; return Promise.resolve({ error: null }); },
+      };
+    },
+    storage: {
+      from(bucket) {
+        assert.equal(bucket, 'photos');
+        return {
+          async upload(path, bytes, options) {
+            assert.equal(path, 'seller/listing/0.jpg');
+            assert.equal(bytes, jpeg);
+            assert.equal(options.upsert, false);
+            return { error: null };
+          },
+        };
+      },
+    },
+    async rpc(name, args) {
+      assert.equal(name, 'banana_publish_native_listing');
+      assert.deepEqual(args, { p_id: 'listing', p_photo_count: 1 });
+      return { data: 'listing', error: null };
+    },
+  };
+  assert.equal(await postListing(client, 'seller', 'listing', fields, [jpeg]), 'listing');
+  assert.deepEqual(inserted, { ...fields, id: 'listing', seller_id: 'seller', banana_published: false });
+});
