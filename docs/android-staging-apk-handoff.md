@@ -9,6 +9,15 @@ This checklist is **not** evidence that an APK exists. Do not share an APK with 
 - Confirm only a publishable/anon Supabase key is bundled; never include a service-role/secret key. A publishable key is not proof of staging isolation.
 - Confirm the build's commit SHA, EAS build ID, profile, package identifier, and environment used. Keep the build private.
 
+
+## Release identity and over-the-air update isolation
+- Before building, confirm the resolved Android application ID is a staging-specific identifier and cannot overwrite the production app on a tester's device. Record the actual resolved identifier; do not infer it from the app display name.
+- Verify the effective EAS update channel is `banana-test-preview` for the APK and that no production update branch is mapped to that channel. Check the EAS channel-to-branch mapping separately from `mobile/eas.json`; a local channel string alone is insufficient.
+- Confirm any runtime update URL and project ID belong to the intended Expo project, and that the build's embedded update configuration does not accept production updates. If the mapping or embedded configuration cannot be verified, stop distribution.
+- Record the Android signing certificate SHA-256 fingerprint and compare it with the expected staging signing identity before sending the APK. Never paste keystore files, private keys, or credentials into the handoff record.
+- After installation, verify that a staging build and production build can coexist without replacing one another; if the production app is not available, mark coexistence unverified rather than assuming success.
+- If a preview OTA update is delivered during testing, repeat Banana-Test backend isolation checks after the update. Do not deliver any OTA update as part of this checklist without separate authorization.
+
 ## Verify the resulting artifact
 - Require an EAS build with `status=finished`, `platform=android`, and `profile=preview`; confirm output is an installable `.apk` (not an `.aab` or JavaScript export).
 - Check the downloaded artifact's SHA-256 and save it alongside the build ID and source commit. Confirm the private download URL actually works for an authorized tester.
@@ -23,6 +32,11 @@ This checklist is **not** evidence that an APK exists. Do not share an APK with 
 - EAS build ID and build URL:
 - Effective staging Supabase project reference (non-secret):
 - APK SHA-256:
+- Resolved Android application ID:
+- Android signing certificate SHA-256 fingerprint:
+- Effective EAS update channel and channel-to-branch mapping:
+- Embedded Expo update project ID/URL verification:
+- Staging/production app coexistence result:
 - Private installation URL and access check:
 - Android device smoke-test result:
 - Verified by/date:
