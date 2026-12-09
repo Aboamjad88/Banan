@@ -3,6 +3,16 @@
 
 /** @param {Client} client @param {OutgoingMessage} message */
 export async function sendChatMessage(client, message) {
+  // Only the four message columns may be supplied by the mobile caller.
+  // Reject malformed or privileged fields before any database request.
+  const allowed = new Set(['id', 'chat_id', 'sender_id', 'body']);
+  if (!message || typeof message !== 'object' || Array.isArray(message) ||
+      Object.keys(message).length !== allowed.size ||
+      Object.keys(message).some(key => !allowed.has(key)) ||
+      ['id', 'chat_id', 'sender_id'].some(key => typeof message[key] !== 'string' || !message[key].trim()) ||
+      typeof message.body !== 'string' || !message.body.trim() || message.body.length > 1000) {
+    throw new Error('Invalid chat message fields');
+  }
   const messages = client.from('messages');
   const { error } = await messages.insert(message);
   if (!error) return;
