@@ -19,6 +19,11 @@ for (const [name, mutate] of [
   ['automatic version increment', c => c.build.preview.autoIncrement = true],
   ['missing explicit version guard', c => delete c.build.preview.autoIncrement],
   ['development client', c => c.build.preview.developmentClient = true],
+  ['string development client flag', c => c.build.preview.developmentClient = 'false'],
+  ['numeric development client flag', c => c.build.preview.developmentClient = 0],
+  ['string autoSubmit flag', c => c.build.preview.autoSubmit = 'false'],
+  ['numeric autoSubmit flag', c => c.build.preview.autoSubmit = 0],
+  ['production profile inheritance', c => c.build.production.extends = 'preview'],
   ['custom Gradle command', c => c.build.preview.android.gradleCommand = ':app:bundleRelease'],
   ['arbitrary inline environment', c => c.build.preview.env = { FEATURE_FLAG: 'unsafe' }],
   ['malformed inline environment', c => c.build.preview.env = 'unexpected'],
@@ -31,3 +36,10 @@ for (const [name, mutate] of [
   ['Supabase publishable key override', c => c.build.preview.env = { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'unapproved' }],
   ['service-role override', c => c.build.preview.env = { SERVICE_ROLE_KEY: 'unsafe' }],
 ]) test(`rejects ${name}`, () => { const c = valid(); mutate(c); assert.throws(() => verify(c)); });
+
+test('accepts explicit false for safe preview boolean flags', () => {
+  const c = valid();
+  c.build.preview.autoSubmit = false;
+  c.build.preview.developmentClient = false;
+  assert.equal(verify(c), true);
+});
