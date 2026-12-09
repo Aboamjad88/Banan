@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { verify } = require('./verify-preview-profile.cjs');
-const valid = () => ({ build: { preview: { distribution: 'internal', environment: 'preview', android: { buildType: 'apk' }, channel: 'banana-test-preview' }, production: { environment: 'production', channel: 'production' } } });
+const valid = () => ({ build: { preview: { distribution: 'internal', environment: 'preview', android: { buildType: 'apk' }, channel: 'banana-test-preview', autoIncrement: false }, production: { environment: 'production', channel: 'production' } } });
 test('accepts isolated static preview configuration', () => assert.equal(verify(valid()), true));
 for (const [name, mutate] of [
   ['production EAS environment', c => c.build.preview.environment = 'production'],
@@ -12,6 +12,12 @@ for (const [name, mutate] of [
   ['missing production profile', c => delete c.build.production],
   ['inherited production profile', c => c.build.preview.extends = 'production'],
   ['automatic submission', c => c.build.preview.autoSubmit = true],
+  ['automatic version increment', c => c.build.preview.autoIncrement = true],
+  ['missing explicit version guard', c => delete c.build.preview.autoIncrement],
+  ['development client', c => c.build.preview.developmentClient = true],
+  ['custom Gradle command', c => c.build.preview.android.gradleCommand = ':app:bundleRelease'],
+  ['arbitrary inline environment', c => c.build.preview.env = { FEATURE_FLAG: 'unsafe' }],
+  ['malformed inline environment', c => c.build.preview.env = 'unexpected'],
   ['Supabase URL override', c => c.build.preview.env = { EXPO_PUBLIC_SUPABASE_URL: 'https://example.supabase.co' }],
   ['Supabase publishable key override', c => c.build.preview.env = { EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'unapproved' }],
   ['service-role override', c => c.build.preview.env = { SERVICE_ROLE_KEY: 'unsafe' }],
