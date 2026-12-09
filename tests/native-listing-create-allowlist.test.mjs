@@ -85,3 +85,16 @@ test('native listing creation propagates authentication failure without writing'
   const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
   await assert.rejects(postListing(client, 'seller', 'listing', fields, [jpeg]), error => error === failure);
 });
+
+test('native listing creation rejects unsafe object-key IDs before database or storage access', async () => {
+  const client = {
+    auth: { getUser() { throw new Error('Unexpected authentication access'); } },
+    from() { throw new Error('Unexpected database access'); },
+    storage: { from() { throw new Error('Unexpected storage access'); } },
+    rpc() { throw new Error('Unexpected publication'); },
+  };
+  const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
+  for (const id of ['', '../other', 'other/listing', 'other\\\\listing', 'a%2Fb', 'a?b', 'a#b', 'a b', 'a\\u0000b', null, 123]) {
+    await assert.rejects(postListing(client, 'seller', id, fields, [jpeg]), /Invalid listing ID/);
+  }
+});
