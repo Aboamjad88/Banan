@@ -9,6 +9,8 @@ export function validatePreviewConfig(eas, app) {
   const preview = eas?.build?.preview;
   const production = eas?.build?.production;
   if (!preview || preview.environment !== 'preview') errors.push('Preview must select the preview EAS environment');
+  if (preview?.extends !== undefined) errors.push('Preview must not inherit another EAS build profile');
+  if (preview?.channel !== 'banana-test-preview') errors.push('Preview must use the dedicated banana-test-preview update channel');
   if (preview?.distribution !== 'internal') errors.push('Preview must use internal distribution');
   if (preview?.android?.buildType !== 'apk') errors.push('Preview Android must build an APK');
   if (preview?.android && Object.hasOwn(preview.android, 'gradleCommand')) errors.push('Preview must not override the Android APK build with a Gradle command');
