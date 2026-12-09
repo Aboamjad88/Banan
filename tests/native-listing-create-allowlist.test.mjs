@@ -29,6 +29,7 @@ test('native listing creation accepts editable fields but forces ownership and u
   const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
   let inserted;
   const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'seller' } }, error: null }) },
     from(table) {
       assert.equal(table, 'listings');
       return {
@@ -56,4 +57,31 @@ test('native listing creation accepts editable fields but forces ownership and u
   };
   assert.equal(await postListing(client, 'seller', 'listing', fields, [jpeg]), 'listing');
   assert.deepEqual(inserted, { ...fields, id: 'listing', seller_id: 'seller', banana_published: false });
+});
+
+
+test('native listing creation rejects impersonation and signed-out sessions before writing', async () => {
+  const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
+  for (const authenticatedId of ['another-seller', null]) {
+    const client = {
+      auth: { getUser: async () => ({ data: { user: authenticatedId ? { id: authenticatedId } : null }, error: null }) },
+      from() { throw new Error('Unexpected database access'); },
+      storage: { from() { throw new Error('Unexpected storage access'); } },
+      rpc() { throw new Error('Unexpected publication'); },
+    };
+    await assert.rejects(postListing(client, 'seller', 'listing', fields, [jpeg]),
+      /Listing seller does not match authenticated user/);
+  }
+});
+
+test('native listing creation propagates authentication failure without writing', async () => {
+  const failure = new Error('Authentication unavailable');
+  const client = {
+    auth: { getUser: async () => ({ data: null, error: failure }) },
+    from() { throw new Error('Unexpected database access'); },
+    storage: { from() { throw new Error('Unexpected storage access'); } },
+    rpc() { throw new Error('Unexpected publication'); },
+  };
+  const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
+  await assert.rejects(postListing(client, 'seller', 'listing', fields, [jpeg]), error => error === failure);
 });
