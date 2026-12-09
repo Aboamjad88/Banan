@@ -15,6 +15,13 @@ export async function sendChatMessage(client, message) {
       typeof message.body !== 'string' || !message.body.trim() || message.body.length > 1000) {
     throw new Error('Invalid chat message fields');
   }
+  // The sender must be the authenticated account, not an arbitrary caller ID.
+  // Database RLS remains the authoritative protection, including for stale sessions.
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData?.user?.id || authData.user.id !== message.sender_id) {
+    throw new Error('Chat sender does not match authenticated user');
+  }
   const messages = client.from('messages');
   const { error } = await messages.insert(message);
   if (!error) return;
