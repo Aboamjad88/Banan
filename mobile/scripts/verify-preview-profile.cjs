@@ -24,7 +24,7 @@ function verify(config) {
   assert.equal(production.android?.buildType, 'app-bundle', 'Production Android must use an app bundle');
   assert.notEqual(preview.channel, production.channel, 'Preview must not receive production updates');
   assert.notEqual(preview.environment, production.environment, 'Preview must not use production environment');
-  assert.ok(!preview.env || (typeof preview.env === 'object' && !Array.isArray(preview.env) && Object.keys(preview.env).length === 0), 'Preview must not set inline environment variables');
+  assert.ok(!Object.hasOwn(preview, 'env') || (preview.env !== null && typeof preview.env === 'object' && !Array.isArray(preview.env) && Object.keys(preview.env).length === 0), 'Preview must not set inline or malformed environment variables');
   return true;
 }
 
