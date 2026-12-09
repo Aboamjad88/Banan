@@ -12,18 +12,17 @@ function verify(config) {
   assert.ok(preview && production, 'Both preview and production profiles are required');
   assert.equal(preview.extends, undefined, 'Preview must not inherit another build profile');
   assert.equal(preview.autoSubmit, undefined, 'Preview must not automatically submit builds');
+  assert.equal(preview.autoIncrement, false, 'Preview must explicitly disable version auto-increment');
+  assert.notEqual(preview.developmentClient, true, 'Preview must not use a development client');
   assert.equal(preview.distribution, 'internal', 'Preview must use internal distribution');
   assert.equal(preview.environment, 'preview', 'Preview must use EAS preview environment');
   assert.equal(preview.android?.buildType, 'apk', 'Preview must produce an installable APK');
+  assert.equal(preview.android?.gradleCommand, undefined, 'Preview must not override the APK Gradle command');
   assert.equal(preview.channel, 'banana-test-preview', 'Preview must use the staging update channel');
   assert.equal(production.environment, 'production', 'Production environment must be distinct');
   assert.notEqual(preview.channel, production.channel, 'Preview must not receive production updates');
   assert.notEqual(preview.environment, production.environment, 'Preview must not use production environment');
-  const forbidden = /(?:SUPABASE|SERVICE_ROLE|SECRET|EXPO_PUBLIC_)/i;
-  for (const [key, value] of Object.entries(preview.env || {})) {
-    assert.ok(!forbidden.test(key), 'Preview must not override Supabase or privileged environment variables');
-    assert.equal(typeof value, 'string', 'Preview env values must be strings');
-  }
+  assert.ok(!preview.env || (typeof preview.env === 'object' && !Array.isArray(preview.env) && Object.keys(preview.env).length === 0), 'Preview must not set inline environment variables');
   return true;
 }
 
