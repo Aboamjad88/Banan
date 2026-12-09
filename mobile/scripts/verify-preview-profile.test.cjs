@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { verify } = require('./verify-preview-profile.cjs');
-const valid = () => ({ build: { preview: { distribution: 'internal', environment: 'preview', android: { buildType: 'apk' }, channel: 'banana-test-preview', autoIncrement: false }, production: { environment: 'production', channel: 'production' } } });
+const valid = () => ({ build: { preview: { distribution: 'internal', environment: 'preview', android: { buildType: 'apk' }, channel: 'banana-test-preview', autoIncrement: false }, production: { environment: 'production', channel: 'production', android: { buildType: 'app-bundle' } } } });
 test('accepts isolated static preview configuration', () => assert.equal(verify(valid()), true));
 for (const [name, mutate] of [
   ['production EAS environment', c => c.build.preview.environment = 'production'],
@@ -10,6 +10,10 @@ for (const [name, mutate] of [
   ['app bundle instead of APK', c => c.build.preview.android.buildType = 'app-bundle'],
   ['public distribution', c => c.build.preview.distribution = 'store'],
   ['missing production profile', c => delete c.build.production],
+  ['missing production update channel', c => delete c.build.production.channel],
+  ['incorrect production update channel', c => c.build.production.channel = 'banana-test-preview'],
+  ['missing production Android artifact type', c => delete c.build.production.android],
+  ['production APK instead of app bundle', c => c.build.production.android.buildType = 'apk'],
   ['inherited production profile', c => c.build.preview.extends = 'production'],
   ['automatic submission', c => c.build.preview.autoSubmit = true],
   ['automatic version increment', c => c.build.preview.autoIncrement = true],
