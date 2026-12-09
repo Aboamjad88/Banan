@@ -4,7 +4,7 @@ import { validatePreviewConfig, validateStagingUrl } from './verify-banana-test-
 
 const ref = 'abcdefghijklmnopqrst';
 const app = { expo: { android: { package: 'com.example.test' }, ios: { bundleIdentifier: 'com.example.test' } } };
-const eas = { build: { preview: { environment: 'preview', distribution: 'internal', android: { buildType: 'apk' }, autoIncrement: false, channel: 'banana-test-preview' }, production: { environment: 'production', channel: 'production' } } };
+const eas = { build: { preview: { environment: 'preview', distribution: 'internal', android: { buildType: 'apk' }, autoIncrement: false, channel: 'banana-test-preview' }, production: { environment: 'production', channel: 'production', android: { buildType: 'app-bundle' } } } };
 
 test('accepts isolated local preview configuration', () => {
   assert.deepEqual(validatePreviewConfig(eas, app), []);
@@ -93,4 +93,33 @@ test('rejects malformed preview env values even when no keys are enumerable', ()
   const empty = structuredClone(eas);
   empty.build.preview.env = {};
   assert.deepEqual(validatePreviewConfig(empty, app), []);
+});
+
+test('rejects malformed preview boolean flags and unsafe production profiles', () => {
+  for (const [field, value] of [
+    ['developmentClient', 'false'],
+    ['developmentClient', 0],
+    ['autoSubmit', 'false'],
+    ['autoSubmit', 0],
+    ['autoSubmit', true],
+  ]) {
+    const bad = structuredClone(eas);
+    bad.build.preview[field] = value;
+    assert.ok(validatePreviewConfig(bad, app).some(error => error.includes(field === 'developmentClient' ? 'development-client' : 'autoSubmit')), `accepted ${field}=${JSON.stringify(value)}`);
+  }
+  const allowed = structuredClone(eas);
+  allowed.build.preview.developmentClient = false;
+  allowed.build.preview.autoSubmit = false;
+  assert.deepEqual(validatePreviewConfig(allowed, app), []);
+
+  for (const mutation of [
+    c => { c.build.production.extends = 'preview'; },
+    c => { c.build.production.android.buildType = 'apk'; },
+    c => { delete c.build.production.android; },
+    c => { c.build.production.channel = 'other'; },
+  ]) {
+    const bad = structuredClone(eas);
+    mutation(bad);
+    assert.ok(validatePreviewConfig(bad, app).length > 0);
+  }
 });
