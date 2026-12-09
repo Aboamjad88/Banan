@@ -103,6 +103,13 @@ export async function updateOwnedListing(client, id, userId, values) {
     !Object.keys(values).length || Object.keys(values).some(key => !allowed.has(key))) {
     throw new Error('Invalid listing update fields');
   }
+  // The caller's seller ID is not proof of ownership. Check the authenticated
+  // account before issuing the write; database RLS is still authoritative.
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData?.user?.id || authData.user.id !== userId) {
+    throw new Error('Listing seller does not match authenticated user');
+  }
   const { data, error } = await client.from('listings').update(values)
     .eq('id', id).eq('seller_id', userId).select('id,sold').maybeSingle();
   if (error || data?.id !== id) throw error || new Error('Listing update was not confirmed');
