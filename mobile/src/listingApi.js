@@ -108,6 +108,9 @@ export async function postListing(client, userId, id, input, photos) {
 
 /** @param {Client} client @param {string} id @param {string} userId @param {Partial<ListingInput> & {sold?: boolean}} values */
 export async function updateOwnedListing(client, id, userId, values) {
+  if (typeof id !== 'string' || id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(id)) {
+    throw new Error('Invalid listing ID');
+  }
   // Only seller-editable fields may leave the device. Never forward caller-supplied
   // ownership, moderation, publication, or photo metadata to the database.
   const allowed = new Set(['title', 'description', 'city', 'category', 'price', 'sold']);
@@ -130,6 +133,9 @@ export async function updateOwnedListing(client, id, userId, values) {
 
 /** @param {Client} client @param {string} id @param {string} userId */
 export async function deleteOwnedListing(client, id, userId) {
+  if (typeof id !== 'string' || id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(id)) {
+    throw new Error('Invalid listing ID');
+  }
   // Never trust the caller-supplied seller ID for destructive operations.
   // RLS remains the final authority, but reject impersonation before any delete.
   const { data: authData, error: authError } = await client.auth.getUser();
