@@ -118,6 +118,13 @@ export async function updateOwnedListing(client, id, userId, values) {
 
 /** @param {Client} client @param {string} id @param {string} userId */
 export async function deleteOwnedListing(client, id, userId) {
+  // Never trust the caller-supplied seller ID for destructive operations.
+  // RLS remains the final authority, but reject impersonation before any delete.
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData?.user?.id || authData.user.id !== userId) {
+    throw new Error('Listing seller does not match authenticated user');
+  }
   const { data, error } = await client.from('listings').delete()
     .eq('id', id).eq('seller_id', userId).select('id').maybeSingle();
   if (error || data?.id !== id) throw error || new Error('Listing deletion was not confirmed');
