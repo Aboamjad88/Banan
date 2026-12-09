@@ -36,7 +36,9 @@ test('a retried send is confirmed only when the stored message matches', async (
 test('invalid or privileged message fields never reach the database', async () => {
   const invalid = [
     null, [], {}, { ...message, sender_id: '' },
-    { ...message, chat_id: null }, { ...message, body: '   ' },\n    { ...message, body: '\u200B\u200D\uFEFF' },\n    { ...message, body: 'Hello\u0000world' },
+    { ...message, chat_id: null }, { ...message, body: '   ' },
+    { ...message, body: '\u200B\u200D\uFEFF' },
+    { ...message, body: 'Hello\u0000world' },
     { ...message, body: 'x'.repeat(1001) },
     { ...message, is_moderator: true },
     { ...message, created_at: '2099-01-01' },
