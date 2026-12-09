@@ -32,3 +32,26 @@ test('a retried send is confirmed only when the stored message matches', async (
   const missing = clientWithResult(duplicate, null);
   await assert.rejects(sendChatMessage(missing, message), error => error === duplicate);
 });
+
+test('invalid or privileged message fields never reach the database', async () => {
+  const invalid = [
+    null, [], {}, { ...message, sender_id: '' },
+    { ...message, chat_id: null }, { ...message, body: '   ' },
+    { ...message, body: 'x'.repeat(1001) },
+    { ...message, is_moderator: true },
+    { ...message, created_at: '2099-01-01' },
+    { ...message, body: 12 },
+  ];
+  for (const value of invalid) {
+    const client = clientWithResult(null, null);
+    await assert.rejects(sendChatMessage(client, value), /Invalid chat message fields/);
+    assert.deepEqual(client.calls, []);
+  }
+});
+
+test('messages at the 1000-character limit are accepted', async () => {
+  const client = clientWithResult(null, null);
+  const longMessage = { ...message, body: 'x'.repeat(1000) };
+  await sendChatMessage(client, longMessage);
+  assert.deepEqual(client.calls, [longMessage]);
+});
