@@ -20,6 +20,8 @@ function verify(config) {
   assert.equal(preview.android?.gradleCommand, undefined, 'Preview must not override the APK Gradle command');
   assert.equal(preview.channel, 'banana-test-preview', 'Preview must use the staging update channel');
   assert.equal(production.environment, 'production', 'Production environment must be distinct');
+  assert.equal(production.channel, 'production', 'Production must use the production update channel');
+  assert.equal(production.android?.buildType, 'app-bundle', 'Production Android must use an app bundle');
   assert.notEqual(preview.channel, production.channel, 'Preview must not receive production updates');
   assert.notEqual(preview.environment, production.environment, 'Preview must not use production environment');
   assert.ok(!preview.env || (typeof preview.env === 'object' && !Array.isArray(preview.env) && Object.keys(preview.env).length === 0), 'Preview must not set inline environment variables');
