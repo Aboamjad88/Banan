@@ -21,6 +21,7 @@ test('native listing edits preserve allowed fields and owner scoping', async () 
   const updates = [];
   const filters = [];
   const client = {
+    auth: { async getUser() { return { data: { user: { id: 'seller' } }, error: null }; } },
     from(table) {
       assert.equal(table, 'listings');
       return {
@@ -46,4 +47,23 @@ test('native listing edits preserve allowed fields and owner scoping', async () 
   assert.deepEqual(updates, [values]);
   assert.deepEqual(filters, [['id', 'listing'], ['seller_id', 'seller']]);
   assert.deepEqual(result, { id: 'listing', sold: true });
+});
+
+
+test('native listing edits reject impersonation and signed-out sessions before database writes', async () => {
+  let writes = 0;
+  const client = {
+    auth: { async getUser() { return { data: { user: { id: 'different-seller' } }, error: null }; } },
+    from() { writes++; throw new Error('Unexpected database write'); },
+  };
+  await assert.rejects(updateOwnedListing(client, 'listing', 'seller', { sold: true }),
+    /Listing seller does not match authenticated user/);
+  client.auth.getUser = async () => ({ data: { user: null }, error: null });
+  await assert.rejects(updateOwnedListing(client, 'listing', 'seller', { title: 'Bike' }),
+    /Listing seller does not match authenticated user/);
+  const authError = new Error('Authentication unavailable');
+  client.auth.getUser = async () => ({ data: null, error: authError });
+  await assert.rejects(updateOwnedListing(client, 'listing', 'seller', { price: 10 }),
+    error => error === authError);
+  assert.equal(writes, 0);
 });
