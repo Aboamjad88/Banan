@@ -38,7 +38,7 @@ export async function signListingPhotos(client, paths) {
 
 /** @param {Client} client @param {string} userId @param {string} id @param {ListingInput} input @param {ArrayBuffer[]} photos */
 export async function postListing(client, userId, id, input, photos) {
-  // Reject invalid photo counts before creating a draft or uploading any files.
+  // Listing IDs become Storage object-key segments. Reject separators, traversal,\n  // encoding and control characters before creating a draft or uploading files.\n  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) {\n    throw new Error('Invalid listing ID');\n  }\n  // Reject invalid photo counts before creating a draft or uploading any files.
   // The marketplace supports at most four photos per listing.
   if (!Array.isArray(photos) || photos.length < 1 || photos.length > 4) {
     throw new Error('A listing must contain between one and four photos');
