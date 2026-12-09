@@ -40,7 +40,7 @@ export async function signListingPhotos(client, paths) {
 export async function postListing(client, userId, id, input, photos) {
   // Listing IDs become Storage object-key segments. Reject separators, traversal,
   // encoding and control characters before creating a draft or uploading files.
-  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(id)) {
+  if (typeof id !== 'string' || id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(id)) {
     throw new Error('Invalid listing ID');
   }
   // Reject invalid photo counts before creating a draft or uploading any files.
