@@ -13,7 +13,7 @@ function clientWithResult(error, existing) {
     eq(key, value) { filters[key] = value; return this; },
     maybeSingle() { return { data: existing, error: null }; },
   };
-  return { filters, calls, from() { return query; } };
+  return { filters, calls, auth: { getUser: async () => ({ data: { user: { id: message.sender_id } }, error: null }) }, from() { return query; } };
 }
 
 test('successful sends do not need a follow-up lookup', async () => {
@@ -54,4 +54,22 @@ test('messages at the 1000-character limit are accepted', async () => {
   const longMessage = { ...message, body: 'x'.repeat(1000) };
   await sendChatMessage(client, longMessage);
   assert.deepEqual(client.calls, [longMessage]);
+});
+
+
+test('spoofed sender and unauthenticated sessions never insert a message', async () => {
+  const spoofed = clientWithResult(null, null);
+  await assert.rejects(sendChatMessage(spoofed, { ...message, sender_id: 'other-user' }), /Chat sender does not match authenticated user/);
+  assert.deepEqual(spoofed.calls, []);
+
+  const signedOut = clientWithResult(null, null);
+  signedOut.auth.getUser = async () => ({ data: { user: null }, error: null });
+  await assert.rejects(sendChatMessage(signedOut, message), /Chat sender does not match authenticated user/);
+  assert.deepEqual(signedOut.calls, []);
+
+  const failedAuth = clientWithResult(null, null);
+  const authError = new Error('Auth unavailable');
+  failedAuth.auth.getUser = async () => ({ data: { user: null }, error: authError });
+  await assert.rejects(sendChatMessage(failedAuth, message), error => error === authError);
+  assert.deepEqual(failedAuth.calls, []);
 });
