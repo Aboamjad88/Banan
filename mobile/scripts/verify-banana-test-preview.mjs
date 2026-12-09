@@ -16,7 +16,7 @@ export function validatePreviewConfig(eas, app) {
   if (preview?.android && Object.hasOwn(preview.android, 'gradleCommand')) errors.push('Preview must not override the Android APK build with a Gradle command');
   if (preview?.developmentClient === true) errors.push('Preview must not use a development-client build');
   if (preview?.autoIncrement !== false) errors.push('Preview autoIncrement must be explicitly false');
-  if (preview?.env && Object.keys(preview.env).length) errors.push('Preview must not contain inline environment variables');
+  if (preview && Object.hasOwn(preview, 'env') && (preview.env === null || typeof preview.env !== 'object' || Array.isArray(preview.env) || Object.keys(preview.env).length > 0)) errors.push('Preview must not contain inline or malformed environment variables');
   if (typeof preview?.channel !== 'string' || !preview.channel.trim()) errors.push('Preview channel must be explicitly set');
   if (!production || production.environment !== 'production' || typeof production.channel !== 'string' || !production.channel.trim()) errors.push('Production must have an explicit production environment and channel');
   if (preview?.channel && preview.channel === production?.channel) errors.push('Preview and production channels must differ');
