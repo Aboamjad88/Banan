@@ -12,7 +12,7 @@ export async function sendChatMessage(client, message) {
       typeof message.id !== 'string' || !message.id.trim() ||
       typeof message.chat_id !== 'string' || !message.chat_id.trim() ||
       typeof message.sender_id !== 'string' || !message.sender_id.trim() ||
-      typeof message.body !== 'string' || !message.body.trim() || message.body.length > 1000) {
+      typeof message.body !== 'string' || !message.body.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim() ||\n      /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(message.body) || message.body.length > 1000) {
     throw new Error('Invalid chat message fields');
   }
   // The sender must be the authenticated account, not an arbitrary caller ID.
