@@ -63,6 +63,13 @@ export async function postListing(client, userId, id, input, photos) {
     !Object.keys(input).length || Object.keys(input).some(key => !editableFields.has(key))) {
     throw new Error('Invalid listing creation fields');
   }
+  // A caller-provided seller ID is not proof of identity. Authenticate before
+  // creating drafts or uploading photos; RLS remains authoritative.
+  const { data: authData, error: authError } = await client.auth.getUser();
+  if (authError) throw authError;
+  if (!authData?.user?.id || authData.user.id !== userId) {
+    throw new Error('Listing seller does not match authenticated user');
+  }
   try {
     const draft = await client.from('listings').insert({
       ...input, id, seller_id: userId, banana_published: false,
