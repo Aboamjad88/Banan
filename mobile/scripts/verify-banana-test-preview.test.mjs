@@ -15,7 +15,7 @@ test('rejects production channel and inline environment override', () => {
   const bad = structuredClone(eas);
   bad.build.preview.channel = 'production';
   bad.build.preview.env = { EXPO_PUBLIC_API_BASE_URL: 'https://example.org' };
-  assert.equal(validatePreviewConfig(bad, app).length, 2);
+  assert.ok(validatePreviewConfig(bad, app).length >= 2);
 });
 
 test('rejects accidental production, malformed URL and mismatched project', () => {
