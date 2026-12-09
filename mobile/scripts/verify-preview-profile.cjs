@@ -11,14 +11,15 @@ function verify(config) {
   const production = config.build?.production;
   assert.ok(preview && production, 'Both preview and production profiles are required');
   assert.equal(preview.extends, undefined, 'Preview must not inherit another build profile');
-  assert.equal(preview.autoSubmit, undefined, 'Preview must not automatically submit builds');
+  assert.ok(preview.autoSubmit === undefined || preview.autoSubmit === false, 'Preview autoSubmit must be false or absent');
   assert.equal(preview.autoIncrement, false, 'Preview must explicitly disable version auto-increment');
-  assert.notEqual(preview.developmentClient, true, 'Preview must not use a development client');
+  assert.ok(preview.developmentClient === undefined || preview.developmentClient === false, 'Preview developmentClient must be false or absent');
   assert.equal(preview.distribution, 'internal', 'Preview must use internal distribution');
   assert.equal(preview.environment, 'preview', 'Preview must use EAS preview environment');
   assert.equal(preview.android?.buildType, 'apk', 'Preview must produce an installable APK');
   assert.equal(preview.android?.gradleCommand, undefined, 'Preview must not override the APK Gradle command');
   assert.equal(preview.channel, 'banana-test-preview', 'Preview must use the staging update channel');
+  assert.equal(production.extends, undefined, 'Production must not inherit another build profile');
   assert.equal(production.environment, 'production', 'Production environment must be distinct');
   assert.equal(production.channel, 'production', 'Production must use the production update channel');
   assert.equal(production.android?.buildType, 'app-bundle', 'Production Android must use an app bundle');
