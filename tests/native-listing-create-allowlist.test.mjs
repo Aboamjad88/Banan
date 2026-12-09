@@ -94,7 +94,20 @@ test('native listing creation rejects unsafe object-key IDs before database or s
     rpc() { throw new Error('Unexpected publication'); },
   };
   const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
-  for (const id of ['', '../other', 'other/listing', 'other\\\\listing', 'a%2Fb', 'a?b', 'a#b', 'a b', 'a\\u0000b', null, 123]) {
+  for (const id of ['a'.repeat(129), '', '../other', 'other/listing', 'other\\\\listing', 'a%2Fb', 'a?b', 'a#b', 'a b', 'a\\u0000b', null, 123]) {
     await assert.rejects(postListing(client, 'seller', id, fields, [jpeg]), /Invalid listing ID/);
   }
+});
+
+
+test('native listing creation permits a bounded canonical ID', async () => {
+  const id = 'a'.repeat(128);
+  const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Transport', price: 25 };
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'seller' } }, error: null }) },
+    from() { return { insert: async row => { assert.equal(row.id, id); return { error: null }; } }; },
+    storage: { from() { return { upload: async path => { assert.equal(path, `seller/${id}/0.jpg`); return { error: null }; } }; } },
+    rpc: async () => ({ data: id, error: null }),
+  };
+  assert.equal(await postListing(client, 'seller', id, fields, [jpeg]), id);
 });
