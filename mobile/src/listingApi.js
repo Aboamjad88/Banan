@@ -89,6 +89,13 @@ export async function postListing(client, userId, id, input, photos) {
 
 /** @param {Client} client @param {string} id @param {string} userId @param {Partial<ListingInput> & {sold?: boolean}} values */
 export async function updateOwnedListing(client, id, userId, values) {
+  // Only seller-editable fields may leave the device. Never forward caller-supplied
+  // ownership, moderation, publication, or photo metadata to the database.
+  const allowed = new Set(['title', 'description', 'city', 'category', 'price', 'sold']);
+  if (!values || typeof values !== 'object' || Array.isArray(values) ||
+    !Object.keys(values).length || Object.keys(values).some(key => !allowed.has(key))) {
+    throw new Error('Invalid listing update fields');
+  }
   const { data, error } = await client.from('listings').update(values)
     .eq('id', id).eq('seller_id', userId).select('id,sold').maybeSingle();
   if (error || data?.id !== id) throw error || new Error('Listing update was not confirmed');
