@@ -56,6 +56,13 @@ export async function postListing(client, userId, id, input, photos) {
   })) {
     throw new Error('Listing photos must contain valid JPEG signatures');
   }
+  // Caller-provided listing fields are untrusted. Reject privileged columns before
+  // the draft insert so a crafted client cannot set moderation or ownership state.
+  const editableFields = new Set(['title', 'description', 'city', 'category', 'price']);
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+    !Object.keys(input).length || Object.keys(input).some(key => !editableFields.has(key))) {
+    throw new Error('Invalid listing creation fields');
+  }
   try {
     const draft = await client.from('listings').insert({
       ...input, id, seller_id: userId, banana_published: false,
