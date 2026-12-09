@@ -68,3 +68,18 @@ test('requires an independently supplied valid production project reference', ()
   assert.deepEqual(validateStagingUrl(url, ref, 'zzzzzzzzzzzzzzzzzzzz'), []);
   assert.ok(validateStagingUrl(url, ref, ref).some(error => error.includes('must differ')));
 });
+
+
+test('rejects inherited preview profiles and unexpected update channels', () => {
+  for (const parent of ['production', 'simulator', 'other']) {
+    const inherited = structuredClone(eas);
+    inherited.build.preview.extends = parent;
+    assert.ok(validatePreviewConfig(inherited, app).some(error => error.includes('must not inherit')));
+  }
+  for (const channel of ['production', 'other-preview', '', null]) {
+    const wrongChannel = structuredClone(eas);
+    wrongChannel.build.preview.channel = channel;
+    assert.ok(validatePreviewConfig(wrongChannel, app).some(error => error.includes('dedicated banana-test-preview')));
+  }
+  assert.deepEqual(validatePreviewConfig(eas, app), []);
+});
