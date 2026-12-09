@@ -36,7 +36,7 @@ test('a retried send is confirmed only when the stored message matches', async (
 test('invalid or privileged message fields never reach the database', async () => {
   const invalid = [
     null, [], {}, { ...message, sender_id: '' },
-    { ...message, chat_id: null }, { ...message, body: '   ' },
+    { ...message, chat_id: null }, { ...message, body: '   ' },\n    { ...message, body: '\u200B\u200D\uFEFF' },\n    { ...message, body: 'Hello\u0000world' },
     { ...message, body: 'x'.repeat(1001) },
     { ...message, is_moderator: true },
     { ...message, created_at: '2099-01-01' },
@@ -72,4 +72,11 @@ test('spoofed sender and unauthenticated sessions never insert a message', async
   failedAuth.auth.getUser = async () => ({ data: { user: null }, error: authError });
   await assert.rejects(sendChatMessage(failedAuth, message), error => error === authError);
   assert.deepEqual(failedAuth.calls, []);
+});
+
+test('visible Unicode messages and ordinary line breaks remain valid', async () => {
+  const client = clientWithResult(null, null);
+  const valid = { ...message, body: 'Salaam 👋\nHow are you?' };
+  await sendChatMessage(client, valid);
+  assert.deepEqual(client.calls, [valid]);
 });
