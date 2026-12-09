@@ -9,7 +9,9 @@ export async function sendChatMessage(client, message) {
   if (!message || typeof message !== 'object' || Array.isArray(message) ||
       Object.keys(message).length !== allowed.size ||
       Object.keys(message).some(key => !allowed.has(key)) ||
-      ['id', 'chat_id', 'sender_id'].some(key => typeof message[key] !== 'string' || !message[key].trim()) ||
+      typeof message.id !== 'string' || !message.id.trim() ||
+      typeof message.chat_id !== 'string' || !message.chat_id.trim() ||
+      typeof message.sender_id !== 'string' || !message.sender_id.trim() ||
       typeof message.body !== 'string' || !message.body.trim() || message.body.length > 1000) {
     throw new Error('Invalid chat message fields');
   }
