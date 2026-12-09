@@ -83,3 +83,14 @@ test('rejects inherited preview profiles and unexpected update channels', () => 
   }
   assert.deepEqual(validatePreviewConfig(eas, app), []);
 });
+
+test('rejects malformed preview env values even when no keys are enumerable', () => {
+  for (const env of [null, '', 'unexpected', [], ['unsafe'], 0, false]) {
+    const bad = structuredClone(eas);
+    bad.build.preview.env = env;
+    assert.ok(validatePreviewConfig(bad, app).some(error => error.includes('malformed environment')), `accepted env: ${JSON.stringify(env)}`);
+  }
+  const empty = structuredClone(eas);
+  empty.build.preview.env = {};
+  assert.deepEqual(validatePreviewConfig(empty, app), []);
+});
