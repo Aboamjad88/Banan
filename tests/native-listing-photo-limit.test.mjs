@@ -68,3 +68,39 @@ test('native listing rejects spoofed JPEG content before any database or storage
     );
   }
 });
+
+test('oversized JPEG photos fail before auth, database, storage, or publication', async () => {
+  const client = {
+    auth: { getUser() { throw new Error('Unexpected auth access'); } },
+    from() { throw new Error('Unexpected database access'); },
+    storage: { from() { throw new Error('Unexpected storage access'); } },
+    rpc() { throw new Error('Unexpected publication'); },
+  };
+  const jpeg = size => {
+    const data = new Uint8Array(size);
+    data.set([0xff, 0xd8, 0xff], 0);
+    data.set([0xff, 0xd9], size - 2);
+    return data.buffer;
+  };
+  const overLimit = jpeg(20 * 1024 * 1024 + 1);
+  for (const photos of [[overLimit], [jpeg(6), overLimit]]) {
+    await assert.rejects(
+      postListing(client, 'seller', 'listing', { title: 'Test' }, photos),
+      /must not exceed 20 MiB each/,
+    );
+  }
+});
+
+test('20 MiB JPEG is not rejected by the photo-size guard', async () => {
+  const client = {
+    auth: { getUser: async () => ({ data: { user: null }, error: null }) },
+    from() { throw new Error('Unexpected database access'); },
+  };
+  const bytes = new Uint8Array(20 * 1024 * 1024);
+  bytes.set([0xff, 0xd8, 0xff], 0);
+  bytes.set([0xff, 0xd9], bytes.length - 2);
+  await assert.rejects(
+    postListing(client, 'seller', 'listing', { title: 'Test' }, [bytes.buffer]),
+    /Listing seller does not match authenticated user/,
+  );
+});
