@@ -148,6 +148,14 @@ jobs:
           assert.notEqual(preview.environment, production.environment, 'Staging and production EAS environments must differ');
           console.log('EAS preview APK profile isolation verified');
           NODE
+      - name: Run shared native preview validators before cloud build
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.PRODUCTION_SUPABASE_PROJECT_REF }}
+        run: |
+          node scripts/verify-preview-profile.cjs
+          node scripts/verify-banana-test-preview.mjs
       - name: Verify Expo account access before requesting a build
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
