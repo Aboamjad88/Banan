@@ -145,3 +145,21 @@ test('fails closed on nonboolean iOS simulator flags in preview', () => {
   omitted.build.preview.ios = {};
   assert.deepEqual(validatePreviewConfig(omitted, app), []);
 });
+
+
+test('production profile cannot silently auto-submit or embed credentials', () => {
+  for (const value of [true, 'false', 0, null, 'true']) {
+    const bad = structuredClone(eas);
+    bad.build.production.autoSubmit = value;
+    assert.ok(validatePreviewConfig(bad, app).some(error => error.includes('Production autoSubmit')), `accepted autoSubmit=${JSON.stringify(value)}`);
+  }
+  for (const value of [{ EXPO_PUBLIC_SUPABASE_URL: 'https://example.org' }, null, [], 'secret', 0]) {
+    const bad = structuredClone(eas);
+    bad.build.production.env = value;
+    assert.ok(validatePreviewConfig(bad, app).some(error => error.includes('Production must not contain inline')), `accepted production env=${JSON.stringify(value)}`);
+  }
+  const safe = structuredClone(eas);
+  safe.build.production.autoSubmit = false;
+  safe.build.production.env = {};
+  assert.deepEqual(validatePreviewConfig(safe, app), []);
+});
