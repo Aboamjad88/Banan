@@ -24,6 +24,12 @@ for (const [name, mutate] of [
   ['string autoSubmit flag', c => c.build.preview.autoSubmit = 'false'],
   ['numeric autoSubmit flag', c => c.build.preview.autoSubmit = 0],
   ['production profile inheritance', c => c.build.production.extends = 'preview'],
+  ['production automatic submission', c => c.build.production.autoSubmit = true],
+  ['production malformed autoSubmit', c => c.build.production.autoSubmit = 'false'],
+  ['production embedded credentials', c => c.build.production.env = { SERVICE_ROLE_KEY: 'unsafe' }],
+  ['production malformed env', c => c.build.production.env = null],
+  ['iOS simulator-only preview', c => c.build.preview.ios = { simulator: true }],
+  ['iOS malformed simulator flag', c => c.build.preview.ios = { simulator: 'false' }],
   ['custom Gradle command', c => c.build.preview.android.gradleCommand = ':app:bundleRelease'],
   ['arbitrary inline environment', c => c.build.preview.env = { FEATURE_FLAG: 'unsafe' }],
   ['malformed inline environment', c => c.build.preview.env = 'unexpected'],
@@ -41,5 +47,13 @@ test('accepts explicit false for safe preview boolean flags', () => {
   const c = valid();
   c.build.preview.autoSubmit = false;
   c.build.preview.developmentClient = false;
+  assert.equal(verify(c), true);
+});
+
+test('accepts explicit safe production and iOS flags', () => {
+  const c = valid();
+  c.build.production.autoSubmit = false;
+  c.build.production.env = {};
+  c.build.preview.ios = { simulator: false };
   assert.equal(verify(c), true);
 });
