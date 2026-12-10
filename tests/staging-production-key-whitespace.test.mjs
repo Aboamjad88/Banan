@@ -9,10 +9,10 @@ test('production publishable key comparison rejects whitespace and invalid keys 
   const workflow = await readFile(workflowUrl, 'utf8');
   const step = workflow.split('- name: Reject production publishable key in staging configuration')[1]?.split('- name: Require commit-specific approval')[0];
   assert.ok(step, 'Production key isolation preflight must exist');
-  const guard = step.split('case "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('esac')[0];
+  const guard = step.split('case "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('          if [ "$STAGING_SUPABASE_PUBLISHABLE_KEY"')[0];
   assert.ok(guard, 'Production key validation guard must exist');
   assert.ok(guard.indexOf('*[[:space:]]*)') < guard.indexOf('sb_publishable_?*)'), 'Reject whitespace before accepting publishable key prefix');
-  const script = 'case "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" in' + guard + 'esac';
+  const script = 'case "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" in' + guard;
   for (const [key, allowed] of [
     ['sb_publishable_production123', true],
     ['sb_publishable_', false],
