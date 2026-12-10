@@ -152,8 +152,10 @@ jobs:
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
           BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
-          PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.PRODUCTION_SUPABASE_PROJECT_REF }}
+          PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
         run: |
+          production_ref="${PRODUCTION_SUPABASE_URL#https://}"
+          export PRODUCTION_SUPABASE_PROJECT_REF="${production_ref%.supabase.co}"
           node scripts/verify-preview-profile.cjs
           node scripts/verify-banana-test-preview.mjs
       - name: Verify Expo account access before requesting a build
