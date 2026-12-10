@@ -23,6 +23,9 @@ function verify(config) {
   assert.equal(production.environment, 'production', 'Production environment must be distinct');
   assert.equal(production.channel, 'production', 'Production must use the production update channel');
   assert.equal(production.android?.buildType, 'app-bundle', 'Production Android must use an app bundle');
+  assert.ok(production.autoSubmit === undefined || production.autoSubmit === false, 'Production autoSubmit must be false or absent');
+  assert.ok(!Object.hasOwn(production, 'env') || (production.env !== null && typeof production.env === 'object' && !Array.isArray(production.env) && Object.keys(production.env).length === 0), 'Production must not embed inline or malformed environment variables');
+  assert.ok(!preview.ios || !Object.hasOwn(preview.ios, 'simulator') || preview.ios.simulator === false, 'Preview iOS must target physical devices');
   assert.notEqual(preview.channel, production.channel, 'Preview must not receive production updates');
   assert.notEqual(preview.environment, production.environment, 'Preview must not use production environment');
   assert.ok(!Object.hasOwn(preview, 'env') || (preview.env !== null && typeof preview.env === 'object' && !Array.isArray(preview.env) && Object.keys(preview.env).length === 0), 'Preview must not set inline or malformed environment variables');
