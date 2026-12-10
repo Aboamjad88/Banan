@@ -49,3 +49,23 @@ test('valid zero and positive prices pass validation and reach authentication', 
     assert.deepEqual(update.calls, ['auth']);
   }
 });
+
+test('listing creation rejects unsafe seller IDs before authentication and storage writes', async () => {
+  for (const seller of ['../other', 'seller/other', 'seller\\\\other', '%2e%2e', '', ' seller', 'seller?', 'x'.repeat(129), null, undefined]) {
+    const { client, calls } = forbiddenClient();
+    await assert.rejects(
+      postListing(client, seller, 'listing1', validInput, [jpeg]),
+      /Invalid listing seller ID/,
+      String(seller),
+    );
+    assert.deepEqual(calls, []);
+  }
+});
+
+test('safe seller IDs still proceed to authentication', async () => {
+  for (const seller of ['seller', '123e4567-e89b-12d3-a456-426614174000', 'seller_1']) {
+    const { client, calls } = forbiddenClient();
+    await assert.rejects(postListing(client, seller, 'listing1', validInput, [jpeg]), /unexpected auth/);
+    assert.deepEqual(calls, ['auth']);
+  }
+});
