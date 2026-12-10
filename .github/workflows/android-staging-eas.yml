@@ -61,7 +61,12 @@ jobs:
           esac
           case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in
             *[[:space:]]*) echo 'Invalid whitespace in staging publishable key'; exit 1 ;;
-            sb_publishable_?*) ;;
+            sb_publishable_?*)
+              suffix="${STAGING_SUPABASE_PUBLISHABLE_KEY#sb_publishable_}"
+              case "$suffix" in
+                *[!A-Za-z0-9_-]*) echo 'Invalid characters in staging publishable key; refusing build'; exit 1 ;;
+              esac
+              ;;
             *) echo 'Expected Supabase publishable key, never a service-role key'; exit 1 ;;
           esac
       - name: Verify the staging project URL is not the production project
