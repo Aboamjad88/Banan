@@ -67,3 +67,17 @@ test('native listing edits reject impersonation and signed-out sessions before d
     error => error === authError);
   assert.equal(writes, 0);
 });
+
+
+test('native listing rejects malformed sold values before authentication or writes', async () => {
+  const client = {
+    auth: { getUser() { throw new Error('Unexpected auth access'); } },
+    from() { throw new Error('Unexpected database access'); },
+  };
+  for (const sold of ['true', 'false', 1, 0, null, undefined, {}, []]) {
+    await assert.rejects(
+      updateOwnedListing(client, 'listing', 'seller', { sold }),
+      /Invalid listing update fields/,
+    );
+  }
+});
