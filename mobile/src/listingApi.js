@@ -51,6 +51,11 @@ export async function postListing(client, userId, id, input, photos) {
   if (typeof id !== 'string' || id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(id)) {
     throw new Error('Invalid listing ID');
   }
+  // Seller IDs are embedded in Storage object keys. Reject path separators and
+  // encoded or control characters before authentication or any database writes.
+  if (typeof userId !== 'string' || userId.length > 128 || !/^[A-Za-z0-9_-]+$/.test(userId)) {
+    throw new Error('Invalid listing seller ID');
+  }
   // Reject invalid photo counts before creating a draft or uploading any files.
   // The marketplace supports at most four photos per listing.
   if (!Array.isArray(photos) || photos.length < 1 || photos.length > 4) {
