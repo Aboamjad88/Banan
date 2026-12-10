@@ -39,6 +39,19 @@ export async function signListingPhotos(client, paths) {
         signedUrl.startsWith('/object/sign/') && !signedUrl.startsWith('//'))) {
       throw new Error('Invalid signed photo URL');
     }
+    // Signed tokens must never be sent to a different origin through URL
+    // userinfo, backslash normalization, or a fragment-bearing redirect.
+    // Storage returns either an HTTPS URL or a root-relative signed path.
+    if (signedUrl.includes('\\\\') || signedUrl.includes('#')) {
+      throw new Error('Invalid signed photo URL');
+    }
+    if (signedUrl.startsWith('https://')) {
+      let parsed;
+      try { parsed = new URL(signedUrl); } catch { throw new Error('Invalid signed photo URL'); }
+      if (parsed.username || parsed.password || parsed.protocol !== 'https:') {
+        throw new Error('Invalid signed photo URL');
+      }
+    }
     urls.set(path, signedUrl);
   }
   return urls;
