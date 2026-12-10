@@ -39,13 +39,16 @@ export const sessionStorage = {
       if (part === null) return null;
       result += part;
     }
-    return decodeURIComponent(result);
+    // Partial or corrupted chunks must not crash session restoration.
+    try { return decodeURIComponent(result); } catch { return null; }
   },
 
   /** @param {string} key @param {string} value */
   async setItem(key, value) {
     const previous = await readManifest(key);
     const chunks = encodeURIComponent(value).match(/.{1,1500}/g) || [''];
+    // readManifest intentionally caps chunk counts; never write an unreadable session.
+    if (chunks.length > 256) throw new Error('Session exceeds secure storage limit');
     const manifest = { id: randomUUID(), parts: chunks.length };
     try {
       for (const [index, chunk] of chunks.entries()) {
