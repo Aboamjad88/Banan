@@ -82,3 +82,31 @@ test('visible Unicode messages and ordinary line breaks remain valid', async () 
   await sendChatMessage(client, valid);
   assert.deepEqual(client.calls, [valid]);
 });
+
+test('duplicate lookup errors are propagated instead of reporting delivery', async () => {
+  const duplicate = { code: '23505' };
+  const lookupError = new Error('Message lookup denied');
+  const client = clientWithResult(duplicate, { id: message.id });
+  client.from = () => ({
+    insert: () => ({ error: duplicate }),
+    select: () => ({
+      eq() { return this; },
+      maybeSingle: () => ({ data: { id: message.id }, error: lookupError }),
+    }),
+  });
+  await assert.rejects(sendChatMessage(client, message), error => error === lookupError);
+});
+
+test('duplicate IDs with mismatched stored message fields are not acknowledged', async () => {
+  const duplicate = { code: '23505' };
+  const client = clientWithResult(duplicate, { id: 'different-message-id' });
+  await assert.rejects(sendChatMessage(client, message), error => error === duplicate);
+  assert.deepEqual(client.filters, message);
+});
+
+test('non-duplicate insertion errors never attempt a delivery lookup', async () => {
+  const denied = { code: '42501', message: 'Permission denied' };
+  const client = clientWithResult(denied, { id: message.id });
+  await assert.rejects(sendChatMessage(client, message), error => error === denied);
+  assert.deepEqual(client.filters, {});
+});
