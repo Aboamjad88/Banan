@@ -14,7 +14,18 @@ async function clearParts(key, manifest) {
 /** @param {string} key @returns {Promise<Manifest|null>} */
 async function readManifest(key) {
   const value = await SecureStore.getItemAsync(key, settings);
-  return value === null ? null : JSON.parse(value);
+  if (value === null) return null;
+  // A corrupt manifest must never trigger unbounded SecureStore reads or
+  // construct arbitrary storage keys from attacker-controlled metadata.
+  let manifest;
+  try { manifest = JSON.parse(value); } catch { return null; }
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest) ||
+      typeof manifest.id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(manifest.id) ||
+      !Number.isInteger(manifest.parts) || manifest.parts < 1 || manifest.parts > 256) {
+    return null;
+  }
+  return manifest;
 }
 
 export const sessionStorage = {
