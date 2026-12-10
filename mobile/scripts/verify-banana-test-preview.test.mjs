@@ -133,3 +133,15 @@ test('rejects simulator-only iOS preview while allowing device builds', () => {
   device.build.preview.ios = { simulator: false };
   assert.deepEqual(validatePreviewConfig(device, app), []);
 });
+
+
+test('fails closed on nonboolean iOS simulator flags in preview', () => {
+  for (const value of ['true', 'false', 1, 0, null, {}, []]) {
+    const malformed = structuredClone(eas);
+    malformed.build.preview.ios = { simulator: value };
+    assert.ok(validatePreviewConfig(malformed, app).some(error => error.includes('physical devices')), `accepted simulator=${JSON.stringify(value)}`);
+  }
+  const omitted = structuredClone(eas);
+  omitted.build.preview.ios = {};
+  assert.deepEqual(validatePreviewConfig(omitted, app), []);
+});
