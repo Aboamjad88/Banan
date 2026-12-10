@@ -160,6 +160,11 @@ export async function updateOwnedListing(client, id, userId, values) {
     (typeof values.price !== 'number' || !Number.isFinite(values.price) || values.price < 0)) {
     throw new Error('Invalid listing price');
   }
+  // Reject malformed seller IDs before authentication or database writes.
+  // Keep the same canonical ID contract used by listing creation.
+  if (typeof userId !== 'string' || userId.length > 128 || !/^[A-Za-z0-9_-]+$/.test(userId)) {
+    throw new Error('Invalid listing seller ID');
+  }
   // The caller's seller ID is not proof of ownership. Check the authenticated
   // account before issuing the write; database RLS is still authoritative.
   const { data: authData, error: authError } = await client.auth.getUser();
@@ -177,6 +182,11 @@ export async function updateOwnedListing(client, id, userId, values) {
 export async function deleteOwnedListing(client, id, userId) {
   if (typeof id !== 'string' || id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(id)) {
     throw new Error('Invalid listing ID');
+  }
+  // Reject malformed seller IDs before authentication or database writes.
+  // Keep the same canonical ID contract used by listing creation.
+  if (typeof userId !== 'string' || userId.length > 128 || !/^[A-Za-z0-9_-]+$/.test(userId)) {
+    throw new Error('Invalid listing seller ID');
   }
   // Never trust the caller-supplied seller ID for destructive operations.
   // RLS remains the final authority, but reject impersonation before any delete.
