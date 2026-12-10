@@ -206,6 +206,17 @@ jobs:
             exit 1
           fi
           echo 'Exported Android bundle contains no configured production Supabase URL'
+      - name: Reject production publishable key in exported Android bundle
+        env:
+          PRODUCTION_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" || { echo 'Missing production publishable key comparison; refusing build'; exit 1; }
+          test -d /tmp/banana-staging-android-export || { echo 'Missing exported Android bundle'; exit 1; }
+          if grep -R -F -q -- "$PRODUCTION_SUPABASE_PUBLISHABLE_KEY" /tmp/banana-staging-android-export; then
+            echo 'Production publishable key found in staging Android export; refusing build'
+            exit 1
+          fi
+          echo 'Exported Android bundle contains no configured production publishable key'
       - name: Reject Supabase secret keys in exported Android bundle
         run: |
           test -d /tmp/banana-staging-android-export || { echo 'Missing exported Android bundle'; exit 1; }
