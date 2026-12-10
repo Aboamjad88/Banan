@@ -110,3 +110,23 @@ test('non-duplicate insertion errors never attempt a delivery lookup', async () 
   await assert.rejects(sendChatMessage(client, message), error => error === denied);
   assert.deepEqual(client.filters, {});
 });
+
+test('noncanonical message, chat, and sender IDs are rejected before authentication or database access', async () => {
+  const invalidIds = ['', ' ', '../other', 'other/chat', 'other\\\\chat', '%2e%2e', 'a?b', 'a#b', 'a.b', 'a'.repeat(129), '\\u0000id'];
+  for (const field of ['id', 'chat_id', 'sender_id']) {
+    for (const value of invalidIds) {
+      const client = clientWithResult(null, null);
+      client.auth.getUser = async () => { throw new Error('Authentication must not be reached'); };
+      await assert.rejects(sendChatMessage(client, { ...message, [field]: value }), /Invalid chat message fields/, field + ': ' + value);
+      assert.deepEqual(client.calls, []);
+    }
+  }
+});
+
+test('canonical UUID-like IDs remain valid', async () => {
+  const client = clientWithResult(null, null);
+  const valid = { ...message, id: 'e6b1a09a-342e-4d2a-a1bb-43ce947c5d20', chat_id: 'chat_42', sender_id: 'sender-42' };
+  client.auth.getUser = async () => ({ data: { user: { id: valid.sender_id } }, error: null });
+  await sendChatMessage(client, valid);
+  assert.deepEqual(client.calls, [valid]);
+});
