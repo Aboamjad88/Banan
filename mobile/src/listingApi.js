@@ -54,6 +54,12 @@ export async function postListing(client, userId, id, input, photos) {
   if (photos.some(bytes => !(bytes instanceof ArrayBuffer) || bytes.byteLength === 0)) {
     throw new Error('Listing photos must be non-empty ArrayBuffers');
   }
+  // Bound upload size before creating a draft or allocating an upload request.
+  // Four photos of up to 20 MiB each are permitted; larger files must be resized.
+  const maxPhotoBytes = 20 * 1024 * 1024;
+  if (photos.some(bytes => bytes.byteLength > maxPhotoBytes)) {
+    throw new Error('Listing photos must not exceed 20 MiB each');
+  }
   if (photos.some(bytes => {
     const view = new Uint8Array(bytes);
     return view.length < 5 || view[0] !== 0xff || view[1] !== 0xd8 ||
