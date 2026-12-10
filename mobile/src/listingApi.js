@@ -121,7 +121,8 @@ export async function updateOwnedListing(client, id, userId, values) {
   // ownership, moderation, publication, or photo metadata to the database.
   const allowed = new Set(['title', 'description', 'city', 'category', 'price', 'sold']);
   if (!values || typeof values !== 'object' || Array.isArray(values) ||
-    !Object.keys(values).length || Object.keys(values).some(key => !allowed.has(key))) {
+    !Object.keys(values).length || Object.keys(values).some(key => !allowed.has(key)) ||
+    (Object.hasOwn(values, 'sold') && typeof values.sold !== 'boolean')) {
     throw new Error('Invalid listing update fields');
   }
   // The caller's seller ID is not proof of ownership. Check the authenticated
