@@ -89,6 +89,9 @@ test('signed photo URLs reject unsafe schemes and ambiguous network locations', 
   for (const signedUrl of [
     'http://example.test/photo', 'javascript:alert(1)', 'data:image/jpeg;base64,AAAA',
     '//evil.test/photo', 'https://', 'https:///missing-host',
+    'https://user@evil.test/photo', 'https://user:pass@example.test/photo',
+    'https://example.test/photo#fragment', 'https://example.test\\@evil.test/photo',
+    '/object/sign/photos/owner/listing/0.jpg#fragment',
     'https://example.test/photo\nheader', ' https://example.test/photo',
     '/other/endpoint', '/object/sign/unsafe\rpath',
   ]) {
