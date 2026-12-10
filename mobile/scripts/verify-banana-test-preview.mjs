@@ -22,6 +22,8 @@ export function validatePreviewConfig(eas, app) {
   if (typeof preview?.channel !== 'string' || !preview.channel.trim()) errors.push('Preview channel must be explicitly set');
   if (!production || production.environment !== 'production' || production.channel !== 'production') errors.push('Production must have an explicit production environment and production channel');
   if (production?.extends !== undefined) errors.push('Production must not inherit another build profile');
+  if (production && production.autoSubmit !== undefined && production.autoSubmit !== false) errors.push('Production autoSubmit must be false or absent to prevent accidental store submission');
+  if (production && Object.hasOwn(production, 'env') && (production.env === null || typeof production.env !== 'object' || Array.isArray(production.env) || Object.keys(production.env).length > 0)) errors.push('Production must not contain inline or malformed environment variables');
   if (production?.android?.buildType !== 'app-bundle') errors.push('Production Android must build an app bundle');
   if (preview?.channel && preview.channel === production?.channel) errors.push('Preview and production channels must differ');
   if (preview?.environment === production?.environment) errors.push('Preview and production environments must differ');
