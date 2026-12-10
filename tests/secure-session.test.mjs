@@ -45,3 +45,20 @@ test('interrupted replacement leaves the previous session readable', async () =>
   assert.equal(await adapter.getItem('session'), 'previous');
   assert.deepEqual([...entries.keys()].sort(), ['session', 'session.00000000-0000-4000-8000-000000000001.0']);
 });
+
+test('corrupted encoded session returns null instead of crashing', async () => {
+  const { adapter, entries } = fixture();
+  await adapter.setItem('session', 'valid');
+  const manifest = JSON.parse(entries.get('session'));
+  entries.set('session.' + manifest.id + '.0', '%invalid');
+  assert.equal(await adapter.getItem('session'), null);
+});
+
+test('oversized sessions are rejected without overwriting the existing session', async () => {
+  const { adapter, entries } = fixture();
+  await adapter.setItem('session', 'previous');
+  const before = [...entries];
+  await assert.rejects(adapter.setItem('session', 'x'.repeat(1500 * 257)), /secure storage limit/);
+  assert.deepEqual([...entries], before);
+  assert.equal(await adapter.getItem('session'), 'previous');
+});
