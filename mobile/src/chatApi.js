@@ -9,9 +9,9 @@ export async function sendChatMessage(client, message) {
   if (!message || typeof message !== 'object' || Array.isArray(message) ||
       Object.keys(message).length !== allowed.size ||
       Object.keys(message).some(key => !allowed.has(key)) ||
-      typeof message.id !== 'string' || !message.id.trim() ||
-      typeof message.chat_id !== 'string' || !message.chat_id.trim() ||
-      typeof message.sender_id !== 'string' || !message.sender_id.trim() ||
+      typeof message.id !== 'string' || message.id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(message.id) ||
+      typeof message.chat_id !== 'string' || message.chat_id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(message.chat_id) ||
+      typeof message.sender_id !== 'string' || message.sender_id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(message.sender_id) ||
       typeof message.body !== 'string' || !message.body.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim() ||
       /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(message.body) || message.body.length > 1000) {
     throw new Error('Invalid chat message fields');
