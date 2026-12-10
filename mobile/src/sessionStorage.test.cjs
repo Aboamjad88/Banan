@@ -2,7 +2,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 
 const UUID = '123e4567-e89b-42d3-a456-426614174000';
@@ -17,7 +16,7 @@ function harness(manifest) {
     async setItemAsync() {},
     async deleteItemAsync() {},
   };
-  const source = fs.readFileSync(path.join(__dirname, 'sessionStorage.js'), 'utf8')
+  const source = fs.readFileSync(require.resolve('./sessionStorage.js'), 'utf8')
     .replace(/^import .*;\r?\n/gm, '')
     .replace('export const sessionStorage =', 'const sessionStorage =')
     + '\nthis.sessionStorage = sessionStorage;';
