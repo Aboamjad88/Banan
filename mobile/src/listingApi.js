@@ -42,7 +42,7 @@ export async function signListingPhotos(client, paths) {
     // Signed tokens must never be sent to a different origin through URL
     // userinfo, backslash normalization, or a fragment-bearing redirect.
     // Storage returns either an HTTPS URL or a root-relative signed path.
-    if (signedUrl.includes('\\\\') || signedUrl.includes('#')) {
+    if (signedUrl.includes('\\') || signedUrl.includes('#')) {
       throw new Error('Invalid signed photo URL');
     }
     if (signedUrl.startsWith('https://')) {
