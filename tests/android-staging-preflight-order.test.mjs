@@ -21,6 +21,7 @@ test('all staging safety checks precede the manual EAS cloud build', () => {
     'Require commit-specific approval of remote EAS preview environment',
     'Verify Expo project and Android package identity before cloud build',
     'Validate EAS preview APK profile before cloud build',
+    'Run shared native preview validators before cloud build',
     'Verify Expo account access before requesting a build',
     'Reject local Expo environment files before dependency install or export',
     'Install dependencies',
@@ -56,4 +57,17 @@ test('cloud build waits for completion and cannot automatically submit', () => {
   assert.match(command, /--platform android\b/);
   assert.match(command, /--profile preview\b/);
   assert.doesNotMatch(command, /--no-wait|--auto-submit|--submit/);
+});
+
+
+test('shared native preview validators run before any paid build without requiring a new production-ref variable', () => {
+  const preflight = stepIndex('Run shared native preview validators before cloud build');
+  const build = stepIndex('Start internal Android preview build (manual trigger only)');
+  const block = workflow.slice(preflight, stepIndex('Verify Expo account access before requesting a build'));
+  assert.ok(preflight < build);
+  assert.match(block, /node scripts\/verify-preview-profile\.cjs/);
+  assert.match(block, /node scripts\/verify-banana-test-preview\.mjs/);
+  assert.match(block, /PRODUCTION_SUPABASE_URL: \$\{\{ vars\.PRODUCTION_SUPABASE_URL \}\}/);
+  assert.match(block, /export PRODUCTION_SUPABASE_PROJECT_REF=/);
+  assert.doesNotMatch(block, /vars\.PRODUCTION_SUPABASE_PROJECT_REF/);
 });
