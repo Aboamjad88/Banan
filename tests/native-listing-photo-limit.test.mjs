@@ -100,7 +100,7 @@ test('20 MiB JPEG is not rejected by the photo-size guard', async () => {
   bytes.set([0xff, 0xd8, 0xff], 0);
   bytes.set([0xff, 0xd9], bytes.length - 2);
   await assert.rejects(
-    postListing(client, 'seller', 'listing', { title: 'Test' }, [bytes.buffer]),
+    postListing(client, 'seller', 'listing', { title: 'Test', price: 0 }, [bytes.buffer]),
     /Listing seller does not match authenticated user/,
   );
 });
