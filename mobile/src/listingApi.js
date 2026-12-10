@@ -82,6 +82,10 @@ export async function postListing(client, userId, id, input, photos) {
     !Object.keys(input).length || Object.keys(input).some(key => !editableFields.has(key))) {
     throw new Error('Invalid listing creation fields');
   }
+  // Reject non-finite, negative, or non-numeric prices before any draft write.
+  if (typeof input.price !== 'number' || !Number.isFinite(input.price) || input.price < 0) {
+    throw new Error('Invalid listing price');
+  }
   // A caller-provided seller ID is not proof of identity. Authenticate before
   // creating drafts or uploading photos; RLS remains authoritative.
   const { data: authData, error: authError } = await client.auth.getUser();
@@ -132,6 +136,11 @@ export async function updateOwnedListing(client, id, userId, values) {
     !Object.keys(values).length || Object.keys(values).some(key => !allowed.has(key)) ||
     (Object.hasOwn(values, 'sold') && typeof values.sold !== 'boolean')) {
     throw new Error('Invalid listing update fields');
+  }
+  // Reject malformed prices before authentication or database updates.
+  if (Object.hasOwn(values, 'price') &&
+    (typeof values.price !== 'number' || !Number.isFinite(values.price) || values.price < 0)) {
+    throw new Error('Invalid listing price');
   }
   // The caller's seller ID is not proof of ownership. Check the authenticated
   // account before issuing the write; database RLS is still authoritative.
