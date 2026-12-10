@@ -31,6 +31,14 @@ export async function signListingPhotos(client, paths) {
     seen.add(path);
     if (photoError) continue;
     if (typeof signedUrl !== 'string' || !signedUrl) continue;
+    // Never render an insecure or executable URL supplied by a malformed
+    // Storage response. Supabase may return HTTPS URLs or root-relative paths.
+    // Protocol-relative URLs and control characters are not safe fallbacks.
+    if (/[\u0000-\u0020\u007f]/.test(signedUrl) ||
+      !(signedUrl.startsWith('https://') && /^https:\/\/[^/?#]+(?:[/?#]|$)/.test(signedUrl) ||
+        signedUrl.startsWith('/object/sign/') && !signedUrl.startsWith('//'))) {
+      throw new Error('Invalid signed photo URL');
+    }
     urls.set(path, signedUrl);
   }
   return urls;
