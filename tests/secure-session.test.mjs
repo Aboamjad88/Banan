@@ -19,7 +19,7 @@ function fixture() {
     deleteItemAsync: async key => { entries.delete(key); },
   };
   const adapter = new Function('SecureStore', 'randomUUID', source + '\nreturn sessionStorage;')(
-    store, () => String(++nextId),
+    store, () => `00000000-0000-4000-8000-${String(++nextId).padStart(12, '0')}`,
   );
   return { adapter, entries, failWhenWriting(key) { failOnKey = key; } };
 }
@@ -31,7 +31,7 @@ test('large sessions round trip and superseded tokens are removed', async () => 
   await adapter.setItem('session', large);
   assert.equal(await adapter.getItem('session'), large);
   await adapter.setItem('session', 'updated');
-  assert.deepEqual([...entries.keys()].sort(), ['session', 'session.2.0']);
+  assert.deepEqual([...entries.keys()].sort(), ['session', 'session.00000000-0000-4000-8000-000000000002.0']);
   assert.equal(await adapter.getItem('session'), 'updated');
   await adapter.removeItem('session');
   assert.deepEqual([...entries], []);
@@ -43,5 +43,5 @@ test('interrupted replacement leaves the previous session readable', async () =>
   failWhenWriting('session');
   await assert.rejects(adapter.setItem('session', 'next'.repeat(900)), /unavailable/);
   assert.equal(await adapter.getItem('session'), 'previous');
-  assert.deepEqual([...entries.keys()].sort(), ['session', 'session.1.0']);
+  assert.deepEqual([...entries.keys()].sort(), ['session', 'session.00000000-0000-4000-8000-000000000001.0']);
 });
