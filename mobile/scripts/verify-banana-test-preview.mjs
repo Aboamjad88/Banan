@@ -13,7 +13,7 @@ export function validatePreviewConfig(eas, app) {
   if (preview?.channel !== 'banana-test-preview') errors.push('Preview must use the dedicated banana-test-preview update channel');
   if (preview?.distribution !== 'internal') errors.push('Preview must use internal distribution');
   if (preview?.android?.buildType !== 'apk') errors.push('Preview Android must build an APK');
-  if (preview?.ios?.simulator === true) errors.push('Preview iOS must target physical devices, not the simulator');
+  if (preview?.ios && Object.hasOwn(preview.ios, 'simulator') && preview.ios.simulator !== false) errors.push('Preview iOS must target physical devices, not the simulator');
   if (preview?.android && Object.hasOwn(preview.android, 'gradleCommand')) errors.push('Preview must not override the Android APK build with a Gradle command');
   if (preview && preview.developmentClient !== undefined && preview.developmentClient !== false) errors.push('Preview development-client flag must be false or absent');
   if (preview && preview.autoSubmit !== undefined && preview.autoSubmit !== false) errors.push('Preview autoSubmit must be false or absent');
