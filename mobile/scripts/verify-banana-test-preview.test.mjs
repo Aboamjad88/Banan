@@ -123,3 +123,13 @@ test('rejects malformed preview boolean flags and unsafe production profiles', (
     assert.ok(validatePreviewConfig(bad, app).length > 0);
   }
 });
+
+test('rejects simulator-only iOS preview while allowing device builds', () => {
+  const simulator = structuredClone(eas);
+  simulator.build.preview.ios = { simulator: true };
+  assert.ok(validatePreviewConfig(simulator, app).some(error => error.includes('physical devices')));
+
+  const device = structuredClone(eas);
+  device.build.preview.ios = { simulator: false };
+  assert.deepEqual(validatePreviewConfig(device, app), []);
+});
