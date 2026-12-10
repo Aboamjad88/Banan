@@ -211,7 +211,7 @@ test('staging key guard executes safely against valid and invalid key values', a
   assert.ok(step, 'Staging environment validation step must exist');
   const validation = step.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('\n      - name: ')[0];
   assert.ok(validation, 'Staging publishable key shell guard must exist');
-  const shellGuard = 'case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in' + validation.split('\n          esac\n')[0] + '\n          esac';
+  const shellGuard = 'case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in' + validation.slice(0, validation.lastIndexOf('\n          esac') + '\n          esac'.length);
   const cases = [
     ['sb_publishable_test123', true],
     ['sb_publishable_', false],
