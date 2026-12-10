@@ -182,7 +182,9 @@ test('production Supabase URL must contain exactly one lowercase project ref bef
 
 test('staging build rejects a publishable key with no suffix', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
-  const validation = workflow.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('esac')[0];
+  const step = workflow.split('      - name: Validate Expo authentication and staging environment\\n')[1]?.split(/\\n      - name: /)[0];
+  assert.ok(step, 'Staging environment validation step must exist');
+  const validation = step.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('\\n      - name: ')[0];
   assert.ok(validation, 'Publishable key validation must exist');
   assert.match(validation, /sb_publishable_\?\*\) ;;/, 'A nonempty suffix must be required');
   assert.doesNotMatch(validation, /\bsb_publishable_\*\) ;;/, 'Empty suffix must not be accepted');
@@ -191,7 +193,9 @@ test('staging build rejects a publishable key with no suffix', async () => {
 
 test('Android staging build rejects whitespace in the Supabase publishable key', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
-  const validation = workflow.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('esac')[0];
+  const step = workflow.split('      - name: Validate Expo authentication and staging environment\\n')[1]?.split(/\\n      - name: /)[0];
+  assert.ok(step, 'Staging environment validation step must exist');
+  const validation = step.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('\\n      - name: ')[0];
   assert.ok(validation, 'Publishable key validation must exist');
   const rejectWhitespace = validation.indexOf('*[[:space:]]*)');
   const acceptPublishable = validation.indexOf('sb_publishable_?*)');
@@ -203,9 +207,11 @@ test('Android staging build rejects whitespace in the Supabase publishable key',
 test('staging key guard executes safely against valid and invalid key values', async () => {
   const { spawnSync } = await import('node:child_process');
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
-  const validation = workflow.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('esac')[0];
+  const step = workflow.split('      - name: Validate Expo authentication and staging environment\\n')[1]?.split(/\\n      - name: /)[0];
+  assert.ok(step, 'Staging environment validation step must exist');
+  const validation = step.split('case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in')[1]?.split('\\n      - name: ')[0];
   assert.ok(validation, 'Staging publishable key shell guard must exist');
-  const shellGuard = 'case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in' + validation + 'esac';
+  const shellGuard = 'case "$STAGING_SUPABASE_PUBLISHABLE_KEY" in' + validation.split('\\n          esac')[0] + '\\n          esac';
   const cases = [
     ['sb_publishable_test123', true],
     ['sb_publishable_', false],
