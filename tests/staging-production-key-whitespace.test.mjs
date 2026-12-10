@@ -20,7 +20,10 @@ test('production publishable key comparison rejects whitespace and invalid keys 
     ['sb_publishable_a' + String.fromCharCode(9) + 'b', false],
     ['sb_publishable_a' + String.fromCharCode(10) + 'b', false],
     ['sb_secret_invalid', false],
-    ['sb_publishable_ok!', true],
+    ['sb_publishable_ok!', false],
+    ['sb_publishable_ok/other', false],
+    ['sb_publishable_ok$bad', false],
+    ['sb_publishable_valid_ABC-123', true],
   ]) {
     const result = spawnSync('sh', ['-c', script], {
       env: { ...process.env, PRODUCTION_SUPABASE_PUBLISHABLE_KEY: key },
