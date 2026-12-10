@@ -82,3 +82,31 @@ test('noncanonical and traversal photo paths never reach storage signing', async
     assert.equal(client.calls.length, 0, path);
   }
 });
+
+
+test('signed photo URLs reject unsafe schemes and ambiguous network locations', async () => {
+  const path = 'owner/listing/0.jpg';
+  for (const signedUrl of [
+    'http://example.test/photo', 'javascript:alert(1)', 'data:image/jpeg;base64,AAAA',
+    '//evil.test/photo', 'https://', 'https:///missing-host',
+    'https://example.test/photo\nheader', ' https://example.test/photo',
+    '/other/endpoint', '/object/sign/unsafe\rpath',
+  ]) {
+    await assert.rejects(
+      signListingPhotos(clientWithResponse([{ path, signedUrl }]), [path]),
+      /Invalid signed photo URL/,
+      signedUrl,
+    );
+  }
+});
+
+test('signed photo URLs accept secure HTTPS and Supabase relative signed paths', async () => {
+  const path = 'owner/listing/0.jpg';
+  for (const signedUrl of [
+    'https://example.test/storage/v1/object/sign/photos/owner/listing/0.jpg?token=abc',
+    '/object/sign/photos/owner/listing/0.jpg?token=abc',
+  ]) {
+    const result = await signListingPhotos(clientWithResponse([{ path, signedUrl }]), [path]);
+    assert.equal(result.get(path), signedUrl);
+  }
+});
