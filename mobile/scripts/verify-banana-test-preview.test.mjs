@@ -183,3 +183,30 @@ test('simulator profile cannot escape Banana-Test isolation', () => {
     assert.notDeepEqual(validatePreviewConfig(config, app), []);
   }
 });
+
+
+test('simulator rejects unsafe build overrides and requires simulator target', () => {
+  const baseline = structuredClone(eas);
+  baseline.build.simulator = { extends: 'preview', ios: { simulator: true } };
+  assert.deepEqual(validatePreviewConfig(baseline, app), []);
+  for (const mutate of [
+    s => { s.build.simulator.autoIncrement = true; },
+    s => { s.build.simulator.autoIncrement = 'false'; },
+    s => { s.build.simulator.developmentClient = true; },
+    s => { s.build.simulator.developmentClient = 'false'; },
+    s => { s.build.simulator.distribution = 'store'; },
+    s => { s.build.simulator.android = { buildType: 'app-bundle' }; },
+    s => { s.build.simulator.ios = { simulator: false }; },
+    s => { s.build.simulator.ios = {}; },
+  ]) {
+    const config = structuredClone(baseline);
+    mutate(config);
+    assert.notDeepEqual(validatePreviewConfig(config, app), []);
+  }
+  const safe = structuredClone(baseline);
+  safe.build.simulator.autoIncrement = false;
+  safe.build.simulator.developmentClient = false;
+  safe.build.simulator.distribution = 'internal';
+  safe.build.simulator.android = { buildType: 'apk' };
+  assert.deepEqual(validatePreviewConfig(safe, app), []);
+});
