@@ -163,3 +163,23 @@ test('production profile cannot silently auto-submit or embed credentials', () =
   safe.build.production.env = {};
   assert.deepEqual(validatePreviewConfig(safe, app), []);
 });
+
+test('simulator profile cannot escape Banana-Test isolation', () => {
+  const baseline = structuredClone(eas);
+  baseline.build.simulator = { extends: 'preview', ios: { simulator: true } };
+  assert.deepEqual(validatePreviewConfig(baseline, app), []);
+  const mutations = [
+    s => { s.build.simulator.extends = 'production'; },
+    s => { s.build.simulator.environment = 'production'; },
+    s => { s.build.simulator.channel = 'production'; },
+    s => { s.build.simulator.env = { EXPO_PUBLIC_SUPABASE_URL: 'https://example.org' }; },
+    s => { s.build.simulator.autoSubmit = true; },
+    s => { s.build.simulator.android = { gradleCommand: ':app:bundleRelease' }; },
+    s => { s.build.simulator = null; },
+  ];
+  for (const mutate of mutations) {
+    const config = structuredClone(baseline);
+    mutate(config);
+    assert.notDeepEqual(validatePreviewConfig(config, app), []);
+  }
+});
