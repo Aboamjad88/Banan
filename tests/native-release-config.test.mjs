@@ -88,8 +88,8 @@ test('Android staging workflow cannot accidentally submit or expose secrets in l
 
 test('staging build verifies Expo identity before requesting cloud build', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
-  const identity = workflow.indexOf('eas-cli@latest whoami');
-  const build = workflow.indexOf('eas-cli@latest build --platform android --profile preview');
+  const identity = workflow.indexOf('eas-cli@16.28.0 whoami');
+  const build = workflow.indexOf('eas-cli@16.28.0 build --platform android --profile preview');
   assert.ok(identity > 0, 'Expo identity preflight must exist');
   assert.ok(build > identity, 'Expo identity must be checked before starting a build');
   assert.match(workflow, /Verify Expo account access before requesting a build/);
@@ -98,7 +98,7 @@ test('staging build verifies Expo identity before requesting cloud build', async
 test('Android staging workflow exports a bundle before requesting a paid cloud build', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   const exportIndex = workflow.indexOf('expo export --platform android');
-  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  const buildIndex = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(exportIndex > 0, 'Android staging bundle preflight must exist');
   assert.ok(buildIndex > exportIndex, 'Android bundle export must finish before cloud build');
   assert.match(workflow, /Verify Android JavaScript bundle before cloud build/);
@@ -150,7 +150,7 @@ test('staging build refuses an invalid production Supabase URL before comparing 
 test('Android staging workflow runs safety tests before any cloud build', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   const testsIndex = workflow.indexOf('node --test ../tests/*.test.mjs');
-  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  const buildIndex = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(testsIndex > 0, 'Safety test preflight must exist');
   assert.ok(buildIndex > testsIndex, 'Safety tests must run before cloud build');
   assert.match(workflow, /Run JavaScript safety tests before cloud build/);
@@ -161,7 +161,7 @@ test('Android staging workflow checks types and lint before any cloud build', as
   const install = workflow.indexOf('run: npm ci');
   const typecheck = workflow.indexOf('run: npx tsc --noEmit');
   const lint = workflow.indexOf('run: npm run lint');
-  const build = workflow.indexOf('eas-cli@latest build --platform android');
+  const build = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(install > 0, 'Dependencies must be installed');
   assert.ok(typecheck > install, 'TypeScript check must run after dependency installation');
   assert.ok(lint > typecheck, 'Lint must run after TypeScript check');
@@ -301,7 +301,7 @@ test('staging identity guard executes safely for approved and mismatched project
 
 test('manual Android staging build waits for a finished EAS result instead of reporting a queued job as success', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
-  const command = workflow.match(/run: (npx --yes eas-cli@latest build --platform android[^\n]*)/);
+  const command = workflow.match(/run: (npx --yes eas-cli@16.28.0 build --platform android[^\n]*)/);
   assert.ok(command, 'Expected the manual Android staging build command');
   assert.match(command[1], /--profile preview --non-interactive/);
   assert.doesNotMatch(command[1], /--no-wait/, 'A queued EAS job must not be reported as a completed build');
@@ -311,8 +311,8 @@ test('manual staging build verifies fixed Expo project and Android package befor
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   const app = (await load('mobile/app.json')).expo;
   const guard = workflow.indexOf('Verify Expo project and Android package identity before cloud build');
-  const whoami = workflow.indexOf('eas-cli@latest whoami');
-  const build = workflow.indexOf('eas-cli@latest build --platform android');
+  const whoami = workflow.indexOf('eas-cli@16.28.0 whoami');
+  const build = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(guard > 0 && guard < whoami && whoami < build,
     'Expo project identity guard must run before EAS authentication and build');
   assert.equal(app.owner, 'aboamjad');
@@ -330,10 +330,10 @@ test('Android staging build rejects authentication as a different Expo account',
   assert.ok(step, 'Expo authentication gate must exist');
   const script = step.split('        run: |\n')[1];
   assert.ok(script, 'Authentication gate must use a checked shell script');
-  assert.match(script, /account="\$\(npx --yes eas-cli@latest whoami\)"/);
+  assert.match(script, /account="\$\(npx --yes eas-cli@16.28.0 whoami\)"/);
   assert.match(script, /if \[ "\$account" != "aboamjad" \]; then/);
   assert.match(script, /exit 1/);
-  const build = workflow.indexOf('eas-cli@latest build --platform android');
+  const build = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(build > workflow.indexOf('Authenticated Expo account does not match approved project owner'));
 });
 
@@ -363,7 +363,7 @@ test('Android staging export rejects embedded production Supabase URLs before an
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   const exportIndex = workflow.indexOf('expo export --platform android');
   const guardIndex = workflow.indexOf('Reject production Supabase URL in exported Android bundle');
-  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  const buildIndex = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(exportIndex >= 0 && guardIndex > exportIndex && buildIndex > guardIndex,
     'Export inspection must run after bundling and before cloud build');
   const step = workflow.split('      - name: Reject production Supabase URL in exported Android bundle\n')[1]
