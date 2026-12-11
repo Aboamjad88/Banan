@@ -210,3 +210,19 @@ test('simulator rejects unsafe build overrides and requires simulator target', (
   safe.build.simulator.android = { buildType: 'apk' };
   assert.deepEqual(validatePreviewConfig(safe, app), []);
 });
+
+
+test('preview and simulator cannot select local signing credentials', () => {
+  const preview = structuredClone(eas);
+  preview.build.preview.credentialsSource = 'local';
+  assert.ok(validatePreviewConfig(preview, app).some(error => error.includes('Preview credentialsSource')));
+
+  const simulator = structuredClone(eas);
+  simulator.build.simulator = { extends: 'preview', ios: { simulator: true }, credentialsSource: 'local' };
+  assert.ok(validatePreviewConfig(simulator, app).some(error => error.includes('Simulator credentialsSource')));
+
+  const remote = structuredClone(eas);
+  remote.build.preview.credentialsSource = 'remote';
+  remote.build.simulator = { extends: 'preview', ios: { simulator: true }, credentialsSource: 'remote' };
+  assert.deepEqual(validatePreviewConfig(remote, app), []);
+});
