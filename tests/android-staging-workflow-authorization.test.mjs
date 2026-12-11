@@ -35,3 +35,11 @@ test('Android staging build fails closed without approved Banana-Test environmen
   ]) assert.ok(workflow.includes(marker), `Missing staging build safeguard: ${marker}`);
   assert.doesNotMatch(workflow, /eas submit|expo publish|npm publish/);
 });
+
+
+test('Android cloud build uses a reviewed fixed EAS CLI version rather than floating latest', () => {
+  assert.doesNotMatch(workflow, /eas-cli@latest/);
+  const commands = [...workflow.matchAll(/npx --yes eas-cli@([^\\s]+) (?:whoami|build)/g)];
+  assert.equal(commands.length, 2, 'Expected account check and cloud build command');
+  for (const command of commands) assert.equal(command[1], '16.28.0');
+});
