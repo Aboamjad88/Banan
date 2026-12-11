@@ -20,6 +20,15 @@ export function validatePreviewConfig(eas, app) {
   if (preview?.autoIncrement !== false) errors.push('Preview autoIncrement must be explicitly false');
   if (preview && Object.hasOwn(preview, 'env') && (preview.env === null || typeof preview.env !== 'object' || Array.isArray(preview.env) || Object.keys(preview.env).length > 0)) errors.push('Preview must not contain inline or malformed environment variables');
   if (typeof preview?.channel !== 'string' || !preview.channel.trim()) errors.push('Preview channel must be explicitly set');
+  const simulator = eas?.build?.simulator;
+  if (simulator !== undefined) {
+    if (!simulator || typeof simulator !== 'object' || Array.isArray(simulator) || simulator.extends !== 'preview') errors.push('Simulator must extend the isolated preview profile');
+    if (simulator?.environment !== undefined && simulator.environment !== 'preview') errors.push('Simulator must not override the preview EAS environment');
+    if (simulator?.channel !== undefined && simulator.channel !== 'banana-test-preview') errors.push('Simulator must not override the Banana-Test update channel');
+    if (Object.hasOwn(simulator ?? {}, 'env') && (simulator.env === null || typeof simulator.env !== 'object' || Array.isArray(simulator.env) || Object.keys(simulator.env).length > 0)) errors.push('Simulator must not contain inline or malformed environment variables');
+    if (simulator?.autoSubmit !== undefined && simulator.autoSubmit !== false) errors.push('Simulator must not auto-submit');
+    if (simulator?.android?.gradleCommand !== undefined) errors.push('Simulator must not override Android Gradle command');
+  }
   if (!production || production.environment !== 'production' || production.channel !== 'production') errors.push('Production must have an explicit production environment and production channel');
   if (production?.extends !== undefined) errors.push('Production must not inherit another build profile');
   if (production && production.autoSubmit !== undefined && production.autoSubmit !== false) errors.push('Production autoSubmit must be false or absent to prevent accidental store submission');
