@@ -8,7 +8,7 @@ test('remote EAS environment approval is commit-specific and precedes cloud buil
   const name = 'Require commit-specific approval of remote EAS preview environment';
   const step = workflow.split('      - name: ' + name + '\n')[1]?.split(/\n      - name: /)[0];
   assert.ok(step, 'Missing commit-specific EAS environment approval gate');
-  assert.ok(workflow.indexOf(name) < workflow.indexOf('eas-cli@latest build --platform android'),
+  assert.ok(workflow.indexOf(name) < workflow.indexOf('eas-cli@16.28.0 build --platform android'),
     'Approval must happen before cloud build');
   assert.match(step, /vars\.APPROVED_EAS_PREVIEW_BUILD_SHA/);
   assert.match(step, /github\.sha/);
