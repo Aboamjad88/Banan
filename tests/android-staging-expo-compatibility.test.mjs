@@ -19,5 +19,5 @@ test('Expo SDK dependency compatibility is checked after install and before expo
   assert.ok(install < compatibility && compatibility < exportStep && exportStep < build);
   const section = workflow.slice(compatibility, exportStep);
   assert.match(section, /^\s*run: npx expo install --check\s*$/m);
-  assert.doesNotMatch(section, /--fix|--force|--yes|\\bnpm install\\b/);
+  assert.doesNotMatch(section, /--fix|--force|--yes|\bnpm install\b/);
 });
