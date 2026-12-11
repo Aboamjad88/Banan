@@ -27,6 +27,11 @@ export function validatePreviewConfig(eas, app) {
     if (simulator?.channel !== undefined && simulator.channel !== 'banana-test-preview') errors.push('Simulator must not override the Banana-Test update channel');
     if (Object.hasOwn(simulator ?? {}, 'env') && (simulator.env === null || typeof simulator.env !== 'object' || Array.isArray(simulator.env) || Object.keys(simulator.env).length > 0)) errors.push('Simulator must not contain inline or malformed environment variables');
     if (simulator?.autoSubmit !== undefined && simulator.autoSubmit !== false) errors.push('Simulator must not auto-submit');
+    if (simulator?.autoIncrement !== undefined && simulator.autoIncrement !== false) errors.push('Simulator must not auto-increment versions');
+    if (simulator?.developmentClient !== undefined && simulator.developmentClient !== false) errors.push('Simulator must not enable a development client');
+    if (simulator?.distribution !== undefined && simulator.distribution !== 'internal') errors.push('Simulator must retain internal distribution');
+    if (simulator?.android?.buildType !== undefined && simulator.android.buildType !== 'apk') errors.push('Simulator must not override Android APK output');
+    if (simulator?.ios?.simulator !== true) errors.push('Simulator must explicitly target an iOS simulator');
     if (simulator?.android?.gradleCommand !== undefined) errors.push('Simulator must not override Android Gradle command');
   }
   if (!production || production.environment !== 'production' || production.channel !== 'production') errors.push('Production must have an explicit production environment and production channel');
