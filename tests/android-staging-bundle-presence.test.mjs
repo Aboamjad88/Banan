@@ -15,7 +15,7 @@ test('Android export requires the approved Banana-Test URL before EAS cloud buil
   const script = raw.split('\n').filter(Boolean).map(line => line.replace(/^          /, '')).join('\n');
   const exportIndex = workflow.indexOf('expo export --platform android');
   const gateIndex = workflow.indexOf(name);
-  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  const buildIndex = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(exportIndex >= 0 && gateIndex > exportIndex && buildIndex > gateIndex,
     'Export and bundle presence validation must precede cloud build');
 
