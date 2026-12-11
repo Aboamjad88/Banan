@@ -198,6 +198,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Lint mobile app before cloud build
         run: npm run lint
+      - name: Check Expo SDK dependency compatibility before cloud build
+        run: npx expo install --check
       - name: Verify Android JavaScript bundle before cloud build
         env:
           EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
