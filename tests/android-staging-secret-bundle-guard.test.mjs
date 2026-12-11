@@ -6,7 +6,7 @@ test('staging Android build rejects Supabase secret markers in exported bundle b
   const workflow = readFileSync(new URL('../.github/workflows/android-staging-eas.yml', import.meta.url), 'utf8');
   const exportIndex = workflow.indexOf('npx expo export --platform android');
   const guardIndex = workflow.indexOf('Reject Supabase secret keys in exported Android bundle');
-  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  const buildIndex = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(exportIndex >= 0 && guardIndex > exportIndex && buildIndex > guardIndex,
     'Secret scan must run after bundle export and before any cloud build');
   const guard = workflow.slice(guardIndex, workflow.indexOf('      - name:', guardIndex + 10));
