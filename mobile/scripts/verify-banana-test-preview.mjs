@@ -18,6 +18,7 @@ export function validatePreviewConfig(eas, app) {
   if (preview && preview.developmentClient !== undefined && preview.developmentClient !== false) errors.push('Preview development-client flag must be false or absent');
   if (preview && preview.autoSubmit !== undefined && preview.autoSubmit !== false) errors.push('Preview autoSubmit must be false or absent');
   if (preview?.autoIncrement !== false) errors.push('Preview autoIncrement must be explicitly false');
+  if (preview?.credentialsSource !== undefined && preview.credentialsSource !== 'remote') errors.push('Preview credentialsSource must be remote or absent; local signing credentials are not approved for staging');
   if (preview && Object.hasOwn(preview, 'env') && (preview.env === null || typeof preview.env !== 'object' || Array.isArray(preview.env) || Object.keys(preview.env).length > 0)) errors.push('Preview must not contain inline or malformed environment variables');
   if (typeof preview?.channel !== 'string' || !preview.channel.trim()) errors.push('Preview channel must be explicitly set');
   const simulator = eas?.build?.simulator;
@@ -30,6 +31,7 @@ export function validatePreviewConfig(eas, app) {
     if (simulator?.autoIncrement !== undefined && simulator.autoIncrement !== false) errors.push('Simulator must not auto-increment versions');
     if (simulator?.developmentClient !== undefined && simulator.developmentClient !== false) errors.push('Simulator must not enable a development client');
     if (simulator?.distribution !== undefined && simulator.distribution !== 'internal') errors.push('Simulator must retain internal distribution');
+    if (simulator?.credentialsSource !== undefined && simulator.credentialsSource !== 'remote') errors.push('Simulator credentialsSource must be remote or absent');
     if (simulator?.android?.buildType !== undefined && simulator.android.buildType !== 'apk') errors.push('Simulator must not override Android APK output');
     if (simulator?.ios?.simulator !== true) errors.push('Simulator must explicitly target an iOS simulator');
     if (simulator?.android?.gradleCommand !== undefined) errors.push('Simulator must not override Android Gradle command');
