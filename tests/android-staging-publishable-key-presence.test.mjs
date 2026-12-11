@@ -15,7 +15,7 @@ test('Android bundle must include approved staging publishable key before EAS bu
   const script = raw.split('\n').filter(Boolean).map(line => line.replace(/^          /, '')).join('\n');
   const exportIndex = workflow.indexOf('expo export --platform android');
   const gateIndex = workflow.indexOf(name);
-  const buildIndex = workflow.indexOf('eas-cli@latest build --platform android');
+  const buildIndex = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(exportIndex >= 0 && gateIndex > exportIndex && buildIndex > gateIndex,
     'Export and key verification must precede cloud build');
 
