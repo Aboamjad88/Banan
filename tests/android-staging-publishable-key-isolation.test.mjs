@@ -13,7 +13,7 @@ test('Android staging export rejects any additional Supabase publishable key', (
   const script = step.split('        run: |\n')[1]?.split('\n').filter(Boolean).map(line => line.replace(/^          /, '')).join('\n');
   assert.ok(script?.startsWith("node - <<'NODE'"));
   assert.ok(workflow.indexOf(name) > workflow.indexOf('expo export --platform android'));
-  assert.ok(workflow.indexOf(name) < workflow.indexOf('eas-cli@latest build --platform android'));
+  assert.ok(workflow.indexOf(name) < workflow.indexOf('eas-cli@16.28.0 build --platform android'));
   const dir = mkdtempSync(join(tmpdir(), 'banana-key-isolation-'));
   try {
     const fixture = script.replaceAll('/tmp/banana-staging-android-export', dir);
