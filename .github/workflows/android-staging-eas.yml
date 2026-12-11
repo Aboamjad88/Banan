@@ -174,7 +174,7 @@ jobs:
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
         run: |
-          account="$(npx --yes eas-cli@latest whoami)"
+          account="$(npx --yes eas-cli@16.28.0 whoami)"
           if [ "$account" != "aboamjad" ]; then
             echo 'Authenticated Expo account does not match approved project owner; refusing build'
             exit 1
@@ -353,4 +353,4 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
-        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --clear-cache
+        run: npx --yes eas-cli@16.28.0 build --platform android --profile preview --non-interactive --clear-cache
