@@ -166,7 +166,7 @@ test('regression: Android staging cloud build requires explicit manual authoriza
   ]) {
     assert.ok(workflow.includes(required), 'missing staging isolation gate: ' + required);
   }
-  assert.match(workflow, /eas-cli@latest build --platform android --profile preview --non-interactive --clear-cache\s*$/m);
+  assert.match(workflow, /eas-cli@16.28.0 build --platform android --profile preview --non-interactive --clear-cache\s*$/m);
   assert.doesNotMatch(workflow, /--no-wait|--auto-submit|--profile production/, 'staging build must wait for completion and never publish');
 });
 
