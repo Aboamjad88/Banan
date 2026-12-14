@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android-staging:
     # Never run this workflow from main or a production branch.
-    if: github.ref == 'refs/heads/development/native-release-config-tests-20261203' && inputs.confirm_build == 'BUILD-BANANA-TEST-APK'
+    if: github.ref == 'refs/heads/development/expo-doctor-cleartext-config-20261214' && inputs.confirm_build == 'BUILD-BANANA-TEST-APK'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -360,6 +360,39 @@ jobs:
             if (fs.existsSync(filename)) throw new Error('Unexpected local Expo env file: ' + filename);
           }
           console.log('Public staging environment and local env-file isolation verified');
+          NODE
+      - name: Require an available zero-cost EAS Android build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const token = process.env.EXPO_TOKEN;
+          assert.ok(token, 'Missing EXPO_TOKEN; refusing an unverified build');
+          const appId = '0b642f87-9adb-4b60-a27d-0a4ac543adbb';
+          const query = async body => {
+            const response = await fetch('https://api.expo.dev/graphql', {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+              headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: 'query VerifyFreeBuild { ' + body + ' }' })
+            });
+            const result = await response.json();
+            if (!response.ok || result.errors?.length || !result.data) throw Error('Expo billing preflight unavailable');
+            return result.data;
+          };
+          const date = JSON.stringify(new Date().toISOString());
+          const account = (await query('app { byId(appId: "' + appId + '") { ownerAccount { subscription { name } usageMetrics { byBillingPeriod(date: ' + date + ', service: BUILDS) { totalCost planMetrics { serviceMetric metricType value limit platformBreakdown { android { value limit } } } } } } } }')).app.byId.ownerAccount;
+          assert.match(account.subscription.name, /^free$/i, 'EAS account is not on the Free plan; refusing build');
+          const usage = account.usageMetrics.byBillingPeriod;
+          assert.equal(usage.totalCost, 0, 'EAS build spend is nonzero; refusing build');
+          const metrics = usage.planMetrics.filter(metric => metric.serviceMetric === 'BUILDS' && metric.metricType === 'BUILD');
+          const available = metric => Number.isInteger(metric?.value) && metric.value >= 0 && Number.isInteger(metric?.limit) && metric.value < metric.limit;
+          assert.equal(metrics.length, 1, 'EAS build allowance could not be verified; refusing build');
+          assert.ok(available(metrics[0]), 'No free EAS build allowance remains; refusing build');
+          assert.ok(!metrics[0].platformBreakdown || available(metrics[0].platformBreakdown.android), 'No free Android build allowance remains; refusing build');
+          console.log('EAS Free plan, zero spend, and available Android build allowance verified');
           NODE
       - name: Start internal Android preview build (manual trigger only)
         env:

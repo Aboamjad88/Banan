@@ -66,7 +66,7 @@ test('Android staging build workflow is manual, branch-gated and uses secrets', 
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   assert.match(workflow, /^\s*workflow_dispatch:\s*$/m);
   assert.doesNotMatch(workflow, /^\s*(push|schedule|pull_request):\s*$/m);
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/expo-doctor-cleartext-config-20261214'/);
   assert.match(workflow, /secrets\.EXPO_TOKEN/);
   assert.match(workflow, /vars\.STAGING_SUPABASE_URL/);
   assert.match(workflow, /vars\.STAGING_SUPABASE_PUBLISHABLE_KEY/);
@@ -127,7 +127,7 @@ test('cloud Android staging build requires explicit operator confirmation', asyn
   assert.match(workflow, /workflow_dispatch:\s*\n\s*inputs:/);
   assert.match(workflow, /confirm_build:\s*\n\s*description:/);
   assert.match(workflow, /required: true/);
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203' && inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/expo-doctor-cleartext-config-20261214' && inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
   assert.doesNotMatch(workflow, /^\s*(push|schedule|pull_request):\s*$/m);
 });
 

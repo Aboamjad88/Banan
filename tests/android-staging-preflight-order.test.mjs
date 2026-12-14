@@ -37,17 +37,22 @@ test('all staging safety checks precede the manual EAS cloud build', () => {
     'Require approved publishable key in exported Android bundle',
     'Reject unapproved Supabase publishable keys in exported Android bundle',
     'Verify resolved Expo public config points to Banana-Test',
+    'Require an available zero-cost EAS Android build',
   ];
   for (const name of required) {
     assert.ok(stepIndex(name) < build, 'Unsafe ordering: ' + name + ' occurs after EAS build');
   }
+  const freeBuild = workflow.slice(stepIndex('Require an available zero-cost EAS Android build'), build);
+  assert.match(freeBuild, /subscription\.name, \/\^free\$\/i/);
+  assert.match(freeBuild, /usage\.totalCost, 0/);
+  assert.match(freeBuild, /No free Android build allowance remains; refusing build/);
 });
 
 test('manual staging build is not triggered by push, PR, or schedule', () => {
   assert.match(workflow, /^on:\s*\n\s+workflow_dispatch:/m);
   assert.doesNotMatch(workflow, /^\s{2}(?:push|pull_request|pull_request_target|schedule|workflow_run):/m);
   assert.match(workflow, /inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/expo-doctor-cleartext-config-20261214'/);
   assert.match(workflow, /cancel-in-progress: false/);
 });
 

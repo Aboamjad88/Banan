@@ -153,7 +153,7 @@ test('regression: Android staging cloud build requires explicit manual authoriza
   const workflow = await readFile(new URL('../.github/workflows/android-staging-eas.yml', import.meta.url), 'utf8');
   assert.match(workflow, /^on:\s*\n\s*workflow_dispatch:/m, 'staging build must be manually triggered only');
   assert.doesNotMatch(workflow, /^\s*(?:push|pull_request|schedule|workflow_run):/m, 'staging build must not run automatically');
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/native-release-config-tests-20261203'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/expo-doctor-cleartext-config-20261214'/);
   assert.match(workflow, /inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
   for (const required of [
     'APPROVED_BANANA_TEST_PROJECT_REF',
