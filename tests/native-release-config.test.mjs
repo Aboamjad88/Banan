@@ -159,7 +159,7 @@ test('Android staging workflow runs safety tests before any cloud build', async 
 test('Android staging workflow checks types and lint before any cloud build', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   const install = workflow.indexOf('run: npm ci');
-  const typecheck = workflow.indexOf('run: npx tsc --noEmit');
+  const typecheck = workflow.indexOf('run: npm run typecheck');
   const lint = workflow.indexOf('run: npm run lint');
   const build = workflow.indexOf('eas-cli@16.28.0 build --platform android');
   assert.ok(install > 0, 'Dependencies must be installed');

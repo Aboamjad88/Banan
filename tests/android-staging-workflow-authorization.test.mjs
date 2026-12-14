@@ -30,7 +30,7 @@ test('Android staging build fails closed without approved Banana-Test environmen
     'Reject unapproved Supabase project URLs in exported Android bundle',
     'Require approved Banana-Test URL in exported Android bundle',
     'npm ci',
-    'npx tsc --noEmit',
+    'npm run typecheck',
     'npm run lint',
   ]) assert.ok(workflow.includes(marker), `Missing staging build safeguard: ${marker}`);
   assert.doesNotMatch(workflow, /eas submit|expo publish|npm publish/);
