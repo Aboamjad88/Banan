@@ -54,7 +54,7 @@ test('manual staging build is not triggered by push, PR, or schedule', () => {
   assert.match(workflow, /^on:\s*\n\s+workflow_dispatch:/m);
   assert.doesNotMatch(workflow, /^\s{2}(?:push|pull_request|pull_request_target|schedule|workflow_run):/m);
   assert.match(workflow, /inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/expo-doctor-cleartext-config-20261214'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/staging-identity-guard-20261214'/);
   assert.match(workflow, /cancel-in-progress: false/);
 });
 
