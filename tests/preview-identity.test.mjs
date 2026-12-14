@@ -31,3 +31,16 @@ test('preview builds require Banana-Test and use separate install and link ident
   process.env.EAS_BUILD_PROFILE = 'production';
   assert.equal(preview(), config);
 });
+
+test('staging identity requires a client-safe key even before EAS sets its profile', t => {
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  process.env = { EXPO_PUBLIC_SUPABASE_URL: 'https://cfusfmmlvifkfjymhexo.supabase.co' };
+  for (const key of [undefined, 'sb_secret_test', 'sb_publishable_', 'sb_publishable_bad key']) {
+    if (key === undefined) delete process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    else process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = key;
+    assert.throws(preview, /Banana-Test/);
+  }
+  process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
+  assert.equal(preview().android.package, 'com.bananamarketplace.app.staging');
+});

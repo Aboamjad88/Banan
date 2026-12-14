@@ -4,7 +4,7 @@ const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
   const staging = process.env.EXPO_PUBLIC_SUPABASE_URL === testUrl;
-  if (profile === 'preview' || profile === 'simulator') {
+  if (staging || profile === 'preview' || profile === 'simulator') {
     if (!staging || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '')) {
       throw new Error('A Banana-Test URL and publishable key are required for preview builds');
     }
