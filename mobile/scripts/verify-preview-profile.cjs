@@ -18,6 +18,9 @@ function verify(config) {
   assert.equal(preview.environment, 'preview', 'Preview must use EAS preview environment');
   assert.equal(preview.android?.buildType, 'apk', 'Preview must produce an installable APK');
   assert.equal(preview.android?.gradleCommand, undefined, 'Preview must not override the APK Gradle command');
+  for (const [platform, settings] of [['android', preview.android], ['ios', preview.ios]]) {
+    assert.ok(!settings || !Object.hasOwn(settings, 'env') || (settings.env !== null && typeof settings.env === 'object' && !Array.isArray(settings.env) && Object.keys(settings.env).length === 0), `Preview ${platform} must not embed inline or malformed environment variables`);
+  }
   assert.equal(preview.channel, 'banana-test-preview', 'Preview must use the staging update channel');
   assert.equal(production.extends, undefined, 'Production must not inherit another build profile');
   assert.equal(production.environment, 'production', 'Production environment must be distinct');
