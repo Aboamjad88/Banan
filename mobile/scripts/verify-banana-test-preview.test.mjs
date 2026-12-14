@@ -226,3 +226,21 @@ test('preview and simulator cannot select local signing credentials', () => {
   remote.build.simulator = { extends: 'preview', ios: { simulator: true }, credentialsSource: 'remote' };
   assert.deepEqual(validatePreviewConfig(remote, app), []);
 });
+
+test('rejects platform-specific inline EAS environment overrides', () => {
+  for (const [platform, env] of [
+    ['android', { EXPO_PUBLIC_SUPABASE_URL: 'https://wrong.supabase.co' }],
+    ['android', null],
+    ['ios', { EXPO_PUBLIC_API_URL: 'https://wrong.example' }],
+    ['ios', []],
+  ]) {
+    const config = structuredClone(eas);
+    config.build.preview[platform] ??= {};
+    config.build.preview[platform].env = env;
+    assert.ok(validatePreviewConfig(config, app).some(error => error.includes(`Preview ${platform} must not contain inline`)));
+  }
+  const safe = structuredClone(eas);
+  safe.build.preview.android.env = {};
+  safe.build.preview.ios = { env: {} };
+  assert.deepEqual(validatePreviewConfig(safe, app), []);
+});
