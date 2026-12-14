@@ -388,10 +388,10 @@ jobs:
           const usage = account.usageMetrics.byBillingPeriod;
           assert.equal(usage.totalCost, 0, 'EAS build spend is nonzero; refusing build');
           const metrics = usage.planMetrics.filter(metric => metric.serviceMetric === 'BUILDS' && metric.metricType === 'BUILD');
-          const available = metric => Number.isInteger(metric?.value) && metric.value >= 0 && Number.isInteger(metric?.limit) && metric.value < metric.limit;
+          const available = metric => Number.isFinite(metric?.value) && metric.value >= 0 && Number.isFinite(metric?.limit) && metric.value < metric.limit;
           assert.equal(metrics.length, 1, 'EAS build allowance could not be verified; refusing build');
           assert.ok(available(metrics[0]), 'No free EAS build allowance remains; refusing build');
-          assert.ok(!metrics[0].platformBreakdown || available(metrics[0].platformBreakdown.android), 'No free Android build allowance remains; refusing build');
+          assert.ok(available(metrics[0].platformBreakdown?.android), 'No free Android build allowance remains; refusing build');
           console.log('EAS Free plan, zero spend, and available Android build allowance verified');
           NODE
       - name: Start internal Android preview build (manual trigger only)

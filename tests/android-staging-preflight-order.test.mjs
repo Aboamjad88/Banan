@@ -46,6 +46,8 @@ test('all staging safety checks precede the manual EAS cloud build', () => {
   assert.match(freeBuild, /subscription\.name, \/\^free\$\/i/);
   assert.match(freeBuild, /usage\.totalCost, 0/);
   assert.match(freeBuild, /No free Android build allowance remains; refusing build/);
+  assert.match(freeBuild, /platformBreakdown \{ android \{ value limit \} \}/);
+  assert.match(freeBuild, /available\(metrics\[0\]\.platformBreakdown\?\.android\)/);
 });
 
 test('manual staging build is not triggered by push, PR, or schedule', () => {
@@ -65,7 +67,7 @@ test('cloud build waits for completion and cannot automatically submit', () => {
 });
 
 
-test('shared native preview validators run before any paid build without requiring a new production-ref variable', () => {
+test('shared native preview validators run before any cloud build without requiring a new production-ref variable', () => {
   const preflight = stepIndex('Run shared native preview validators before cloud build');
   const build = stepIndex('Start internal Android preview build (manual trigger only)');
   const block = workflow.slice(preflight, stepIndex('Verify Expo account access before requesting a build'));
