@@ -1,0 +1,86 @@
+name: Expo read-only verification
+on:
+  push:
+    branches: [development/eas-readonly-20261214]
+    paths: ['.github/workflows/eas-readonly.yml']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'Aboamjad88/Banan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify owner, preview, privacy and free allowance without submitting anything
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_REF: ${{ vars.STAGING_SUPABASE_PROJECT_REF }}
+          APPROVED_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+          APPROVAL: ${{ vars.APPROVED_EAS_PREVIEW_BUILD_SHA }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          const e = process.env;
+          const ref = 'cfusfmmlvifkfjymhexo';
+          const url = 'https://' + ref + '.supabase.co';
+          const validKey = key => typeof key === 'string' &&
+            createHash('sha256').update(key).digest('hex') === '082322f078584c79a88a621c8a3981873459194a4e850978827066fc75b5aa4d';
+          function check(label, ok) {
+            console.log(label, ok ? 'PASS' : 'BLOCKED');
+            if (!ok) process.exitCode = 1;
+            return ok;
+          }
+          check('Staging URL', e.STAGING_URL === url);
+          check('Staging key', validKey(e.STAGING_KEY));
+          check('Staging reference', e.STAGING_REF === ref);
+          check('Independent reference', e.APPROVED_REF === ref);
+          check('Production URL comparison', e.PRODUCTION_URL === 'https://htmxeutnqgrzzrwchbpp.supabase.co');
+          check('Production key present and distinct', /^sb_publishable_[\w-]+$/.test(e.PRODUCTION_KEY || '') && !validKey(e.PRODUCTION_KEY));
+          check('Candidate approval', e.APPROVAL === '3af583789f449923e78902af283ef75f7a850054');
+          if (!check('Token available', Boolean(e.EXPO_TOKEN))) process.exit(1);
+          const appId = '0b642f87-9adb-4b60-a27d-0a4ac543adbb';
+          async function query(body) {
+            const response = await fetch('https://api.expo.dev/graphql', {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+              headers: { Authorization: 'Bearer ' + e.EXPO_TOKEN, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: 'query Verify { ' + body + ' }' })
+            });
+            const result = await response.json();
+            if (!response.ok || result.errors?.length || !result.data) throw Error();
+            return result.data;
+          }
+          async function verify(label, fn) {
+            try { return check(label, await fn()); }
+            catch { return check(label + ' (query unavailable)', false); }
+          }
+          if (!await verify('Expo authentication', async () =>
+            (await query('meActor { ... on UserActor { username } }')).meActor.username === 'aboamjad')) process.exit(1);
+          const project = async fields => (await query('app { byId(appId: "' + appId + '") { ' + fields + ' } }')).app.byId;
+          if (!await verify('Project ownership', async () =>
+            (await project('ownerAccount { name }')).ownerAccount.name === 'aboamjad')) process.exit(1);
+          await verify('Private distribution', async () =>
+            (await project('internalDistributionBuildPrivacy')).internalDistributionBuildPrivacy === 'PRIVATE');
+          await verify('Banana-Test preview', async () => {
+            const fields = 'environmentVariables(environment: "preview") { name type visibility value }';
+            const app = await project(fields + ' ownerAccount { ' + fields + ' }');
+            const rows = [...app.environmentVariables, ...app.ownerAccount.environmentVariables];
+            return rows.length === 2 && rows.every(v => v.type === 'STRING' && v.visibility === 'PUBLIC') &&
+              rows.some(v => v.name === 'EXPO_PUBLIC_SUPABASE_URL' && v.value === url) &&
+              rows.some(v => v.name === 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY' && validKey(v.value));
+          });
+          await verify('Free plan', async () =>
+            /^free$/i.test((await project('ownerAccount { subscription { name } }')).ownerAccount.subscription.name));
+          await verify('Remaining build allowance', async () => {
+            const date = JSON.stringify(new Date().toISOString());
+            const account = (await project('ownerAccount { usageMetrics { byBillingPeriod(date: ' + date +
+              ', service: BUILDS) { totalCost planMetrics { serviceMetric metricType value limit platformBreakdown { android { value limit } } } } } }')).ownerAccount;
+            const usage = account.usageMetrics.byBillingPeriod;
+            const metrics = usage.planMetrics.filter(m => m.serviceMetric === 'BUILDS' && m.metricType === 'BUILD');
+            const available = m => Number.isInteger(m.value) && m.value >= 0 && Number.isInteger(m.limit) && m.limit > m.value;
+            return usage.totalCost === 0 && metrics.length === 1 && available(metrics[0]) &&
+              (!metrics[0].platformBreakdown || available(metrics[0].platformBreakdown.android));
+          });
+          NODE
