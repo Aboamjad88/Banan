@@ -5,13 +5,13 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const UUID = '123e4567-e89b-42d3-a456-426614174000';
-function harness(manifest) {
+function harness(manifest, chunks = {}) {
   const reads = [];
   const secureStore = {
     WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'device-only',
     async getItemAsync(key) {
       reads.push(key);
-      return key === 'session' ? manifest : null;
+      return key === 'session' ? manifest : (Object.hasOwn(chunks, key) ? chunks[key] : null);
     },
     async setItemAsync() {},
     async deleteItemAsync() {},
@@ -49,6 +49,23 @@ for (const manifest of [
 
 test('valid manifest reads only the expected part keys', async () => {
   const { storage, reads } = harness(JSON.stringify({ id: UUID, parts: 2 }));
+  assert.equal(await storage.getItem('session'), null);
+  assert.deepEqual(reads, ['session', 'session.' + UUID + '.0']);
+});
+
+
+test('missing later session chunk returns null without reading unrelated keys', async () => {
+  const { storage, reads } = harness(JSON.stringify({ id: UUID, parts: 2 }), {
+    ['session.' + UUID + '.0']: 'valid',
+  });
+  assert.equal(await storage.getItem('session'), null);
+  assert.deepEqual(reads, ['session', 'session.' + UUID + '.0', 'session.' + UUID + '.1']);
+});
+
+test('corrupt percent encoding in stored session fails closed', async () => {
+  const { storage, reads } = harness(JSON.stringify({ id: UUID, parts: 1 }), {
+    ['session.' + UUID + '.0']: '%E0%A4%A',
+  });
   assert.equal(await storage.getItem('session'), null);
   assert.deepEqual(reads, ['session', 'session.' + UUID + '.0']);
 });
