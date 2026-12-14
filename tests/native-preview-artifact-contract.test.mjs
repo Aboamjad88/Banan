@@ -24,7 +24,8 @@ test('friend-test Android build must remain internal, APK-only, and on a separat
 
 test('Android staging builds must not silently allow backups, cleartext, or unused recording permissions', () => {
   assert.equal(expo.android?.allowBackup, false);
-  assert.equal(expo.android?.usesCleartextTraffic, false);
+  const buildProperties = expo.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-build-properties')?.[1];
+  assert.equal(buildProperties?.android?.usesCleartextTraffic, false);
   for (const permission of ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO']) {
     assert.ok(expo.android?.blockedPermissions?.includes(permission), permission + ' must be blocked');
   }

@@ -23,9 +23,10 @@ test('staging build checks Expo project identity and Android data protections be
   assert.equal(app.extra.eas.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb');
   assert.equal(app.android.package, 'com.bananamarketplace.app');
   assert.equal(app.android.allowBackup, false);
-  assert.equal(app.android.usesCleartextTraffic, false);
+  const buildProperties = app.plugins.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-build-properties')?.[1];
+  assert.equal(buildProperties?.android?.usesCleartextTraffic, false);
   assert.match(workflow, /assert\.equal\(app\.android\?\.allowBackup, false/);
-  assert.match(workflow, /assert\.equal\(app\.android\?\.usesCleartextTraffic, false/);
+  assert.match(workflow, /buildProperties\?\.android\?\.usesCleartextTraffic, false/);
   assert.match(workflow, /assert\.equal\(preview\.android\?\.buildType, 'apk'/);
 });
 
