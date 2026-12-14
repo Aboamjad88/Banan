@@ -31,7 +31,12 @@
     },
     "android": {
       "package": "com.bananamarketplace.app",
-      "allowBackup": false
+      "allowBackup": false,
+      "usesCleartextTraffic": false,
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "icon": "./assets/banana-marketplace-icon.png",
     "owner": "aboamjad",

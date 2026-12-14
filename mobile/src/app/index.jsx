@@ -5,7 +5,7 @@ import { backend, categories, cities, listingFields, priceLabel } from '../backe
 
 import { signListingPhotos } from '../listingApi';
 
-const pageSize = 30;
+import { listingPage, pageRange } from '../marketplacePage';
 
 export default function Marketplace() {
   const [query, setQuery] = useState('');
@@ -13,6 +13,8 @@ export default function Marketplace() {
   const [category, setCategory] = useState('');
   const [items, setItems] = useState(/** @type {(import('../backend').Listing & {thumbnail?: string})[]} */ ([]));
   const [request, setRequest] = useState(0);
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState(backend ? 'loading' : 'configuration');
 
@@ -23,9 +25,11 @@ export default function Marketplace() {
     if (request) setStatus('loading');
     const load = async () => {
       setStatus('loading');
+      const { start, end } = pageRange(page);
       let listings = client.from('listings').select(listingFields)
         .eq('banana_published', true).eq('banana_review_state', 'approved').eq('hidden', false)
-        .order('created_at', { ascending: false }).order('id').range(page * pageSize, (page + 1) * pageSize - 1);
+        .order('created_at', { ascending: false }).order('id').range(start, end);
+      if (availableOnly) listings = listings.eq('sold', false);
       if (city) listings = listings.eq('city', city);
       if (category) listings = listings.eq('category', category);
       const search = query.trim();
@@ -35,7 +39,9 @@ export default function Marketplace() {
         const { data, error } = await listings;
         if (error) throw error;
         if (!current) return;
-        loaded = data;
+        const result = listingPage(data);
+        loaded = result.items;
+        setHasOlder(result.hasOlder);
         setItems(loaded);
         setStatus('ready');
         if (!loaded.length) return;
@@ -63,7 +69,7 @@ export default function Marketplace() {
       current = false;
       clearTimeout(timer);
     };
-  }, [city, category, query, request, page]));
+  }, [availableOnly, city, category, query, request, page]));
 
   return (
     <View style={styles.screen}>
@@ -96,6 +102,11 @@ export default function Marketplace() {
             <Text>{name || 'All categories'}</Text>
           </Pressable>
         ))}
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}
+          onPress={() => { setAvailableOnly(value => !value); setPage(0); }}
+          style={[styles.filter, availableOnly && styles.selected]}>
+          <Text>Available only</Text>
+        </Pressable>
       </View>
       {status === 'loading' && <ActivityIndicator accessibilityLabel="Loading listings" />}
       {status === 'configuration' && <Text>Connect a staging Supabase project to load listings.</Text>}
@@ -109,8 +120,8 @@ export default function Marketplace() {
           refreshing={false} onRefresh={() => setRequest(count => count + 1)}
           ListEmptyComponent={<Text>No listings found.</Text>}
           ListFooterComponent={<View style={styles.filters}>
-            {page > 0 && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(p => p - 1)}>Newer</Text>}
-            {items.length === pageSize && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(p => p + 1)}>Older</Text>}
+            {page > 0 && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(page - 1)}>Newer</Text>}
+            {hasOlder && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(page + 1)}>Older</Text>}
           </View>}
           renderItem={({ item }) => (
             <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>

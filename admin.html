@@ -129,12 +129,12 @@
           }
         }
 
-        function action(card, label, routine, args, confirmText, formatResult) {
+        function action(card, label, routine, args, confirmText, formatResult, canRun = () => true) {
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = label;
           button.onclick = async () => {
-            if (reviewing || version !== refreshVersion) return;
+            if (reviewing || version !== refreshVersion || !canRun()) return;
             if (confirmText && !window.confirm(confirmText)) return;
             reviewing = true;
             button.disabled = true;
@@ -156,7 +156,7 @@
                   : 'Could not save the action. Try again.');
             } finally {
               reviewing = false;
-              button.disabled = false;
+              button.disabled = !canRun();
             }
           };
           card.append(button);
@@ -188,16 +188,17 @@
             addText(card, 'p', row.city + ' · ' + row.category + ' · $' + row.price);
             if (row.description) addText(card, 'p', row.description);
             const allPhotosAvailable = row.paths.length > 0 && row.paths.every(path => photoUrls.has(path));
-            let loadedPhotos = 0;
+            const loadedPhotos = new Set();
             let photoLoadFailed = false;
+            const canApprove = () => allPhotosAvailable && !photoLoadFailed && loadedPhotos.size === row.paths.length;
             for (const [index, path] of row.paths.entries()) {
               if (!photoUrls.has(path)) continue;
               const photo = document.createElement('img');
               photo.src = photoUrls.get(path);
               photo.alt = 'Listing photo ' + (index + 1);
               photo.onload = () => {
-                loadedPhotos++;
-                approve.disabled = !allPhotosAvailable || photoLoadFailed || loadedPhotos !== row.paths.length;
+                loadedPhotos.add(index);
+                approve.disabled = !canApprove();
               };
               photo.onerror = () => {
                 photoLoadFailed = true;
@@ -214,7 +215,7 @@
             if (!allPhotosAvailable) addText(card, 'p', 'Refresh the queue to review the missing photos.');
             const approve = action(card, 'Approve', 'banana_review_listing',
               { p_id: row.id, p_revision: row.revision, p_approve: true }, null,
-              value => value ? 'Listing approved.' : 'The listing changed or was already reviewed.');
+              value => value ? 'Listing approved.' : 'The listing changed or was already reviewed.', canApprove);
             approve.disabled = true;
             action(card, 'Decline', 'banana_review_listing',
               { p_id: row.id, p_revision: row.revision, p_approve: false }, null,
