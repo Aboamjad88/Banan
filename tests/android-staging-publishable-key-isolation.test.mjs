@@ -18,17 +18,20 @@ test('Android staging export rejects any additional Supabase publishable key', (
   try {
     const fixture = script.replaceAll('/tmp/banana-staging-android-export', dir);
     const approved = 'sb_publishable_approved123';
-    for (const [contents, expected] of [
+    for (const [contents, expected, file = 'index.js'] of [
       [approved, true],
+      [approved + 'adjacentHermesString', true, 'bundle.hbc'],
+      [approved + 'sb_publishable_other456', false, 'bundle.hbc'],
       [approved + ' ' + 'sb_publishable_other456', false],
       ['sb_publishable_other456', false],
       ['no publishable key', true],
     ]) {
-      writeFileSync(join(dir, 'index.js'), contents);
+      writeFileSync(join(dir, file), contents);
       const result = spawnSync('sh', ['-e', '-c', fixture], {
         env: { ...process.env, STAGING_SUPABASE_PUBLISHABLE_KEY: approved },
         encoding: 'utf8',
       });
+      rmSync(join(dir, file));
       assert.equal(result.status === 0, expected, result.stderr || result.stdout);
     }
     writeFileSync(join(dir, 'index.js'), approved);
