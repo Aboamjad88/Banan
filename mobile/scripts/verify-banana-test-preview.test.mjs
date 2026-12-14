@@ -244,3 +244,19 @@ test('rejects platform-specific inline EAS environment overrides', () => {
   safe.build.preview.ios = { env: {} };
   assert.deepEqual(validatePreviewConfig(safe, app), []);
 });
+
+test('simulator and production platform settings cannot override their selected environments', () => {
+  for (const profile of ['simulator', 'production']) {
+    for (const platform of ['ios', 'android']) {
+      const config = structuredClone(eas);
+      config.build.simulator = { extends: 'preview', ios: { simulator: true } };
+      const settings = config.build[profile][platform] ??= {};
+      settings.env = {};
+      assert.deepEqual(validatePreviewConfig(config, app), []);
+      for (const value of [null, [], false, 'wrong', { EXPO_PUBLIC_SUPABASE_URL: 'https://wrong.example' }]) {
+        settings.env = value;
+        assert.equal(validatePreviewConfig(config, app).length, 1);
+      }
+    }
+  }
+});
