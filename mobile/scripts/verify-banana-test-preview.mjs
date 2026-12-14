@@ -20,6 +20,10 @@ export function validatePreviewConfig(eas, app) {
   if (preview?.autoIncrement !== false) errors.push('Preview autoIncrement must be explicitly false');
   if (preview?.credentialsSource !== undefined && preview.credentialsSource !== 'remote') errors.push('Preview credentialsSource must be remote or absent; local signing credentials are not approved for staging');
   if (preview && Object.hasOwn(preview, 'env') && (preview.env === null || typeof preview.env !== 'object' || Array.isArray(preview.env) || Object.keys(preview.env).length > 0)) errors.push('Preview must not contain inline or malformed environment variables');
+  for (const platform of ['android', 'ios']) {
+    const settings = preview?.[platform];
+    if (settings && Object.hasOwn(settings, 'env') && (settings.env === null || typeof settings.env !== 'object' || Array.isArray(settings.env) || Object.keys(settings.env).length > 0)) errors.push(`Preview ${platform} must not contain inline or malformed environment variables`);
+  }
   if (typeof preview?.channel !== 'string' || !preview.channel.trim()) errors.push('Preview channel must be explicitly set');
   const simulator = eas?.build?.simulator;
   if (simulator !== undefined) {
