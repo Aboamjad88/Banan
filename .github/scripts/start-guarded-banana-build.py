@@ -2,6 +2,7 @@
 """Run EAS with a terminal for the staging-only new-keystore prompt."""
 import errno
 import fcntl
+from pathlib import Path
 import json
 import struct
 import termios
@@ -49,9 +50,18 @@ for key in list(env):
 env["EXPO_NO_TELEMETRY"] = "1"
 env["TERM"] = "xterm"
 env["FORCE_COLOR"] = "0"
+candidates = []
+for manifest in (Path.home() / ".npm" / "_npx").glob("*/node_modules/eas-cli/package.json"):
+    if json.loads(manifest.read_text()).get("version") == "16.28.0":
+        executable = manifest.parent.parent / ".bin" / "eas"
+        if executable.exists():
+            candidates.append(executable)
+if not candidates:
+    sys.exit("Pinned EAS CLI executable not found in npm cache")
+eas_binary = str(candidates[0])
 pid, fd = pty.fork()
 if pid == 0:
-    os.execvpe("npx", ["npx", "--yes", "eas-cli@16.28.0", "build", "--platform", "android",
+    os.execvpe("node", ["node", eas_binary, "build", "--platform", "android",
                        "--profile", "preview", "--no-wait", "--clear-cache"], env)
 fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
 ansi = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -67,6 +77,12 @@ while True:
         clean = ansi.sub("", buffer)
         words = re.findall(r"\b(?:generate|new|android|keystore|create|credentials|build|error|failed|not|interactive|logged|in|yes|no|account|project|warning|upload|npm|node|permission|token|using|remote|select|password)\b", clean[-4000:], re.I)
         print("EAS terminal diagnostic words: " + " ".join(words[-40:]), flush=True)
+        allowed = set("npm error ERR WARN warn code EACCES ENOENT ENOTFOUND ETIMEDOUT EAI_AGAIN canceled cancelled command failed failure not found could determine executable to run generate a new android keystore credentials remote build project logged in as using EXPO_TOKEN interactive non-interactive permission denied select yes no generate create warning update available install installing packages package need would you like ok proceed now username account expo eas node git version invalid missing required process exited command line option unknown".lower().split())
+        def safe_word(word):
+            stripped = word.strip(".,:;!?()[]{}'\"")
+            return stripped if stripped.lower() in allowed else "[redacted]"
+        for label, part in [("first", clean[:1800]), ("last", clean[-1800:])]:
+            print("EAS " + label + " output words: " + " ".join(map(safe_word, part.split()[:120] if label == "first" else part.split()[-120:])), flush=True)
         os.killpg(pid, signal.SIGTERM)
         os.waitpid(pid, 0)
         sys.exit("EAS terminal timed out; check the build dashboard before retrying")
