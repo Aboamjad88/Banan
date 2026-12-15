@@ -17,6 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install project dependencies for EAS configuration
+        working-directory: mobile
+        run: npm ci
       - name: Verify settings and create missing preview variables
         working-directory: mobile
         env:
@@ -32,7 +35,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { createHash } from 'node:crypto';
-          import { execFileSync } from 'node:child_process';
+          import { spawnSync } from 'node:child_process';
           const e = process.env;
           const ref = 'cfusfmmlvifkfjymhexo';
           const url = 'https://' + ref + '.supabase.co';
@@ -95,11 +98,19 @@ jobs:
             validateRows(rows, false);
             for (const [name, value] of Object.entries(expected)) {
               if (rows.some(r => r.name === name)) continue;
-              try {
-                execFileSync('npx', ['--yes', 'eas-cli@16.28.0', 'env:create', '--scope', 'project',
+              const result = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'env:create', '--scope', 'project',
                   '--environment', 'preview', '--visibility', 'plaintext', '--type', 'string',
-                  '--name', name, '--value', value, '--non-interactive'], { stdio: 'ignore', timeout: 180000 });
-              } catch { throw new Error('EAS preview creation failed for ' + name); }
+                  '--name', name, '--value', value, '--non-interactive'], { encoding: 'utf8', timeout: 180000 });
+              if (result.status !== 0) {
+                const output = (result.stdout || '') + (result.stderr || '');
+                const category = /plugin|resolve.*module|cannot find module/i.test(output) ? 'project dependency resolution' :
+                  /non.interactive|unknown flag|unexpected argument|missing required/i.test(output) ? 'CLI arguments' :
+                  /not logged|unauthorized|authentication|invalid token/i.test(output) ? 'authentication' :
+                  /already exists|duplicate/i.test(output) ? 'existing variable' :
+                  /network|fetch failed|timed out|ENOTFOUND/i.test(output) ? 'network' : 'unclassified CLI failure';
+                console.error('EAS CLI failure category: ' + category);
+                throw new Error('EAS preview creation failed for ' + name);
+              }
               console.log('Created preview variable ' + name);
             }
             validateRows(await previewRows(), true);
