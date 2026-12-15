@@ -15,6 +15,9 @@ jobs:
           ref: 2761c84b0b7c541526b883b01fdcd8ca2697498e
           path: source
           persist-credentials: false
+      - name: Install source dependencies for EAS project resolution
+        working-directory: source/mobile
+        run: npm ci --no-audit --no-fund
       - name: Install pinned EAS CLI
         run: npm install --prefix "$RUNNER_TEMP/banana-eas" --no-save --no-package-lock --silent eas-cli@16.28.0
       - name: Verify build status and signed staging APK
@@ -43,7 +46,7 @@ jobs:
               const result = spawnSync(cli, ['build:view', id, '--json'], { encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
               if (result.status !== 0) {
               const err = String(result.stderr || '') + String(result.stdout || '') + String(result.error?.code || '');
-              const categories = ['not logged in','not authenticated','project directory','project ID','ENOENT','EACCES','Unknown flag','Missing required','Unauthorized','not found','GraphQL','timed out','Cannot find module','invalid'].filter(x => err.toLowerCase().includes(x.toLowerCase()));
+              const categories = ['not logged in','not authenticated','project directory','project ID','ENOENT','EACCES','Unknown flag','Missing required','Unauthorized','not found','GraphQL','timed out','Cannot find module','invalid','could not find','couldn’t find','could not fetch','couldn\'t fetch','project config','package.json','error','Unexpected','failed','Expo project','authentication','network','fetch failed','certificate'].filter(x => err.toLowerCase().includes(x.toLowerCase()));
               console.log(JSON.stringify({exit:result.status, signal:result.signal, categories}));
               fail('EAS build metadata unavailable');
             }
