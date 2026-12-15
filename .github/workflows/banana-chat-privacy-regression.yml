@@ -1,7 +1,7 @@
 name: Chat privacy release regression
 on:
   push:
-    branches: [development/chat-privacy-audit-20261215]
+    branches: [development/chat-privacy-verified-20261215]
     paths: ['.github/workflows/banana-chat-privacy-regression.yml']
 permissions:
   contents: read
