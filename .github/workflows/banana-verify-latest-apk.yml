@@ -2,7 +2,7 @@ name: Verify latest moderation private APK
 on:
   push:
     branches: [development/verify-native-apk-e11fc23]
-    paths: ['.github/workflows/banana-verify-native-apk.yml']
+    paths: ['.github/workflows/banana-verify-latest-apk.yml']
 permissions:
   contents: read
 jobs:
