@@ -10,12 +10,12 @@ They remain callable by authenticated clients where the app needs them.
 | banana_accept_marketplace_rules | Requires the current user and exact rules version; writes private acceptance for that user. |
 | banana_admin_queue | Checks moderator membership before reading private queues; bounds cursor and page size. |
 | banana_can_write_listing_photo | Checks the current seller, canonical path and unpublished owned draft; locks the draft during storage writes. |
-| banana_chat_allowed | Reads private block relationships for RLS. The proposed migration restricts queries to existing conversations or buyer contact with an approved visible seller listing. |
+| banana_chat_allowed | Reads private block relationships for RLS. The applied Banana-Test migration restricts queries to existing conversations or buyer contact with an approved visible seller listing. |
 | banana_close_message_report | Requires moderator membership and only closes an open report. |
 | banana_complete_account_deletion | Requires moderator membership and checks for remaining account data and photos before marking a request complete. |
 | banana_marketplace_rules_accepted | Reads only the current user's private acceptance. |
 | banana_moderation_reports | Checks moderator membership; legacy bounded report reader. |
-| banana_open_chat | Requires a signed-in buyer, visible approved listing and block check. The proposed migration locks the listing against concurrent changes. |
+| banana_open_chat | Requires a signed-in buyer, visible approved listing and block check. The applied Banana-Test migration locks the listing against concurrent changes. |
 | banana_pending_account_deletions | Checks moderator membership; legacy bounded private request reader. |
 | banana_pending_listings | Checks moderator membership; legacy bounded pending-listing reader. |
 | banana_pending_message_reports | Checks moderator membership; legacy bounded private report reader. |

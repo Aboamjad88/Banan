@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1">
+      <stop stop-color="#fff09a"/>
+      <stop offset="1" stop-color="#ffd12d"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <circle cx="840" cy="250" r="208" fill="#f7b921"/>
+  <circle cx="840" cy="250" r="179" fill="#ffdc52"/>
+  <g fill="#124b2a" font-family="DejaVu Sans, sans-serif">
+    <text x="77" y="204" font-size="55" font-weight="bold">Banana</text>
+    <text x="77" y="270" font-size="55" font-weight="bold">Marketplace</text>
+    <text x="80" y="325" font-size="22">Buy and sell locally</text>
+  </g>
+  <g stroke="#124b2a" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="657" y="227" width="262" height="151" rx="12" fill="#fff2ac"/>
+    <path d="M644 214l32-61h222l34 61z" fill="#fff2ac"/>
+    <path d="M644 214h288v16c0 22-36 27-48 4-9 23-39 23-48 0-9 23-39 23-48 0-9 23-39 23-48 0-9 23-39 23-48 0-12 23-48 18-48-4z" fill="#ffd12d"/>
+    <path d="M692 214l21-61m27 61 13-61m35 61v-61m48 61-13-61m61 61-21-61" fill="none"/>
+    <rect x="687" y="278" width="78" height="59" rx="5" fill="#8bbb6c"/>
+    <path d="M815 378v-96h62v96" fill="#8bbb6c"/>
+    <path d="M633 382h308" fill="none"/>
+    <path d="M902 105h55c9 0 16 7 16 16v28c0 9-7 16-16 16h-23l-20 17v-17h-12c-9 0-16-7-16-16v-28c0-9 7-16 16-16z" fill="#fff2ac"/>
+  </g>
+  <g fill="#124b2a"><circle cx="913" cy="135" r="4"/><circle cx="929" cy="135" r="4"/><circle cx="945" cy="135" r="4"/></g>
+</svg>

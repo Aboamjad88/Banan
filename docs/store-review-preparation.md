@@ -1,49 +1,76 @@
-# Store review preparation
+# Store listing preparation
 
-Draft for owner review. No store submission or production configuration is included.
+These are draft listings for owner review. No store submission has been made.
+The current staging package and bundle identifiers are separate from the
+intended production identifiers. Confirm the final identifiers in the store
+accounts before creating release records.
 
-## Proposed listing copy
+## English listing
 
-**Name** Banana Marketplace
+| Field | Draft |
+| --- | --- |
+| App name | Banana Marketplace |
+| Apple subtitle | Buy and sell locally |
+| Google Play short description | Buy and sell local items, share listings and message other users. |
+| Category to review | Shopping |
 
-**Short description** Buy and sell local items with Banana Marketplace.
+**Description**
 
-**Description** Browse local listings, post items with photos, and message
-sellers in Banana Marketplace. Manage your listings, mark items as sold, and
-report content that needs moderator attention. Start by browsing items in
-your city.
+Banana Marketplace helps you find and sell items in your city. Browse listings
+by city or category, save items for later, and message buyers or sellers in
+the app.
 
-Confirm name availability, store character limits and supported locales in
-the store consoles before submission. The staging app uses Banana Test and
-has a separate package and bundle identifier.
+Create a listing with photos, a price and a description. Listings are reviewed
+before they appear publicly. Manage your listings and mark items as sold.
+You can report suspicious content and block accounts.
 
-## Privacy disclosure review
+Start exploring local listings in Bosaso and other supported Somali cities.
 
-| Data | App use | Review before submission |
-| --- | --- | --- |
-| Email and account ID | Sign-in and account ownership | Confirm auth retention and account deletion handling |
-| City entered for a listing | Show listing location | Confirm whether any other location data is collected |
-| Listing photos and text | Display listings and support moderation | Confirm retention and deletion behavior |
-| Messages | Buyer and seller conversations | Confirm retention, reporting copies and disclosure |
-| Reports and moderation records | Review reported content and account deletion requests | Confirm access and retention policy with owner |
+## Somali copy for review
 
-Review the SDK inventory, network traffic and provider policies before
-answering Apple App Privacy and Google Play Data safety questions. Confirm
-whether diagnostics, identifiers or tracking are collected by third parties.
-The table is a starting inventory, and the final declarations require owner
-verification. Do not claim deletion is automatic while requests need review.
+**Subtitle**  Iibso oo iibi alaabta deegaankaaga
 
-## Reviewer and device checks
+**Short description**  Ka raadi alaab magaaladaada, iibso ama iibi, farriimona dir.
 
-- Provide a working review account through the store's secure review fields.
-  Keep passwords out of Git. Explain sign-in and moderation access as needed.
-- Test browse, sign-up and sign-in, listing photos, listing creation, messaging,
-  report submission, blocking, marking sold and account deletion requests.
-- Check ordinary users cannot access moderation queues. Verify moderator
-  approvals require loaded photos and a current listing revision.
-- Test session expiry, sign-out, background and foreground privacy on both
-  platforms. Check real-device icon rendering and accessibility.
-- Capture current screenshots from approved builds for each required device
-  size. Review support and privacy policy URLs and provide verified contacts.
-- Confirm production identifiers, signing, store agreements, age/content
-  ratings and release approval with the owner before any submission.
+**Description**
+
+Banana Marketplace waa suuq aad alaabta kaga raadin karto magaaladaada.
+Ka dooro magaalada ama qaybta alaabta, kaydi waxyaabaha aad xiisaynayso,
+farriimona u dir iibiyaha ama iibsadaha.
+
+Ku dar sawirro, qiime iyo faahfaahin marka aad alaab iibinayso. Xayeysiiska
+waa la hubiyaa ka hor inta uusan muuqan. Maamul xayeysiisyadaada, calaamadee
+alaabta la iibiyey, soo sheeg waxyaabaha shakiga leh ama xannib akoon.
+
+Have a fluent Somali reviewer approve the translation before use.
+
+## Assets and review
+
+- Icons and the Google Play feature graphic are in `mobile/store`.
+- Follow [screenshot capture](store-screenshot-capture.md) for actual app
+  screenshots. No device screenshots have been captured here.
+- Supply an owner-approved support contact and public HTTPS support, privacy
+  and account-deletion request URLs. Test the URLs without signing in.
+- Provide a dedicated review account through secure store review fields.
+  Explain guest browsing, sign-in, listing review, chat, reporting, blocking
+  and account deletion requests. Keep credentials out of Git.
+- Confirm age ratings, content declarations, storefront availability, app
+  name availability, developer agreements and signing ownership.
+- Verify current store testing requirements for the actual Google Play
+  developer account. Check Somalia distribution in both consoles before
+  announcing availability.
+- Complete [privacy declarations](store-privacy-disclosures.md) against the
+  final release build and provider settings. Do not certify unverified answers.
+
+## Approval gates
+
+Prepare signed production artifacts only after owner authorization and cost
+confirmation. Store uploads, review submission and publication each require
+owner approval. No production Supabase changes are authorized here.
+
+## References
+
+- https://developer.apple.com/app-store/review/guidelines/
+- https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
+- https://support.google.com/googleplay/android-developer/answer/9866151
+- https://support.google.com/googleplay/android-developer/answer/14151465

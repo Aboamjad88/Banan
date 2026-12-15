@@ -1,29 +1,47 @@
-# Privacy disclosures for store review
+# Store privacy declarations
 
-Draft answers for owner verification in App Store Connect and Play Console. No forms have been submitted. Reconcile these with the actual release build and provider settings before certifying.
+Draft for owner verification. These answers describe the current development
+source and Banana-Test flows. They are not certified store answers. Recheck
+against the exact production binary, service configuration, SDK behavior,
+retention policy and contracts before submission.
 
-| Data in the app | Apple category to review | Google Play category to review | Purpose |
+## Data inventory
+
+| Data | Observed use | Apple category to review | Google Play category to review |
 | --- | --- | --- | --- |
-| Email and account ID | Email Address, User ID | Email address, User IDs | Account management, authentication |
-| City entered on a listing | Coarse Location or user content, depending on collection | Approximate location if derived from device; review user-entered city classification | Display listing location |
-| Listing title, description and photos | Other User Content, Photos or Videos | Other user-generated content, Photos | Marketplace functionality, moderation |
-| Buyer/seller messages | Emails or Text Messages | Other in-app messages | Messaging, abuse reporting |
-| Reports and deletion requests | Other User Content | Other user-generated content | Safety, account management |
+| Email, account ID | Sign-in, recovery and account ownership | Email Address, User ID | Email address, User IDs |
+| Public seller name and city | Seller profile and listing location | Name, Other User Content or Coarse Location as applicable | Name, user-generated content or approximate location as applicable |
+| Listing title, description, price, photos | User posts and moderation | Other User Content, Photos or Videos | Other user-generated content, Photos |
+| Messages | Buyer and seller conversations, reported message copies | Emails or Text Messages | Other in-app messages |
+| Saved listings, blocked accounts | Personal preferences and safety | Other User Content or Other Data | App activity and user-generated content as applicable |
+| Reports, deletion requests and moderation decisions | Safety and account management | Other User Content, User ID | Other user-generated content, User IDs |
 
-## Answers requiring verification
+The app asks users to enter a city. Verify whether any release SDK collects
+device location before selecting location categories. Public seller names
+are user-entered. Determine which optional fields are required for each
+feature and whether data is linked to the user.
 
-- Data is sent to Supabase for the features above. Review all SDKs and hosting providers for additional collection, sharing, retention and diagnostics. Determine whether each data type is linked to the user and whether any use qualifies as tracking.
-- Confirm encryption in transit for every production endpoint and SDK. The staging Android configuration disables cleartext traffic.
-- Determine which collection is required versus optional from the actual user flow. Listing and messaging content is supplied when users use those features.
-- Account deletion is a request reviewed by moderators. Confirm the full deletion process, retention of reported messages and backups, and the external deletion URL before declaring deletion capabilities. The development web deletion page now requires explicit Banana-Test configuration.
-- Verify support and privacy-policy URLs and complete the store questionnaires for all included third-party SDKs. Do not certify unknown answers.
+## Answers to confirm
 
-## Official guidance
+- Review Supabase, Expo and all dependencies and actual network traffic for
+  diagnostics, device identifiers, IP addresses, logs, crash reporting and
+  retention. No tracking conclusion has been certified. Check the final
+  binary and provider settings for tracking or data sharing.
+- Identify each collection purpose and whether a provider processes data on
+  the developer's behalf. Apply each store's definitions of collection and
+  sharing. Confirm encryption in transit for every release endpoint.
+- Account deletion is a request reviewed by moderators. Confirm the actual
+  deletion procedure, retention of reported messages, backups and review
+  records, and the external HTTPS deletion request page. Test completion
+  before declaring the deletion process ready.
+- Obtain owner-approved privacy policy and support URLs and contact details.
+  Confirm they match the final data practices and are publicly accessible.
+- Record the final Apple App Privacy and Google Play Data safety answers in
+  the store consoles only after the owner verifies them. No forms have been
+  submitted.
+
+## References
 
 - https://developer.apple.com/app-store/app-privacy-details/
 - https://support.google.com/googleplay/android-developer/answer/10787469
-- https://support.google.com/googleplay/android-developer/answer/13327111
-
-## Review handoff
-
-Provide a dedicated reviewer account through the store's secure fields once approved. Include sign-in instructions, listing creation and reporting flows, and the account deletion request path. Keep credentials out of Git. Confirm final policy text, retention periods and production settings with the owner before submission.
+- https://support.google.com/googleplay/android-developer/answer/10144311
