@@ -4,6 +4,7 @@ import { Alert, Button, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Te
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend } from '../../backend';
 import { sendChatMessage } from '../../chatApi';
+import { fetchMessagePage } from '../../messagePages';
 import { useSession } from '../../useSession';
 import { usePrivateView } from '../../usePrivateView';
 import { isPrivateViewCurrent } from '../../privateViewGate';
@@ -18,7 +19,11 @@ export default function Chat() {
 
 /** @param {{id: string, userId: string}} props */
 function Thread({ id, userId }) {
-  const [items, setItems] = useState(/** @type {{id: string, sender_id: string, body: string}[]} */ ([]));
+  const [items, setItems] = useState(/** @type {import('../../messagePages').MessageRow[]} */ ([]));
+  const [older, setOlder] = useState(/** @type {import('../../messagePages').MessageRow[]} */ ([]));
+  const [cursor, setCursor] = useState(/** @type {import('../../messagePages').MessageCursor|null} */ (null));
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const historyRequest = useRef(0);
   const [text, setText] = useState('');
   const [notice, setNotice] = useState('Loading conversation…');
   const [peer, setPeer] = useState('');
@@ -30,6 +35,10 @@ function Thread({ id, userId }) {
   const attempt = useRef(/** @type {import('../../chatApi').OutgoingMessage | null} */ (null));
   const hide = useCallback(() => {
     generation.current++;
+    historyRequest.current++;
+    setOlder([]);
+    setCursor(null);
+    setLoadingOlder(false);
     setItems([]);
     setPeer('');
     setArchived(false);
@@ -54,17 +63,23 @@ function Thread({ id, userId }) {
         const chat = await client.from('chats').select('buyer_id,seller_id,listing_id').eq('id', id).maybeSingle();
         if (current !== generation.current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chat.error || !chat.data) throw chat.error || new Error('Conversation unavailable');
-        const messages = await client.from('messages').select('id,sender_id,body').eq('chat_id', id)
-          .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
-        if (messages.error) throw messages.error;
+        const messages = await fetchMessagePage(client, id);
         if (current === generation.current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
           setPeer(chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id);
           setArchived(chat.data.listing_id === null);
-          setItems(messages.data.reverse());
+          historyRequest.current++;
+          setOlder([]);
+          setLoadingOlder(false);
+          setCursor(messages.next);
+          setItems(messages.items);
           setNotice('');
         }
       } catch {
         if (current === generation.current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
+          historyRequest.current++;
+          setOlder([]);
+          setCursor(null);
+          setLoadingOlder(false);
           setPeer('');
           setArchived(false);
           setItems([]);
@@ -78,8 +93,29 @@ function Thread({ id, userId }) {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats', filter: 'id=eq.' + id },
         ({ new: chat }) => { if (chat.listing_id === null) void load(); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
-    return () => { generation.current++; void client.removeChannel(channel); };
+    return () => { generation.current++; historyRequest.current++; void client.removeChannel(channel); };
   }, [id, request, userId, gate]));
+
+  async function loadOlder() {
+    if (!backend || !cursor || loadingOlder || !gate.current.active) return;
+    const request = ++historyRequest.current;
+    const current = generation.current;
+    const epoch = gate.current.version;
+    setLoadingOlder(true);
+    try {
+      const page = await fetchMessagePage(backend, id, cursor);
+      if (request !== historyRequest.current || current !== generation.current ||
+          !isPrivateViewCurrent(gate.current, epoch)) return;
+      setOlder(previous => [...page.items, ...previous]);
+      setCursor(page.next);
+      setNotice('');
+    } catch {
+      if (request === historyRequest.current && current === generation.current &&
+          isPrivateViewCurrent(gate.current, epoch)) setNotice('Could not load older messages. Try again.');
+    } finally {
+      if (request === historyRequest.current) setLoadingOlder(false);
+    }
+  }
 
   async function send() {
     if (!backend || pending.current || !peer || archived || !text.trim()) return;
@@ -163,7 +199,9 @@ function Thread({ id, userId }) {
   return <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     {peer ? <Button title="Block user" onPress={block} disabled={busy} /> : null}
     {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
-    <FlatList data={items} keyExtractor={item => item.id} refreshing={false}
+    <FlatList data={[...older, ...items]} keyExtractor={item => item.id} refreshing={false}
+      ListHeaderComponent={cursor ? <Button title={loadingOlder ? 'Loading older messages…' : 'Load older messages'}
+        disabled={loadingOlder} onPress={() => { void loadOlder(); }} /> : undefined}
       onRefresh={() => setRequest(value => value + 1)}
       renderItem={({ item }) => <View style={[styles.bubble, item.sender_id === userId && styles.own]}>
         <Text>{item.body}</Text>
