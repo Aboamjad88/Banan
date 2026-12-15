@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
-import { backend, categories, cities, listingFields, priceLabel } from '../backend';
+import { backend, backendUrl, categories, cities, listingFields, priceLabel } from '../backend';
 
 import { signListingPhotos } from '../listingApi';
 
@@ -55,7 +55,7 @@ export default function Marketplace() {
         const photos = await client.from('listing_photos').select('listing_id,path')
           .in('listing_id', loaded.map(item => item.id)).eq('position', 0);
         if (current && !photos.error) {
-          const signed = await signListingPhotos(client, photos.data.map(photo => photo.path));
+          const signed = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
           if (!current) return;
           const thumbnails = new Map(photos.data.map(photo => [photo.listing_id, signed.get(photo.path)]));
           setItems(loaded.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));

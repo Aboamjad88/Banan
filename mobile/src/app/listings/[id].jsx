@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Button, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { backend, listingFields, priceLabel } from '../../backend';
+import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
 
 import { deleteOwnedListing, signListingPhotos, updateOwnedListing } from '../../listingApi';
 import { useSession } from '../../useSession';
@@ -61,7 +61,7 @@ function ListingDetails({ id, userId }) {
         const photos = (async () => {
           const { data, error } = await client.from('listing_photos').select('path').eq('listing_id', id).order('position').limit(4);
           if (error) throw error;
-          const signed = await signListingPhotos(client, data.map(photo => photo.path));
+          const signed = await signListingPhotos(client, data.map(photo => photo.path), backendUrl);
           return { urls: data.flatMap(({ path }) => { const url = signed.get(path); return url ? [url] : []; }), count: data.length };
         })();
         const favorite = userId ? client.from('favorites').select('listing_id')

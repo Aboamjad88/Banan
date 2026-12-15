@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { signListingPhotos } from '../mobile/src/listingApi.js';
+import { signListingPhotos as signWithProject } from '../mobile/src/listingApi.js';
+
+const project = 'https://example.test';
+const signListingPhotos = (client, paths) => signWithProject(client, paths, project);
 
 function clientWithResponse(data, error = null) {
   const calls = [];
@@ -22,12 +25,12 @@ function clientWithResponse(data, error = null) {
 
 test('deduplicates photo signing requests and returns only valid signed paths', async () => {
   const client = clientWithResponse([
-    { path: 'owner/listing/0.jpg', signedUrl: 'https://example.test/photo' },
+    { path: 'owner/listing/0.jpg', signedUrl: 'https://example.test/storage/v1/object/sign/photos/owner/listing/0.jpg?token=abc' },
     { path: 'owner/listing/1.jpg', error: { message: 'missing' } },
   ]);
   const result = await signListingPhotos(client, ['owner/listing/0.jpg', 'owner/listing/0.jpg', 'owner/listing/1.jpg']);
   assert.deepEqual(client.calls, [{ paths: ['owner/listing/0.jpg', 'owner/listing/1.jpg'], expiry: 300 }]);
-  assert.deepEqual([...result], [['owner/listing/0.jpg', 'https://example.test/photo']]);
+  assert.deepEqual([...result], [['owner/listing/0.jpg', 'https://example.test/storage/v1/object/sign/photos/owner/listing/0.jpg?token=abc']]);
 });
 
 test('empty requests do not contact storage', async () => {
@@ -51,8 +54,8 @@ test('storage signing errors propagate', async () => {
 test('duplicate storage response paths fail closed instead of overwriting a signed URL', async () => {
   const path = 'owner/listing/0.jpg';
   for (const response of [
-    [{ path, signedUrl: 'https://example.test/first' }, { path, signedUrl: 'https://example.test/second' }],
-    [{ path, error: { message: 'missing' } }, { path, signedUrl: 'https://example.test/second' }],
+    [{ path, signedUrl: 'https://example.test/storage/v1/object/sign/photos/owner/listing/0.jpg?token=first' }, { path, signedUrl: 'https://example.test/storage/v1/object/sign/photos/owner/listing/0.jpg?token=second' }],
+    [{ path, error: { message: 'missing' } }, { path, signedUrl: 'https://example.test/storage/v1/object/sign/photos/owner/listing/0.jpg?token=second' }],
   ]) {
     await assert.rejects(signListingPhotos(clientWithResponse(response), [path]), /Duplicate signed photo path/);
   }
@@ -110,6 +113,17 @@ test('signed photo URLs accept secure HTTPS and Supabase relative signed paths',
     '/object/sign/photos/owner/listing/0.jpg?token=abc',
   ]) {
     const result = await signListingPhotos(clientWithResponse([{ path, signedUrl }]), [path]);
-    assert.equal(result.get(path), signedUrl);
+    assert.equal(result.get(path), signedUrl.startsWith('/') ? project + '/storage/v1' + signedUrl : signedUrl);
   }
+});
+
+test('signed photo tokens stay on the configured project and requested object', async () => {
+  const path = 'owner/listing/0.jpg';
+  for (const signedUrl of [
+    'https://other.test/storage/v1/object/sign/photos/owner/listing/0.jpg?token=abc',
+    'https://example.test/storage/v1/object/sign/photos/owner/listing/1.jpg?token=abc',
+    '/object/sign/photos/owner/listing/0.jpg',
+    '/object/sign/photos/owner/listing/0.jpg?token=',
+  ]) await assert.rejects(signListingPhotos(clientWithResponse([{ path, signedUrl }]), [path]), /Invalid signed photo URL/);
+  await assert.rejects(signWithProject(clientWithResponse([{ path, signedUrl: '/object/sign/photos/owner/listing/0.jpg?token=abc' }]), [path], undefined), /Invalid signed photo URL/);
 });

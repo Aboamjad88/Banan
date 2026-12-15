@@ -1,8 +1,8 @@
 /** @typedef {import('@supabase/supabase-js').SupabaseClient} Client */
 /** @typedef {{title: string, description: string, city: string, category: string, price: number}} ListingInput */
 
-/** @param {Client} client @param {string[]} paths */
-export async function signListingPhotos(client, paths) {
+/** @param {Client} client @param {string[]} paths @param {string|undefined} projectUrl */
+export async function signListingPhotos(client, paths, projectUrl) {
   // Reject malformed caller data before requesting signed access to storage.
   if (!Array.isArray(paths) || paths.some(path => typeof path !== 'string' || !path.trim())) {
     throw new Error('Invalid photo paths');
@@ -31,28 +31,24 @@ export async function signListingPhotos(client, paths) {
     seen.add(path);
     if (photoError) continue;
     if (typeof signedUrl !== 'string' || !signedUrl) continue;
-    // Never render an insecure or executable URL supplied by a malformed
-    // Storage response. Supabase may return HTTPS URLs or root-relative paths.
-    // Protocol-relative URLs and control characters are not safe fallbacks.
-    if (/[\u0000-\u0020\u007f]/.test(signedUrl) ||
-      !(signedUrl.startsWith('https://') && /^https:\/\/[^/?#]+(?:[/?#]|$)/.test(signedUrl) ||
-        signedUrl.startsWith('/object/sign/') && !signedUrl.startsWith('//'))) {
+    // Signed URLs contain bearer tokens. Only render the requested object
+    // from the configured project, including when Storage returns a relative URL.
+    let project, parsed;
+    try {
+      project = new URL(projectUrl || '');
+      if (project.protocol !== 'https:' || project.username || project.password ||
+          project.pathname !== '/' || project.search || project.hash) throw new Error();
+      if (/[\u0000-\u0020\u007f\\#]/.test(signedUrl)) throw new Error();
+      const absolute = signedUrl.startsWith('/object/sign/')
+        ? project.origin + '/storage/v1' + signedUrl : signedUrl;
+      parsed = new URL(absolute);
+      if (parsed.origin !== project.origin || parsed.username || parsed.password ||
+          parsed.pathname !== '/storage/v1/object/sign/photos/' + path ||
+          !parsed.searchParams.get('token') || parsed.hash) throw new Error();
+    } catch {
       throw new Error('Invalid signed photo URL');
     }
-    // Signed tokens must never be sent to a different origin through URL
-    // userinfo, backslash normalization, or a fragment-bearing redirect.
-    // Storage returns either an HTTPS URL or a root-relative signed path.
-    if (signedUrl.includes('\\') || signedUrl.includes('#')) {
-      throw new Error('Invalid signed photo URL');
-    }
-    if (signedUrl.startsWith('https://')) {
-      let parsed;
-      try { parsed = new URL(signedUrl); } catch { throw new Error('Invalid signed photo URL'); }
-      if (parsed.username || parsed.password || parsed.protocol !== 'https:') {
-        throw new Error('Invalid signed photo URL');
-      }
-    }
-    urls.set(path, signedUrl);
+    urls.set(path, parsed.toString());
   }
   return urls;
 }

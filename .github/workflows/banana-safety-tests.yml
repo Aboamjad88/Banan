@@ -37,6 +37,12 @@ jobs:
       - name: Install mobile dependencies
         working-directory: mobile
         run: npm ci
+      - name: Test moderation pagination and privacy in an isolated database
+        run: |
+          npm install --prefix "$RUNNER_TEMP/banana-db-test" --no-save --no-package-lock @electric-sql/pglite@0.3.14
+          BANAN_PGLITE_MODULE="$RUNNER_TEMP/banana-db-test/node_modules/@electric-sql/pglite" node tests/admin-queue-db.cjs
+      - name: Verify offline iPhone staging configuration
+        run: node mobile/scripts/verify-ios-staging.cjs
       - name: Check mobile TypeScript
         working-directory: mobile
         run: npm run typecheck

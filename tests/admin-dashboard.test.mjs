@@ -17,9 +17,11 @@ function element() {
 }
 
 const flush = () => new Promise(setImmediate);
+const config = { url: 'https://cfusfmmlvifkfjymhexo.supabase.co', anonKey: 'sb_publishable_test' };
+const page = items => items.map((item, index) => ({ item, cursor_at: '2026-12-01T00:00:00Z', cursor_id: String(index) }));
 
 test('a failed queue can be retried, and moderator controls disappear on a permission error', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const responses = [
     { error: { code: '503' } },
@@ -31,11 +33,11 @@ test('a failed queue can be retried, and moderator controls disappear on a permi
       async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
       onAuthStateChange() {},
     },
-    async rpc() { return responses.shift(); },
+    async rpc(name) { assert.equal(name, 'banana_admin_queue'); const result = responses.shift(); return result.data ? { data: page(result.data) } : result; },
   };
   runInNewContext(script, {
     document: { querySelector: id => ui.get(id), createElement: element },
-    window: { supabase: { createClient: () => client } },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } },
     setTimeout,
   });
   await flush();
@@ -53,17 +55,18 @@ test('a failed queue can be retried, and moderator controls disappear on a permi
 });
 
 test('the moderator can review signed photos and cannot approve when one is unavailable', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const client = {
     auth: {
       async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
       onAuthStateChange() {},
     },
-    async rpc(name) {
-      return { data: name === 'banana_pending_listings' ? [{
+    async rpc(name, args) {
+      assert.equal(name, 'banana_admin_queue');
+      return { data: page(args.p_queue === 'new' ? [{
         id: 'listing', title: 'Used phone', paths: ['visible.jpg', 'missing.jpg'], revision: 1,
-      }] : [] };
+      }] : []) };
     },
     storage: {
       from(bucket) {
@@ -73,7 +76,7 @@ test('the moderator can review signed photos and cannot approve when one is unav
             assert.deepEqual([...paths], ['visible.jpg', 'missing.jpg']);
             assert.equal(seconds, 300);
             return { data: [
-              { path: 'visible.jpg', signedUrl: 'https://example.test/signed' },
+              { path: 'visible.jpg', signedUrl: config.url + '/storage/v1/object/sign/photos/visible.jpg?token=abc' },
               { path: 'missing.jpg', error: 'Missing file' },
             ] };
           },
@@ -83,34 +86,35 @@ test('the moderator can review signed photos and cannot approve when one is unav
   };
   runInNewContext(script, {
     document: { querySelector: id => ui.get(id), createElement: tag => ({ ...element(), tag }) },
-    window: { supabase: { createClient: () => client } }, setTimeout,
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } }, setTimeout,
   });
   await flush();
   ui.get('#queues').onclick({ target: { closest: () => ({ dataset: { queue: 'new' } }) } });
   await flush();
   const [card] = ui.get('#reports').children;
-  assert.deepEqual(card.children.filter(node => node.tag === 'img').map(node => node.src), ['https://example.test/signed']);
+  assert.deepEqual(card.children.filter(node => node.tag === 'img').map(node => node.src), [config.url + '/storage/v1/object/sign/photos/visible.jpg?token=abc']);
   assert.equal(card.children.find(node => node.textContent === 'Approve').disabled, true);
 });
 
 test('approval requires every signed image to load successfully', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const client = {
     auth: {
       async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
       onAuthStateChange() {},
     },
-    async rpc(name) {
-      return { data: name === 'banana_pending_listings' ? [{
+    async rpc(name, args) {
+      assert.equal(name, 'banana_admin_queue');
+      return { data: page(args.p_queue === 'new' ? [{
         id: 'listing', title: 'Phone', city: 'Bosaso', category: 'Electronics',
         price: 25, paths: ['one.jpg', 'two.jpg'], revision: 1,
-      }] : [] };
+      }] : []) };
     },
     storage: {
       from() {
         return { async createSignedUrls(paths) {
-          return { data: paths.map(path => ({ path, signedUrl: 'https://example.test/' + path })) };
+          return { data: paths.map(path => ({ path, signedUrl: config.url + '/storage/v1/object/sign/photos/' + path + '?token=abc' })) };
         } };
       },
     },
@@ -120,7 +124,7 @@ test('approval requires every signed image to load successfully', async () => {
       querySelector: id => ui.get(id),
       createElement: tag => ({ ...element(), tag, dataset: {}, querySelector() { return null; } }),
     },
-    window: { supabase: { createClient: () => client } },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } },
     setTimeout,
   });
   await flush();
@@ -142,7 +146,7 @@ test('approval requires every signed image to load successfully', async () => {
 });
 
 test('signed-out visitors cannot see moderation controls or load queues', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
   const ui = new Map(selectors.map(id => [id, element()]));
   let calls = 0;
   const client = {
@@ -154,7 +158,7 @@ test('signed-out visitors cannot see moderation controls or load queues', async 
   };
   runInNewContext(script, {
     document: { querySelector: id => ui.get(id), createElement: element },
-    window: { supabase: { createClient: () => client } },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } },
     setTimeout,
   });
   await flush();
@@ -165,4 +169,51 @@ test('signed-out visitors cannot see moderation controls or load queues', async 
   assert.equal(ui.get('#reports').children.length, 0);
   assert.equal(calls, 0, 'signed-out users must not request moderation data');
   assert.equal(ui.get('#status').textContent, 'Sign in with a moderator account.');
+});
+
+test('loading another page keeps existing cards and uses the returned cursor', async () => {
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const ui = new Map(selectors.map(id => [id, element()]));
+  const calls = [];
+  const client = {
+    auth: {
+      async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
+      onAuthStateChange() {},
+    },
+    async rpc(name, args) {
+      assert.equal(name, 'banana_admin_queue');
+      calls.push(args);
+      const items = calls.length === 1
+        ? Array.from({ length: 50 }, (_, i) => ({ id: String(i), listing_title: 'Listing ' + i }))
+        : [{ id: '50', listing_title: 'Older listing' }];
+      return { data: page(items) };
+    },
+  };
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: element },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } }, setTimeout,
+  });
+  await flush();
+  assert.equal(ui.get('#reports').children.length, 50);
+  assert.equal(ui.get('#more').hidden, false);
+  ui.get('#more').onclick();
+  await flush();
+  assert.equal(calls[1].p_after_id, '49');
+  assert.equal(calls[1].p_after_at, '2026-12-01T00:00:00Z');
+  assert.equal(ui.get('#reports').children.length, 51);
+  assert.equal(ui.get('#more').hidden, true);
+});
+
+test('admin preview refuses production or missing configuration before creating a client', async () => {
+  for (const supplied of [undefined, { url: 'https://production.supabase.co', anonKey: 'sb_publishable_test' }]) {
+    const status = element();
+    let created = false;
+    runInNewContext(script, {
+      document: { querySelector: id => id === '#status' ? status : element() },
+      window: { BANANA_ADMIN_CONFIG: supplied, supabase: { createClient: () => { created = true; } } },
+    });
+    await flush();
+    assert.equal(created, false);
+    assert.match(status.textContent, /Banana-Test/);
+  }
 });

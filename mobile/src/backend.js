@@ -3,7 +3,8 @@ import { processLock, createClient } from '@supabase/supabase-js';
 
 import { sessionStorage } from './sessionStorage';
 
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+export const backendUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const url = backendUrl;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 export const backend = url && key ? createClient(url, key, {

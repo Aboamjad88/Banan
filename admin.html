@@ -28,12 +28,14 @@
     <button id="history" type="button" hidden>Show reviewed reports</button>
   </nav>
   <button id="reload" type="button" hidden>Refresh queue</button>
+  <button id="more" type="button" hidden>Load more</button>
   <p id="status" role="status">Connecting…</p>
   <p id="actionNotice" role="status" hidden></p>
   <section id="reports" aria-label="Open reports"></section>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+  <script src="./admin-config.js"></script>
   <script>
-    const config = {"url": "https://htmxeutnqgrzzrwchbpp.supabase.co", "anonKey": "sb_publishable_Wqpz0eG907sFI3ev4_0IWg_pMxSHBcp"};
+    const config = window.BANANA_ADMIN_CONFIG;
     const signin = document.querySelector('#signin');
     const signout = document.querySelector('#signout');
     const status = document.querySelector('#status');
@@ -41,9 +43,14 @@
     const history = document.querySelector('#history');
     const reports = document.querySelector('#reports');
     const reload = document.querySelector('#reload');
+    const more = document.querySelector('#more');
     const actionNotice = document.querySelector('#actionNotice');
 
     async function start() {
+      if (!config || config.url !== 'https://cfusfmmlvifkfjymhexo.supabase.co' ||
+          !/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.anonKey || '')) {
+        throw new Error('Configure the Banana-Test admin preview before signing in.');
+      }
       if (!window.supabase) throw new Error('Could not load the database client.');
       const client = window.supabase.createClient(config.url, config.anonKey);
       let refreshVersion = 0;
@@ -51,6 +58,8 @@
       let showReviewed = false;
       let queue = 'listings';
       let accountId = null;
+      let cursor = null;
+      let loadingMore = false;
 
       function addText(card, tag, text) {
         const element = document.createElement(tag);
@@ -58,14 +67,23 @@
         card.append(element);
       }
 
-      async function refresh() {
-        const version = ++refreshVersion;
-        clearReports();
+      async function refresh(append = false) {
+        if (append && (loadingMore || !cursor)) return;
+        if (append) { loadingMore = true; more.disabled = true; }
+        const version = append ? refreshVersion : ++refreshVersion;
+        if (!append) clearReports();
         reload.disabled = true;
         const session = await client.auth.getSession();
         if (version !== refreshVersion) return;
         if (session.error) throw session.error;
         const userId = session.data.session?.user.id ?? null;
+        if (append && accountId !== userId) {
+          ++refreshVersion;
+          clearReports();
+          hideModeratorControls();
+          load();
+          return;
+        }
         if (accountId !== userId) {
           showReviewed = false;
           queue = 'listings';
@@ -81,20 +99,27 @@
           return;
         }
 
-        const { data, error } = queue === 'listings'
-          ? await client.rpc('banana_moderation_reports', { p_reviewed: showReviewed })
-          : await client.rpc({
-            new: 'banana_pending_listings',
-            messages: 'banana_pending_message_reports',
-            accounts: 'banana_pending_account_deletions'
-          }[queue]);
+        const page = await client.rpc('banana_admin_queue', {
+          p_queue: queue, p_reviewed: queue === 'listings' && showReviewed,
+          p_after_at: append ? cursor?.at : null, p_after_id: append ? cursor?.id : null, p_limit: 50
+        });
+        const error = page.error;
+        const rows = page.data || [];
+        const data = rows.map(row => row.item);
+        if (append) { loadingMore = false; more.disabled = false; }
         if (version !== refreshVersion) return;
         if (error) {
-          if (error.code === '42501') hideModeratorControls();
+          if (error.code === '42501') {
+            clearReports();
+            hideModeratorControls();
+          }
           else reload.hidden = reload.disabled = false;
           status.textContent = error.code === '42501' ? 'Moderator access required.' : 'Could not load the moderation queue.';
           return;
         }
+        const last = rows.at(-1);
+        cursor = rows.length === 50 && last ? { at: last.cursor_at, id: last.cursor_id } : null;
+        more.hidden = !cursor;
         queues.hidden = false;
         reload.hidden = reload.disabled = false;
         for (const button of queues.querySelectorAll('[data-queue]')) {
@@ -109,7 +134,7 @@
           accounts: 'Pending account deletion requests'
         };
         reports.setAttribute('aria-label', headings[queue]);
-        status.textContent = data.length ? headings[queue] : 'No ' + headings[queue].toLowerCase() + '.';
+        if (!append || data.length) status.textContent = data.length ? headings[queue] : 'No ' + headings[queue].toLowerCase() + '.';
 
         const photoUrls = new Map();
         if (queue === 'new') {
@@ -121,7 +146,14 @@
               if (version !== refreshVersion) return;
               if (imageError) continue;
               for (const photo of signed) {
-                if (photo.path && photo.signedUrl && !photo.error) photoUrls.set(photo.path, photo.signedUrl);
+                if (photo.path && photo.signedUrl && !photo.error) {
+                  try {
+                    const url = new URL(photo.signedUrl);
+                    if (url.origin === config.url && !url.username && !url.password && !url.hash &&
+                        url.pathname === '/storage/v1/object/sign/photos/' + photo.path &&
+                        url.searchParams.get('token')) photoUrls.set(photo.path, url.toString());
+                  } catch { /* Ignore invalid signed URLs. */ }
+                }
               }
             } catch {
               if (version !== refreshVersion) return;
@@ -194,6 +226,7 @@
             for (const [index, path] of row.paths.entries()) {
               if (!photoUrls.has(path)) continue;
               const photo = document.createElement('img');
+              photo.referrerPolicy = 'no-referrer';
               photo.src = photoUrls.get(path);
               photo.alt = 'Listing photo ' + (index + 1);
               photo.onload = () => {
@@ -239,6 +272,7 @@
         queues.hidden = true;
         history.hidden = true;
         reload.hidden = true;
+        more.hidden = true;
       }
 
       function showActionNotice(message) {
@@ -248,6 +282,10 @@
 
       function clearReports() {
         reports.replaceChildren();
+        cursor = null;
+        more.hidden = true;
+        more.disabled = false;
+        loadingMore = false;
         showActionNotice('');
         status.textContent = 'Loading…';
       }
@@ -264,6 +302,14 @@
       }
 
       reload.onclick = load;
+      more.onclick = () => {
+        const version = refreshVersion;
+        refresh(true).catch(() => {
+          loadingMore = false;
+          more.disabled = false;
+          if (version === refreshVersion) showActionNotice('Could not load more reports. Try again.');
+        });
+      };
       queues.onclick = event => {
         const selected = event.target.closest('[data-queue]');
         if (!selected || selected.dataset.queue === queue) return;
