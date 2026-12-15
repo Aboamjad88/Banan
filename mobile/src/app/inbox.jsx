@@ -3,6 +3,8 @@ import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
 import { backend } from '../backend';
 import { useSession } from '../useSession';
+import { usePrivateView } from '../usePrivateView';
+import { isPrivateViewCurrent } from '../privateViewGate';
 
 export default function Inbox() {
   const userId = useSession()?.user.id;
@@ -15,28 +17,37 @@ function Threads({ userId }) {
   const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
   const [request, setRequest] = useState(0);
+  const hide = useCallback(() => {
+    setItems([]);
+    setStatus('Conversations hidden.');
+  }, []);
+  const resume = useCallback(() => setRequest(value => value + 1), []);
+  const gate = usePrivateView(hide, resume);
 
   useFocusEffect(useCallback(() => {
     const client = backend;
-    if (!client) return;
+    if (!client || !gate.current.active) return;
+    const epoch = gate.current.version;
     let current = true;
     let version = 0;
     setStatus(request ? 'Refreshing conversations…' : 'Loading conversations…');
     const load = async () => {
+      if (!current || !isPrivateViewCurrent(gate.current, epoch)) return;
       const started = ++version;
       try {
         const chats = await client.rpc('banana_inbox', { p_limit: 100 });
+        if (!current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chats.error) throw chats.error;
         const rows = /** @type {{id: string, listing_id: string | null, last_text: string | null}[]} */ (chats.data ?? []);
         const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
         const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
         const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
-        if (current && started === version) {
+        if (current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
           setItems(rows.map(chat => ({ ...chat, title: (chat.listing_id && names.get(chat.listing_id)) || (chat.listing_id ? 'Listing conversation' : 'Removed listing') })));
           setStatus(rows.length ? '' : 'No conversations yet.');
         }
       } catch {
-        if (current && started === version) {
+        if (current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
           setItems([]);
           setStatus('Could not load messages. Tap to retry.');
         }
@@ -48,7 +59,7 @@ function Threads({ userId }) {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats' }, () => { void load(); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
     return () => { current = false; void client.removeChannel(channel); };
-  }, [request, userId]));
+  }, [request, userId, gate]));
 
   return <FlatList data={items} keyExtractor={item => item.id} contentContainerStyle={styles.content}
     refreshing={false} onRefresh={() => setRequest(value => value + 1)}

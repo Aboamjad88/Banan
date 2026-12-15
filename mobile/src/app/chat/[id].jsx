@@ -5,6 +5,8 @@ import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { backend } from '../../backend';
 import { sendChatMessage } from '../../chatApi';
 import { useSession } from '../../useSession';
+import { usePrivateView } from '../../usePrivateView';
+import { isPrivateViewCurrent } from '../../privateViewGate';
 
 export default function Chat() {
   const { id } = useLocalSearchParams();
@@ -26,29 +28,43 @@ function Thread({ id, userId }) {
   const generation = useRef(0);
   const pending = useRef(false);
   const attempt = useRef(/** @type {import('../../chatApi').OutgoingMessage | null} */ (null));
+  const hide = useCallback(() => {
+    generation.current++;
+    setItems([]);
+    setPeer('');
+    setArchived(false);
+    setText('');
+    setNotice('Conversation hidden.');
+    attempt.current = null;
+  }, []);
+  const resume = useCallback(() => setRequest(value => value + 1), []);
+  const gate = usePrivateView(hide, resume);
 
   useFocusEffect(useCallback(() => {
     const client = backend;
-    if (!client) return;
+    if (!client || !gate.current.active) return;
+    const epoch = gate.current.version;
     const current = ++generation.current;
     let version = 0;
     if (request) setNotice('Refreshing messages…');
     const load = async () => {
+      if (current !== generation.current || !isPrivateViewCurrent(gate.current, epoch)) return;
       const started = ++version;
       try {
         const chat = await client.from('chats').select('buyer_id,seller_id,listing_id').eq('id', id).maybeSingle();
+        if (current !== generation.current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chat.error || !chat.data) throw chat.error || new Error('Conversation unavailable');
         const messages = await client.from('messages').select('id,sender_id,body').eq('chat_id', id)
           .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100);
         if (messages.error) throw messages.error;
-        if (current === generation.current && started === version) {
+        if (current === generation.current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
           setPeer(chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id);
           setArchived(chat.data.listing_id === null);
           setItems(messages.data.reverse());
           setNotice('');
         }
       } catch {
-        if (current === generation.current && started === version) {
+        if (current === generation.current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
           setPeer('');
           setArchived(false);
           setItems([]);
@@ -63,7 +79,7 @@ function Thread({ id, userId }) {
         ({ new: chat }) => { if (chat.listing_id === null) void load(); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
     return () => { generation.current++; void client.removeChannel(channel); };
-  }, [id, request, userId]));
+  }, [id, request, userId, gate]));
 
   async function send() {
     if (!backend || pending.current || !peer || archived || !text.trim()) return;
@@ -80,10 +96,11 @@ function Thread({ id, userId }) {
       }
       const body = text.trim();
       if (attempt.current?.body !== body) attempt.current = { id: randomUUID(), chat_id: id, sender_id: userId, body };
-      await sendChatMessage(backend, attempt.current);
-      attempt.current = null;
-      setText(value => value.trim() === body ? '' : value);
+      const outgoing = attempt.current;
+      await sendChatMessage(backend, outgoing);
+      if (attempt.current === outgoing) attempt.current = null;
       if (current === generation.current) {
+        setText(value => value.trim() === body ? '' : value);
         setRequest(value => value + 1);
       }
     } catch {
