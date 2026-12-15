@@ -81,6 +81,15 @@ jobs:
             const app = (await import('./app.json', { with: { type: 'json' } })).default.expo;
             requireCheck(app.owner === 'aboamjad' && app.extra?.eas?.projectId === '0b642f87-9adb-4b60-a27d-0a4ac543adbb', 'Local Expo identity');
             requireCheck((await query('meActor { ... on UserActor { username } }')).meActor.username === 'aboamjad', 'Expo authentication');
+            const date = JSON.stringify(new Date().toISOString());
+            const billing = (await query('app { byId(appId: "0b642f87-9adb-4b60-a27d-0a4ac543adbb") { ownerAccount { subscription { name } usageMetrics { byBillingPeriod(date: ' +
+              date + ', service: BUILDS) { totalCost planMetrics { serviceMetric metricType value limit platformBreakdown { android { value limit } } } } } } } }')).app.byId.ownerAccount;
+            requireCheck(/^free$/i.test(billing.subscription.name), 'Expo Free plan');
+            const usage = billing.usageMetrics.byBillingPeriod;
+            const metrics = usage.planMetrics.filter(m => m.serviceMetric === 'BUILDS' && m.metricType === 'BUILD');
+            const available = m => Number.isInteger(m?.value) && m.value >= 0 && Number.isInteger(m?.limit) && m.limit > m.value;
+            requireCheck(usage.totalCost === 0 && metrics.length === 1 && available(metrics[0]) &&
+              available(metrics[0].platformBreakdown?.android), 'Zero spend and free Android allowance');
             const expected = {
               EXPO_PUBLIC_SUPABASE_URL: url,
               EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: e.STAGING_KEY
