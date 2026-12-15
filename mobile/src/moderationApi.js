@@ -25,7 +25,10 @@ export async function moderationPage(client, queue, reviewed = false, cursor = n
   if (error) throw error;
   if (!Array.isArray(data) || data.length > moderationPageSize ||
       data.some(row => !row || typeof row.item !== 'object' || row.item === null ||
-        !validId(row.cursor_id) || typeof row.cursor_at !== 'string' || !Number.isFinite(Date.parse(row.cursor_at)))) {
+        !validId(row.cursor_id) || typeof row.cursor_at !== 'string' || !Number.isFinite(Date.parse(row.cursor_at)) ||
+        (queue === 'accounts' ? row.item.user_id : row.item.id) !== row.cursor_id ||
+        (cursor && row.cursor_id === cursor.id)) ||
+      new Set(data.map(row => row.cursor_id)).size !== data.length) {
     throw new Error('Invalid moderation response');
   }
   const last = data.at(-1);
@@ -81,3 +84,4 @@ export function moderationResult(action, result) {
   if (action === 'complete') return result === true ? 'Deletion request marked complete.' : 'This request was already completed or is unavailable.';
   return 'Action completed.';
 }
+

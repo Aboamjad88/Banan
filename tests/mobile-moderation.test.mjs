@@ -18,9 +18,18 @@ test('moderation pages use bounded keyset cursors and reviewed listings only', a
   assert.deepEqual(client.calls[0], { name: 'banana_admin_queue', args: {
     p_queue: 'listings', p_reviewed: true, p_after_at: null, p_after_id: null, p_limit: moderationPageSize,
   } });
-  await moderationPage(client, 'listings', true, first.cursor);
+  await assert.rejects(moderationPage(client, 'listings', true, first.cursor), /Invalid moderation response/);
   assert.equal(client.calls[1].args.p_after_id, '19');
   assert.equal((await moderationPage(clientWith([]), 'messages')).cursor, null);
+});
+
+test('moderation pages reject duplicate or mismatched item identities', async () => {
+  for (const rows of [[row(1), row(1)], [{ ...row(1), item: { id: 'other' } }]]) {
+    await assert.rejects(moderationPage(clientWith(rows), 'messages'), /Invalid moderation response/);
+  }
+  const account = { ...row(1), item: { user_id: '1' } };
+  assert.equal((await moderationPage(clientWith([account]), 'accounts')).items.length, 1);
+  await assert.rejects(moderationPage(clientWith([row(1)]), 'accounts'), /Invalid moderation response/);
 });
 
 test('invalid moderation requests and responses fail closed', async () => {
@@ -84,3 +93,4 @@ test('approval is rechecked after confirmation and photo failures invalidate it'
   assert.match(source, /onError=\{\(\) => \{ approvalAllowed\.current = false; setFailed\(true\); \}\}/);
   assert.match(source, /return \(\) => \{ approvalAllowed\.current = false; \};/);
 });
+
