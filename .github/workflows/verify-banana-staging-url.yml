@@ -1,0 +1,17 @@
+name: Verify Banana-Test staging URL
+on:
+  push:
+    branches: [development/banana-test-preview-config-20261215]
+    paths: ['.github/workflows/verify-banana-staging-url.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check canonical Banana-Test URL
+        env:
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
+        run: |
+          node -e 'if (process.env.STAGING_URL !== "https://cfusfmmlvifkfjymhexo.supabase.co") { console.error("STAGING_SUPABASE_URL: mismatch"); process.exit(1) } console.log("STAGING_SUPABASE_URL: PASS")'
