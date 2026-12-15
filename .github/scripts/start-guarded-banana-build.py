@@ -69,6 +69,7 @@ prompt = re.compile(r"Generate (?:a )?new (?:Android )?[Kk]eystore\?", re.I)
 url_pattern = re.compile(r"https://expo\.dev/accounts/aboamjad/projects/[A-Za-z0-9_-]+/builds/[a-fA-F0-9-]{36}")
 buffer = ""
 answered = False
+updates_declined = False
 links = set()
 deadline = time.monotonic() + 600
 last_output = time.monotonic()
@@ -100,6 +101,10 @@ while True:
     last_output = time.monotonic()
     buffer = (buffer + chunk.decode("utf-8", "replace"))[-16000:]
     clean = ansi.sub("", buffer)
+    if not updates_declined and re.search(r"Would you like to install[^\r\n?]*expo-updates[^\r\n?]*\?", clean, re.I):
+        os.write(fd, b"n\r")
+        updates_declined = True
+        print("Declined optional expo-updates installation to preserve approved source", flush=True)
     if not answered and prompt.search(clean):
         os.write(fd, b"y\r")
         answered = True
