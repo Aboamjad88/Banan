@@ -11,11 +11,18 @@ for (const name of ['privacy.html', 'support.html', 'account-deletion.html']) {
     assert.match(html, /<!doctype html>/i);
     assert.match(html, /<html lang="en">/);
     assert.match(html, /Content-Security-Policy/);
-    assert.match(html, /Draft/i);
+    assert.match(html, /Unpublished draft/i);
+    assert.match(html, /Harun Warsame/);
+    assert.match(html, /Bosaso, Somalia/);
+    assert.match(html, /bananamarketplace015@gmail\.com/);
     assert.doesNotMatch(html, /<(script|iframe|form|img|base)\b|\son\w+\s*=/i);
     for (const [, target] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-      assert.match(target, /^[a-z-]+\.(html|css)$/);
-      assert.ok(existsSync(resolve(dir, target)), target);
+      if (target.startsWith('mailto:')) {
+        assert.match(target, /^mailto:bananamarketplace015@gmail\.com\?/);
+      } else {
+        assert.match(target, /^[a-z-]+\.(html|css)$/);
+        assert.ok(existsSync(resolve(dir, target)), target);
+      }
     }
   });
 }

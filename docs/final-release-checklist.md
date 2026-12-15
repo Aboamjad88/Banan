@@ -31,9 +31,10 @@ No store submission, production change, merge or purchase is authorized.
 
 ## Owner approval and information
 
-- [ ] Confirm the legal operator, monitored support and privacy contacts,
-  policy effective date, data retention and backup periods, and provider
-  disclosures. Approve final policy and store privacy answers.
+- [ ] Confirm that bananamarketplace015@gmail.com is monitored. Approve the
+  unpublished policy pages, effective publication date, retention and backup
+  periods, provider disclosures, minimum-age approach and final store privacy
+  answers. Verify hosting region and applicable-law review.
 - [ ] Approve public HTTPS hosting and verify support, privacy and external
   account-deletion request URLs. The existing deletion web preview is
   Banana-Test-only. A working production request method needs separate

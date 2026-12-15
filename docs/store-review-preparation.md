@@ -24,7 +24,7 @@ Create a listing with photos, a price and a description. Listings are reviewed
 before they appear publicly. Manage your listings and mark items as sold.
 You can report suspicious content and block accounts.
 
-Start exploring local listings in Bosaso and other supported Somali cities.
+Start exploring local listings in Bosaso, Somalia, our first launch market.
 
 ## Somali copy for review
 
@@ -42,15 +42,14 @@ Ku dar sawirro, qiime iyo faahfaahin marka aad alaab iibinayso. Xayeysiiska
 waa la hubiyaa ka hor inta uusan muuqan. Maamul xayeysiisyadaada, calaamadee
 alaabta la iibiyey, soo sheeg waxyaabaha shakiga leh ama xannib akoon.
 
-Have a fluent Somali reviewer approve the translation before use.
+Have a fluent Somali reviewer approve the translation before use. The first launch market is Bosaso, Somalia.
 
 ## Assets and review
 
 - Icons and the Google Play feature graphic are in `mobile/store`.
 - Follow [screenshot capture](store-screenshot-capture.md) for actual app
   screenshots. No device screenshots have been captured here.
-- Supply an owner-approved support contact and public HTTPS support, privacy
-  and account-deletion request URLs. Test the URLs without signing in.
+- Use the owner-provided support/privacy address bananamarketplace015@gmail.com. Confirm it is monitored. Before submission, host and test public HTTPS support, privacy and account-deletion URLs without sign-in.
 - Provide a dedicated review account through secure store review fields.
   Explain guest browsing, sign-in, listing review, chat, reporting, blocking
   and account deletion requests. Keep credentials out of Git.

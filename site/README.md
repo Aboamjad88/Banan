@@ -4,15 +4,17 @@ Open the HTML files locally to review the wording. They use only a local
 stylesheet and contain no analytics, forms or network requests. They are
 preparation files and have not been deployed.
 
-Before publication, the owner must confirm the legal operator and privacy
-contact, support contact, effective date, retention and backup periods,
-provider disclosures and deletion process. The privacy and support pages
-must be reviewed against the exact release build and applicable laws.
+The owner provided the operator, Bosaso launch market and
+bananamarketplace015@gmail.com contact. Confirm that the address is monitored.
+The pages are dated December 15, 2026, as drafts and take effect only when
+approved and published. Before that, confirm exact data retention and backup
+periods, provider disclosures, hosting region, deletion operations, minimum
+age policy and applicable-law review against the exact release build.
 
-The account-deletion page currently explains the in-app request. A working
-external request method and verified HTTPS URLs are still needed for the
-store submission. The repository's `delete-account.html` is restricted to
-Banana-Test and must not be presented as a production deletion endpoint.
-Design and verify the production endpoint only after explicit authorization.
+The account-deletion page now describes the in-app request and support-email
+route. Confirm that this email request process is monitored and meets store
+requirements. Publish only after the owner approves verified HTTPS URLs. The
+repository's delete-account.html is restricted to Banana-Test and must not be
+presented as a production deletion endpoint.
 
 Do not enable a hosting workflow or publish these drafts without approval.
