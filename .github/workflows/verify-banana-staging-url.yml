@@ -1,4 +1,4 @@
-name: Verify Banana production isolation URL
+name: Verify Banana isolation corrections
 on:
   push:
     branches: [development/banana-test-preview-config-20261215]
@@ -10,8 +10,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check canonical Banana-Test URL
+      - name: Verify corrected repository variables
         env:
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
           PRODUCTION_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          node -e 'const v = process.env.PRODUCTION_URL || ""; const expected = "https://htmxeutnqgrzzrwchbpp.supabase.co"; console.log(JSON.stringify({present: !!v, exact: v === expected, trailingSlash: v.endsWith("/")})); if (v !== expected) process.exit(1)'
+          node <<'NODE'
+          const { createHash } = require('node:crypto');
+          const e = process.env;
+          const checks = [
+            ['STAGING_SUPABASE_URL', e.STAGING_URL === 'https://cfusfmmlvifkfjymhexo.supabase.co'],
+            ['PRODUCTION_SUPABASE_URL', e.PRODUCTION_URL === 'https://htmxeutnqgrzzrwchbpp.supabase.co'],
+            ['PRODUCTION_SUPABASE_PUBLISHABLE_KEY', createHash('sha256').update(e.PRODUCTION_KEY || '').digest('hex') === 'a0ff473d4a99cba7ac6602c083bfa7178a63308369aca0f8e5a7fa9513d5bb73']
+          ];
+          for (const [name, ok] of checks) console.log(name + ': ' + (ok ? 'PASS' : 'BLOCKED'));
+          if (checks.some(([, ok]) => !ok)) process.exit(1);
+          NODE
