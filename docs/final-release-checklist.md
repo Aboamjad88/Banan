@@ -13,6 +13,14 @@
 - [x] Store copy and privacy disclosure drafts prepared. See store-review-preparation.md and store-privacy-disclosures.md.
 - [x] [All 18 security-definer warnings reviewed](security-definer-review-2026-12-15.md). The chat privacy fix is deployed to Banana-Test. Intentional authenticated RPC warnings remain.
 
+## Subsequent development and verification
+
+- [x] [Web SDK integrity hardening](https://github.com/Aboamjad88/Banan/commit/7429184de00cc833631a4c99adcf28cc7a28804f) pins the credential-handling web pages to the same SHA-384 protected SDK as the admin page. The unprotected fallback was removed.
+- [x] [Signed APK permission audit](https://github.com/Aboamjad88/Banan/actions/runs/49656114031) identified overlay and legacy external-storage write permissions in the current APK.
+- [x] [Permission hardening](https://github.com/Aboamjad88/Banan/commit/8531da40aa6201b32cc08de2373d24cd765ef69e) blocks those permissions in the development configuration. Offline Android prebuild confirms manifest merge removal directives and disabled backups. Related tests passed.
+- [ ] Build and verify a new signed APK containing the permission change. The [guarded build](https://github.com/Aboamjad88/Banan/actions/runs/49656570838) verified Banana-Test and available EAS Free allowance but stopped at the stale approved SHA. No new build was requested. The existing signed APK above remains the latest verified downloadable artifact.
+- [ ] Verify the new APK's merged permissions, signature, source SHA, Banana-Test isolation and recorded spend after an approved build. The existing audit does not certify a future APK.
+
 ## Owner-dependent gates
 
 - [ ] Test the signed APK on Android and check device behavior.
