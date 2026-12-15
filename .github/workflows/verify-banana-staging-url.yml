@@ -14,4 +14,4 @@ jobs:
         env:
           STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
         run: |
-          node -e 'if (process.env.STAGING_URL !== "https://cfusfmmlvifkfjymhexo.supabase.co") { console.error("STAGING_SUPABASE_URL: mismatch"); process.exit(1) } console.log("STAGING_SUPABASE_URL: PASS")'
+          node -e 'const v = process.env.STAGING_URL || ""; const expected = "https://cfusfmmlvifkfjymhexo.supabase.co"; console.log(JSON.stringify({present: !!v, exact: v === expected, trailingSlash: v.endsWith("/"), matchesAfterTrim: v.trim() === expected, matchesWithSlash: v === expected + "/"})); if (v !== expected) process.exit(1)'
