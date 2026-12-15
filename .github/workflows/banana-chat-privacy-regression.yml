@@ -1,0 +1,57 @@
+name: Chat privacy release regression
+on:
+  push:
+    branches: [development/chat-privacy-audit-20261215]
+    paths: ['.github/workflows/banana-chat-privacy-regression.yml']
+permissions:
+  contents: read
+jobs:
+  release-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: JavaScript regression suite
+        run: node --test tests/*.test.mjs
+      - name: Isolated database regression suite
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/banana-db-test" --no-save --no-package-lock @electric-sql/pglite@0.3.14
+          export BANAN_PGLITE_MODULE="$RUNNER_TEMP/banana-db-test/node_modules/@electric-sql/pglite"
+          for file in tests/*-db.cjs; do
+            echo "Running $file"
+            node "$file"
+          done
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Mobile type and lint checks
+        working-directory: mobile
+        run: |
+          npm run typecheck
+          npm run lint
+          npx expo install --check
+      - name: Offline platform exports and iOS native preparation
+        working-directory: mobile
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+          EXPO_NO_TELEMETRY: '1'
+          EAS_BUILD_PROFILE: preview
+          EXPO_PUBLIC_SUPABASE_URL: https://cfusfmmlvifkfjymhexo.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
+        run: |
+          set -euo pipefail
+          node scripts/verify-ios-staging.cjs
+          npx expo export --platform android --output-dir "$RUNNER_TEMP/android-export"
+          npx expo export --platform ios --output-dir "$RUNNER_TEMP/ios-export"
+          npx expo prebuild --platform ios --no-install
+          grep -Fq 'com.bananamarketplace.app.staging' ios/*.xcodeproj/project.pbxproj
+          test -f ios/BananaTest/Images.xcassets/AppIcon.appiconset/Contents.json
