@@ -1,0 +1,41 @@
+name: Verify iOS staging source offline
+on:
+  push:
+    branches: [development/ios-offline-2ebbb9a]
+    paths: ['.github/workflows/banana-ios-offline-2ebbb9a.yml']
+permissions:
+  contents: read
+jobs:
+  ios-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2ebbb9a3e346ba2481e249e04246ed9c8b0ba751
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Verify staging identity and generate native iOS project offline
+        working-directory: mobile
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+          EXPO_NO_TELEMETRY: '1'
+          EAS_BUILD_PROFILE: preview
+          EXPO_PUBLIC_SUPABASE_URL: https://cfusfmmlvifkfjymhexo.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
+        run: |
+          set -euo pipefail
+          node scripts/verify-ios-staging.cjs
+          npx expo export --platform ios --output-dir "$RUNNER_TEMP/banana-ios-export"
+          npx expo prebuild --platform ios --no-install
+          grep -Fq 'com.bananamarketplace.app.staging' ios/*.xcodeproj/project.pbxproj
+          test -f ios/BananaTest/Images.xcassets/AppIcon.appiconset/Contents.json
+          echo 'Offline iOS export, staging identity and native icon verified'
