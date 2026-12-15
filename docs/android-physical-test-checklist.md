@@ -2,10 +2,10 @@
 
 ## Build under test
 
-- Private EAS build: https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/4e7d67b7-5e0d-4a76-a983-1711d3c3e302
-- Source: [7cb6e44](https://github.com/Aboamjad88/Banan/commit/7cb6e4475aa6b430bf143286de722e50f22564db)
-- APK SHA-256: `df6d30115ad2b90b9b7a9dd438f6cd9b12b638050263e5545e303011590401dd`
-- [Signature and staging isolation verification](https://github.com/Aboamjad88/Banan/actions/runs/49635290995)
+- Private EAS build: https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/63931af4-457d-40c5-b2bd-820fbebb12be
+- Source: [d929e2f](https://github.com/Aboamjad88/Banan/commit/d929e2f552043bd5c22b0a3bb74553c6f67be792)
+- APK SHA-256: `84910878b2957087f5ffc3c4296a5b0fae1996c157cc4b64e462cd5e39f9f914`
+- [Signature and staging isolation verification](https://github.com/Aboamjad88/Banan/actions/runs/49652878661)
 - The app uses Banana-Test for Supabase. The chat permission protection also requires the deployed Banana-Test migration `20261215194000_restrict_chat_permission_probes`. Do not use production accounts or real personal data.
 
 ## Before testing
@@ -36,6 +36,7 @@
 - [ ] From the second account, open the approved listing, save it and remove it from saved items.
 - [ ] Start a conversation with the actual seller. Send messages in both directions. Check ordering, unread indicators if shown, and that reopening retains the conversation.
 - [ ] Try sending while offline, reconnect and check for clear error/retry behavior and duplicate messages.
+- [ ] In a long disposable conversation, tap Load older messages. Have the other test account send a message and confirm the older page remains available after refresh. Background the app and switch accounts to confirm private history is cleared.
 - [ ] Report a synthetic listing and check acknowledgement. Test block/unblock if available and verify the expected messaging restrictions. Do not probe other users' block status.
 - [ ] Confirm a third ordinary account cannot view the conversation or private photos. Check that hidden or unavailable listings cannot start a new conversation.
 
