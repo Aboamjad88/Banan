@@ -1,0 +1,110 @@
+name: Verify latest moderation private APK
+on:
+  push:
+    branches: [development/verify-native-apk-e11fc23]
+    paths: ['.github/workflows/banana-verify-native-apk.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/verify-native-apk-e11fc23'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e11fc23de316f5d411e676dcdf78d030a893fb3b
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install project dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Verify EAS metadata and download privately
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_NO_TELEMETRY: '1'
+          CI: '1'
+          EAS_BUILD_PROFILE: preview
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { spawnSync } from 'node:child_process';
+          import { writeFileSync } from 'node:fs';
+          assert.ok(process.env.EXPO_TOKEN);
+          const cli = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'build:view', '7caeaa00-131e-427b-80c7-eb89d788413b', '--json'], {
+            encoding: 'utf8', timeout: 240000, maxBuffer: 10 * 1024 * 1024, env: process.env
+          });
+          assert.equal(cli.status, 0, 'EAS metadata unavailable');
+          const b = JSON.parse(cli.stdout);
+          assert.equal(b.id, '7caeaa00-131e-427b-80c7-eb89d788413b');
+          assert.equal(b.gitCommitHash, 'e11fc23de316f5d411e676dcdf78d030a893fb3b');
+          assert.equal(b.status, 'FINISHED');
+          assert.equal(b.platform, 'ANDROID');
+          assert.equal(b.distribution, 'INTERNAL');
+          assert.equal(b.buildProfile, 'preview');
+          const url = new URL(b.artifacts?.buildUrl);
+          assert.equal(url.protocol, 'https:');
+          const response = await fetch(url, {signal: AbortSignal.timeout(120000)});
+          assert.ok(response.ok, 'Private APK download failed');
+          const bytes = Buffer.from(await response.arrayBuffer());
+          assert.equal(bytes.subarray(0, 2).toString(), 'PK');
+          writeFileSync('/tmp/banana-private.apk', bytes, {mode: 0o600});
+          console.log('Finished private build and source SHA verified');
+          NODE
+      - name: Verify signature, staging identity and embedded moderation
+        env:
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$tools/apksigner" && test -x "$tools/aapt"
+          "$tools/apksigner" verify --verbose /tmp/banana-private.apk > /tmp/banana-signature.txt
+          "$tools/aapt" dump badging /tmp/banana-private.apk > /tmp/banana-badging.txt
+          grep -Fq "package: name='com.bananamarketplace.app.staging'" /tmp/banana-badging.txt
+          unzip -p /tmp/banana-private.apk assets/index.android.bundle > /tmp/banana-bundle.hbc
+          test -s /tmp/banana-bundle.hbc
+          for value in "$STAGING_URL" "$STAGING_KEY"; do
+            test -n "$value" && grep -aFq -- "$value" /tmp/banana-bundle.hbc || { echo 'Missing staging configuration'; exit 1; }
+          done
+          for value in "$PRODUCTION_URL" "$PRODUCTION_KEY"; do
+            test -n "$value" || { echo 'Missing production isolation comparison'; exit 1; }
+            if grep -aFq -- "$value" /tmp/banana-bundle.hbc; then echo 'Production configuration found'; exit 1; fi
+          done
+          grep -aFq 'A listing photo is unavailable. Refresh before approving.' /tmp/banana-bundle.hbc
+          grep -aFq 'Moderator dashboard' /tmp/banana-bundle.hbc
+          grep -aFq 'Moderator access required.' /tmp/banana-bundle.hbc
+          echo 'APK signature, staging identity, isolation and native moderation verified'
+          sha256sum /tmp/banana-private.apk
+          rm -f /tmp/banana-private.apk /tmp/banana-signature.txt /tmp/banana-badging.txt /tmp/banana-bundle.hbc
+      - name: Verify recorded EAS spend after build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          assert.ok(process.env.EXPO_TOKEN);
+          const query = async body => {
+            const response = await fetch('https://api.expo.dev/graphql', {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+              headers: {Authorization: 'Bearer ' + process.env.EXPO_TOKEN, 'Content-Type': 'application/json'},
+              body: JSON.stringify({query: 'query ReadCost { ' + body + ' }'})
+            });
+            const result = await response.json();
+            assert.ok(response.ok && !result.errors?.length && result.data);
+            return result.data;
+          };
+          assert.equal((await query('meActor { ... on UserActor { username } }')).meActor?.username, 'aboamjad');
+          const date = JSON.stringify(new Date().toISOString());
+          const a = (await query('app { byId(appId: "0b642f87-9adb-4b60-a27d-0a4ac543adbb") { ownerAccount { subscription { name } usageMetrics { byBillingPeriod(date: ' + date + ', service: BUILDS) { totalCost } } } } }')).app.byId.ownerAccount;
+          assert.match(a.subscription.name, /^free$/i);
+          assert.equal(a.usageMetrics.byBillingPeriod.totalCost, 0);
+          console.log('Post-build EAS Free plan and zero recorded build spend verified');
+          NODE
