@@ -1,0 +1,81 @@
+name: Verify and transfer Banana development history
+on:
+  push:
+    branches: [development/banana-test-preview-config-20261215]
+    paths: ['.github/workflows/transfer-banana-development-history.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/banana-test-preview-config-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact history bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Aboamjad88/Banan/git/blobs/9f1df2496f0f47c9b7143159d746bb3d70cb93df --jq .content | base64 --decode > "$RUNNER_TEMP/banana.bundle"
+          echo '93bc883c42e679bfe9486fe61c4f4115c9575c0f3e7e58e4246f9e64288d12eb  '"$RUNNER_TEMP/banana.bundle" | sha256sum --check --status
+          git init "$RUNNER_TEMP/source"
+          cd "$RUNNER_TEMP/source"
+          git bundle verify "$RUNNER_TEMP/banana.bundle"
+          git fetch "$RUNNER_TEMP/banana.bundle" refs/heads/development/staging-identity-guard-20261214
+          test "$(git rev-parse FETCH_HEAD)" = 2761c84b0b7c541526b883b01fdcd8ca2697498e
+          git checkout --detach FETCH_HEAD
+          git fsck --full
+      - name: Install mobile dependencies
+        working-directory: ${{ runner.temp }}/source/mobile
+        run: npm ci
+      - name: Run repository safety tests
+        working-directory: ${{ runner.temp }}/source
+        run: node --test tests/*.test.mjs
+      - name: Typecheck and lint mobile app
+        working-directory: ${{ runner.temp }}/source/mobile
+        run: |
+          npm run typecheck
+          npm run lint
+          npx expo install --check
+      - name: Verify Android JavaScript export
+        working-directory: ${{ runner.temp }}/source/mobile
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://cfusfmmlvifkfjymhexo.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node -e "const c=require('crypto'); if(c.createHash('sha256').update(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '').digest('hex') !== '082322f078584c79a88a621c8a3981873459194a4e850978827066fc75b5aa4d') process.exit(1)"
+          npx expo export --platform android --output-dir "$RUNNER_TEMP/banana-export"
+  transfer:
+    needs: verify
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/banana-test-preview-config-20261215'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Push verified commits to the development branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Aboamjad88/Banan/git/blobs/9f1df2496f0f47c9b7143159d746bb3d70cb93df --jq .content | base64 --decode > "$RUNNER_TEMP/banana.bundle"
+          echo '93bc883c42e679bfe9486fe61c4f4115c9575c0f3e7e58e4246f9e64288d12eb  '"$RUNNER_TEMP/banana.bundle" | sha256sum --check --status
+          git init "$RUNNER_TEMP/transfer"
+          cd "$RUNNER_TEMP/transfer"
+          git bundle verify "$RUNNER_TEMP/banana.bundle"
+          git fetch "$RUNNER_TEMP/banana.bundle" refs/heads/development/staging-identity-guard-20261214
+          test "$(git rev-parse FETCH_HEAD)" = 2761c84b0b7c541526b883b01fdcd8ca2697498e
+          git fsck --full
+          gh auth setup-git
+          git remote add origin https://github.com/Aboamjad88/Banan.git
+          current="$(git ls-remote --heads origin refs/heads/development/staging-identity-guard-20261214 | cut -f1)"
+          if [ -n "$current" ] && [ "$current" != 2761c84b0b7c541526b883b01fdcd8ca2697498e ]; then
+            echo 'Target branch already exists at a different commit; stopping'
+            exit 1
+          fi
+          git push origin FETCH_HEAD:refs/heads/development/staging-identity-guard-20261214
