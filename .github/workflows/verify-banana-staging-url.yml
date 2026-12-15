@@ -111,6 +111,9 @@ jobs:
           const raw = process.env.CLI_OUTPUT || '';
           const value = stripVTControlCharacters(raw).trim();
           console.log(JSON.stringify({
+            format: ['aboamjad', 'Logged in as aboamjad', 'Logged in as: aboamjad', 'You are logged in as aboamjad', '› Logged in as aboamjad', 'Logged in as @aboamjad', 'Logged in as aboamjad.'].find(x => x === value) || 'other',
+            approvedNameOffset: value.indexOf('aboamjad'),
+            approvedNameSuffixLength: value.includes('aboamjad') ? value.length - value.indexOf('aboamjad') - 8 : -1,
             exact: raw === 'aboamjad',
             trimmedExact: raw.trim() === 'aboamjad',
             normalizedExact: value === 'aboamjad',
