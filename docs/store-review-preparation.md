@@ -49,7 +49,7 @@ Have a fluent Somali reviewer approve the translation before use. The first laun
 - Icons and the Google Play feature graphic are in `mobile/store`.
 - Follow [screenshot capture](store-screenshot-capture.md) for actual app
   screenshots. No device screenshots have been captured here.
-- Use the owner-provided support/privacy address bananamarketplace015@gmail.com. Confirm it is monitored. Before submission, host and test public HTTPS support, privacy and account-deletion URLs without sign-in.
+- Use the owner-provided support/privacy address bananamarketplace015@gmail.com. The owner confirmed the inbox will be monitored. Before submission, host and test public HTTPS support, privacy and account-deletion URLs without sign-in.
 - Provide a dedicated review account through secure store review fields.
   Explain guest browsing, sign-in, listing review, chat, reporting, blocking
   and account deletion requests. Keep credentials out of Git.

@@ -12,7 +12,8 @@ periods, provider disclosures, hosting region, deletion operations, minimum
 age policy and applicable-law review against the exact release build.
 
 The account-deletion page now describes the in-app request and support-email
-route. Confirm that this email request process is monitored and meets store
+route. The owner confirmed this email inbox will be monitored. Verify the mailbox
+continues to be monitored and that requests are handled within the store
 requirements. Publish only after the owner approves verified HTTPS URLs. The
 repository's delete-account.html is restricted to Banana-Test and must not be
 presented as a production deletion endpoint.

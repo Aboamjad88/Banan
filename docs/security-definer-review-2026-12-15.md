@@ -49,3 +49,30 @@ untouched. Repeat the checks after any future deployment.
 
 The separate leaked-password advisor warning remains. Supabase documents
 this feature as requiring Pro or above. No upgrade is authorized.
+
+
+## Current confirmation — December 15, 2026
+
+A fresh read-only Banana-Test advisor query still reports the same 18
+authenticated function warnings and one leaked-password-protection warning.
+The function-level read-only checks found 21 public Banana SECURITY DEFINER
+functions in total, with empty search paths on all, no anonymous execution,
+and no authenticated execution for the three background cleanup routines.
+
+The account deletion migration versions 20261202063452, 20261215054828 and
+20261215194000 are present in Banana-Test migration history. The three deletion
+RPCs have no anonymous execution and use an empty search path. Request creation
+requires the signed-in account. Queue reading and completion check moderator
+membership. Completion also checks account data, messages and pending photo
+cleanup before marking the request complete.
+
+The isolated [deletion and moderation database regression](https://github.com/Aboamjad88/Banan/actions/runs/49630354983)
+passed. It verified that repeated requests are idempotent, ordinary users cannot
+read or complete moderator requests, deletion completion waits for the account
+data and photos to be removed, and the request leaves the pending queue after
+completion. The request was exercised with synthetic data, not a real user's
+account.
+
+Supabase documents leaked-password protection as available on Pro and above
+(https://supabase.com/docs/guides/auth/password-security). It cannot be enabled
+under the current no-purchase constraint. The setting remains unchanged.

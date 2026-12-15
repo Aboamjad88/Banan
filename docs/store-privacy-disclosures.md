@@ -7,7 +7,7 @@ retention policy and contracts before submission.
 
 ## Operator and first market
 
-The app is operated by Harun Warsame as an individual. The first launch market is Bosaso, Somalia. Privacy and support requests use bananamarketplace015@gmail.com. Confirm that the mailbox is monitored before publication.
+The app is operated by Harun Warsame as an individual. The first launch market is Bosaso, Somalia. Privacy and support requests use bananamarketplace015@gmail.com. The owner confirmed that this inbox will be monitored.
 
 ## Data inventory
 

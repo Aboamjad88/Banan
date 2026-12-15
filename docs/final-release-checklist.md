@@ -17,10 +17,11 @@ No store submission, production change, merge or purchase is authorized.
 - [x] December 15 Banana-Test catalog checks found 21 public Banana definer
   functions, zero unsafe search paths, zero anonymous executions and zero
   authenticated executions of the three background worker routines.
-  The read-only authorization regression passed.
-- [x] [Review of 18 authenticated definer warnings](security-definer-review-2026-12-15.md)
-  documents the authorization checks. The advisor still reports these and
-  the leaked-password protection warning.
+  The read-only authorization regression passed. Account deletion procedures
+  were rechecked on Banana-Test, including migration history and function grants.
+- [x] [Review of all 18 authenticated definer warnings](security-definer-review-2026-12-15.md)
+  documents the function-specific authorization. Current advisor results are
+  unchanged. Leaked-password protection remains an explicit paid-plan warning.
 - [x] Offline iPhone staging configuration, native generation and icon checks
   passed. A signed device build has not been produced.
 - [x] [Store copy](store-review-preparation.md), [privacy declarations](store-privacy-disclosures.md),
@@ -31,8 +32,8 @@ No store submission, production change, merge or purchase is authorized.
 
 ## Owner approval and information
 
-- [ ] Confirm that bananamarketplace015@gmail.com is monitored. Approve the
-  unpublished policy pages, effective publication date, retention and backup
+- [x] Owner confirmed that bananamarketplace015@gmail.com will be monitored.
+- [ ] Approve the unpublished policy pages, effective publication date, retention and backup
   periods, provider disclosures, minimum-age approach and final store privacy
   answers. Verify hosting region and applicable-law review.
 - [ ] Approve public HTTPS hosting and verify support, privacy and external
