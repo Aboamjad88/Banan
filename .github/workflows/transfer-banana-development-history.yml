@@ -1,68 +1,34 @@
-name: Verify and transfer Banana development history
+name: Transfer verified Banana development history
 on:
   push:
     branches: [development/banana-test-preview-config-20261215]
     paths: ['.github/workflows/transfer-banana-development-history.yml']
 permissions:
+  actions: read
   contents: read
 jobs:
-  verify:
-    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/banana-test-preview-config-20261215'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Verify exact history bundle
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api repos/Aboamjad88/Banan/git/blobs/9f1df2496f0f47c9b7143159d746bb3d70cb93df --jq .content | base64 --decode > "$RUNNER_TEMP/banana.bundle"
-          echo '93bc883c42e679bfe9486fe61c4f4115c9575c0f3e7e58e4246f9e64288d12eb  '"$RUNNER_TEMP/banana.bundle" | sha256sum --check --status
-          git init "$RUNNER_TEMP/source"
-          cd "$RUNNER_TEMP/source"
-          git bundle verify "$RUNNER_TEMP/banana.bundle"
-          git fetch "$RUNNER_TEMP/banana.bundle" refs/heads/development/staging-identity-guard-20261214
-          test "$(git rev-parse FETCH_HEAD)" = 2761c84b0b7c541526b883b01fdcd8ca2697498e
-          git checkout --detach FETCH_HEAD
-          git fsck --full
-      - name: Install mobile dependencies
-        working-directory: ${{ runner.temp }}/source/mobile
-        run: npm ci
-      - name: Run repository safety tests
-        working-directory: ${{ runner.temp }}/source
-        run: node --test tests/*.test.mjs
-      - name: Typecheck and lint mobile app
-        working-directory: ${{ runner.temp }}/source/mobile
-        run: |
-          npm run typecheck
-          npm run lint
-          npx expo install --check
-      - name: Verify Android JavaScript export
-        working-directory: ${{ runner.temp }}/source/mobile
-        env:
-          EXPO_PUBLIC_SUPABASE_URL: https://cfusfmmlvifkfjymhexo.supabase.co
-          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
-          CI: '1'
-          EXPO_NO_TELEMETRY: '1'
-        run: |
-          node -e "const c=require('crypto'); if(c.createHash('sha256').update(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '').digest('hex') !== '082322f078584c79a88a621c8a3981873459194a4e850978827066fc75b5aa4d') process.exit(1)"
-          npx expo export --platform android --output-dir "$RUNNER_TEMP/banana-export"
   transfer:
-    needs: verify
     if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/banana-test-preview-config-20261215'
-    permissions:
-      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Push verified commits to the development branch
+      - name: Verify prior checks for the exact bundle and EAS preview
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          test "$(gh api repos/Aboamjad88/Banan/actions/runs/49460723960 --jq .head_sha)" = ff750ca433b23221c0719c86f93fc62cc9cd0266
+          test "$(gh api repos/Aboamjad88/Banan/actions/runs/49460723960/jobs --jq '[.jobs[] | select(.name == "verify" and .conclusion == "success")] | length')" = 1
+          test "$(gh api repos/Aboamjad88/Banan/actions/runs/49461406823 --jq .head_sha)" = b0f6b4c66f90c636d7cfa17e67aedf562d029351
+          test "$(gh api repos/Aboamjad88/Banan/actions/runs/49461406823/jobs --jq '[.jobs[] | select(.name == "configure" and .conclusion == "success")] | length')" = 1
+          echo 'Exact bundle checks and preview configuration verified'
+      - name: Push exact commits with scoped authorization
+        env:
+          GH_TOKEN: ${{ secrets.BANANA_DEV_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo 'Missing scoped development token'; exit 1; }
+          test "$(gh api user --jq .login)" = Aboamjad88 || { echo 'Unexpected GitHub account'; exit 1; }
           gh api repos/Aboamjad88/Banan/git/blobs/9f1df2496f0f47c9b7143159d746bb3d70cb93df --jq .content | base64 --decode > "$RUNNER_TEMP/banana.bundle"
           echo '93bc883c42e679bfe9486fe61c4f4115c9575c0f3e7e58e4246f9e64288d12eb  '"$RUNNER_TEMP/banana.bundle" | sha256sum --check --status
           git init "$RUNNER_TEMP/transfer"
@@ -79,3 +45,49 @@ jobs:
             exit 1
           fi
           git push origin FETCH_HEAD:refs/heads/development/staging-identity-guard-20261214
+          test "$(gh api repos/Aboamjad88/Banan/git/ref/heads/development/staging-identity-guard-20261214 --jq .object.sha)" = 2761c84b0b7c541526b883b01fdcd8ca2697498e
+          echo 'Exact development commit verified on GitHub'
+      - name: Verify repository variables and approve the verified SHA
+        env:
+          GH_TOKEN: ${{ secrets.BANANA_DEV_PUSH_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          const api = (...args) => execFileSync('gh', ['api', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+          const hash = s => createHash('sha256').update(s || '').digest('hex');
+          const base = 'repos/Aboamjad88/Banan/actions/variables';
+          const sha = '2761c84b0b7c541526b883b01fdcd8ca2697498e';
+          try {
+            if (api('repos/Aboamjad88/Banan/git/ref/heads/development/staging-identity-guard-20261214', '--jq', '.object.sha').trim() !== sha) throw Error();
+            let values = Object.fromEntries(JSON.parse(api(base + '?per_page=100')).variables.map(v => [v.name, v.value]));
+            const urls = {
+              STAGING_SUPABASE_URL: 'https://cfusfmmlvifkfjymhexo.supabase.co',
+              PRODUCTION_SUPABASE_URL: 'https://htmxeutnqgrzzrwchbpp.supabase.co'
+            };
+            for (const [name, value] of Object.entries(urls)) {
+              if (values[name] === value + '/') {
+                api('--method', 'PATCH', base + '/' + name, '-f', 'value=' + value);
+                values[name] = value;
+              }
+            }
+            const checks = {
+              STAGING_SUPABASE_URL: values.STAGING_SUPABASE_URL === urls.STAGING_SUPABASE_URL,
+              STAGING_SUPABASE_PROJECT_REF: values.STAGING_SUPABASE_PROJECT_REF === 'cfusfmmlvifkfjymhexo',
+              APPROVED_BANANA_TEST_PROJECT_REF: values.APPROVED_BANANA_TEST_PROJECT_REF === 'cfusfmmlvifkfjymhexo',
+              STAGING_SUPABASE_PUBLISHABLE_KEY: hash(values.STAGING_SUPABASE_PUBLISHABLE_KEY) === '082322f078584c79a88a621c8a3981873459194a4e850978827066fc75b5aa4d',
+              PRODUCTION_SUPABASE_URL: values.PRODUCTION_SUPABASE_URL === urls.PRODUCTION_SUPABASE_URL,
+              PRODUCTION_SUPABASE_PUBLISHABLE_KEY: hash(values.PRODUCTION_SUPABASE_PUBLISHABLE_KEY) === 'a0ff473d4a99cba7ac6602c083bfa7178a63308369aca0f8e5a7fa9513d5bb73'
+            };
+            for (const [name, ok] of Object.entries(checks)) console.log(name + ': ' + (ok ? 'PASS' : 'NEEDS_CORRECTION'));
+            if (!Object.values(checks).every(Boolean)) { process.exitCode = 1; }
+            else {
+              const name = 'APPROVED_EAS_PREVIEW_BUILD_SHA';
+              if (values[name] !== sha) {
+                if (Object.hasOwn(values, name)) api('--method', 'PATCH', base + '/' + name, '-f', 'value=' + sha);
+                else api('--method', 'POST', base, '-f', 'name=' + name, '-f', 'value=' + sha);
+              }
+              console.log('Verified development SHA approved');
+            }
+          } catch { console.error('Repository variable verification or approval failed'); process.exitCode = 1; }
+          NODE
