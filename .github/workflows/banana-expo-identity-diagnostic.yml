@@ -18,6 +18,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install project dependencies for Expo config resolution
+        working-directory: mobile
+        run: npm ci
       - name: Read private Android build status for approved source
         working-directory: mobile
         env:
@@ -38,7 +41,17 @@ jobs:
           const cli = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'build:list', '--platform', 'android', '--limit', '10', '--json', '--non-interactive'], {
             encoding: 'utf8', timeout: 240000, maxBuffer: 10 * 1024 * 1024, env: process.env
           });
-          assert.equal(cli.status, 0, 'Read-only EAS build list failed');
+          if (cli.status !== 0) {
+            const error = cli.stderr || '';
+            console.log('CLI diagnostic categories', JSON.stringify({
+              missingModule: error.includes('Cannot find module'),
+              auth: /auth|log.in|token/i.test(error),
+              config: /config|project/i.test(error),
+              flags: /flag|argument|unexpected/i.test(error),
+              network: /network|fetch|connection/i.test(error)
+            }));
+            throw Error('Read-only EAS build list failed');
+          }
           const builds = JSON.parse(cli.stdout);
           assert.ok(Array.isArray(builds), 'Unexpected EAS response');
           const matching = builds.filter(b => b.gitCommitHash === 'a2f3c40ba8b2d2256f47bdf3bed0e9d1104486e6' && b.buildProfile === 'preview' && b.distribution === 'INTERNAL');
