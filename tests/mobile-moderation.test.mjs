@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFile } from 'node:fs/promises';
+import { moderationAction, moderationPage, moderationPageSize, moderationResult } from '../mobile/src/moderationApi.js';
+
+function clientWith(data, error = null) {
+  const calls = [];
+  return { calls, async rpc(name, args) { calls.push({ name, args }); return { data, error }; } };
+}
+const row = n => ({ item: { id: String(n) }, cursor_at: '2026-12-15T00:00:00Z', cursor_id: String(n) });
+
+test('moderation pages use bounded keyset cursors and reviewed listings only', async () => {
+  const rows = Array.from({ length: moderationPageSize }, (_, i) => row(i));
+  const client = clientWith(rows);
+  const first = await moderationPage(client, 'listings', true);
+  assert.equal(first.items.length, moderationPageSize);
+  assert.deepEqual(first.cursor, { at: rows.at(-1).cursor_at, id: rows.at(-1).cursor_id });
+  assert.deepEqual(client.calls[0], { name: 'banana_admin_queue', args: {
+    p_queue: 'listings', p_reviewed: true, p_after_at: null, p_after_id: null, p_limit: moderationPageSize,
+  } });
+  await moderationPage(client, 'listings', true, first.cursor);
+  assert.equal(client.calls[1].args.p_after_id, '19');
+  assert.equal((await moderationPage(clientWith([]), 'messages')).cursor, null);
+});
+
+test('invalid moderation requests and responses fail closed', async () => {
+  const client = clientWith([]);
+  for (const args of [['unknown'], ['messages', true], ['new', false, { at: 'bad', id: '1' }],
+    ['new', false, { at: '2026-12-15', id: '../x' }]]) {
+    await assert.rejects(moderationPage(client, ...args), /Invalid moderation page/);
+  }
+  assert.equal(client.calls.length, 0);
+  for (const data of [null, [null], [{ ...row(1), cursor_id: '../x' }], Array.from({ length: 21 }, (_, i) => row(i))]) {
+    await assert.rejects(moderationPage(clientWith(data), 'new'), /Invalid moderation response/);
+  }
+  const denied = { code: '42501' };
+  await assert.rejects(moderationPage(clientWith(null, denied), 'messages'), error => error === denied);
+});
+
+test('moderation actions call only the matching protected RPC', async () => {
+  const client = clientWith(true);
+  const cases = [
+    ['resolve', { id: 'report' }, 'banana_review_report', { p_report_id: 'report', p_decision: 'resolved' }],
+    ['dismiss', { id: 'report' }, 'banana_review_report', { p_report_id: 'report', p_decision: 'dismissed' }],
+    ['remove', { id: 'report' }, 'banana_remove_reported_listing', { p_report_id: 'report' }],
+    ['approve', { id: 'listing', revision: 2 }, 'banana_review_listing', { p_id: 'listing', p_revision: 2, p_approve: true }],
+    ['decline', { id: 'listing', revision: 2 }, 'banana_review_listing', { p_id: 'listing', p_revision: 2, p_approve: false }],
+    ['close', { id: '123' }, 'banana_close_message_report', { p_id: '123' }],
+    ['complete', { user_id: 'user' }, 'banana_complete_account_deletion', { p_user_id: 'user' }],
+  ];
+  for (const [action, item, name, args] of cases) {
+    await moderationAction(client, action, item);
+    assert.deepEqual(client.calls.at(-1), { name, args });
+  }
+});
+
+test('invalid actions cannot issue RPCs and denials propagate', async () => {
+  const client = clientWith(true);
+  for (const [action, item] of [['approve', { id: 'x', revision: -1 }], ['close', { id: '../x' }],
+    ['complete', {}], ['unknown', { id: 'x' }]]) {
+    await assert.rejects(moderationAction(client, action, item), /Invalid moderation action/);
+  }
+  assert.equal(client.calls.length, 0);
+  const denied = { code: '42501' };
+  await assert.rejects(moderationAction(clientWith(null, denied), 'close', { id: '123' }), error => error === denied);
+  assert.match(moderationResult('close', false), /already closed/);
+  assert.match(moderationResult('approve', false), /changed or was already reviewed/);
+  assert.match(moderationResult('complete', false), /already completed/);
+});
+
+test('native dashboard invalidates sensitive state on blur, background and permission loss', async () => {
+  const source = await readFile(new URL('../mobile/src/app/moderation.jsx', import.meta.url), 'utf8');
+  assert.match(source, /generation\.current\+\+/);
+  assert.match(source, /version !== generation\.current\) return/);
+  assert.match(source, /AppState\.addEventListener\('change'/);
+  assert.match(source, /code === '42501'\) failed\(error\)/);
+  assert.match(source, /loaded\.length === item\.photos\.length && !failed/);
+});
