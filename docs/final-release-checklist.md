@@ -1,33 +1,21 @@
 # Release checklist — December 20 target
 
-Full regression [CI run](https://github.com/Aboamjad88/Banan/actions/runs/49601984075) passed 241 JavaScript tests, eight isolated database suites, mobile type/lint checks, Android and iOS exports, and iOS native generation.
+## Verified development work
 
-## Development checks
+- [x] [Banana-Test privacy migration](https://github.com/Aboamjad88/Banan/commit/7cb6e4475aa6b430bf143286de722e50f22564db) applied as version 20261215194000. Function bodies and permissions match the tested source. Checked listing, chat, message, block and moderator counts were unchanged.
+- [x] Live ordinary-user denial and temporary moderator queue checks passed. The temporary grant was rolled back.
+- [x] [Full regression](https://github.com/Aboamjad88/Banan/actions/runs/49630354983) passed 242 JavaScript tests, eight isolated database suites, mobile type/lint, both exports and iOS native generation.
+- [x] [Private Android APK](https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/4e7d67b7-5e0d-4a76-a983-1711d3c3e302) built from 7cb6e4475aa6b430bf143286de722e50f22564db. [Signature, Banana-Test isolation and zero recorded spend verified](https://github.com/Aboamjad88/Banan/actions/runs/49635290995). SHA-256 df6d30115ad2b90b9b7a9dd438f6cd9b12b638050263e5545e303011590401dd.
+- [x] Offline iOS staging configuration, export, native project and icon verified in the full regression.
+- [x] Store copy and privacy disclosure drafts prepared. See store-review-preparation.md and store-privacy-disclosures.md.
+- [x] [All 18 security-definer warnings reviewed](security-definer-review-2026-12-15.md). The chat privacy fix is deployed to Banana-Test. Intentional authenticated RPC warnings remain.
 
-- [x] Marketplace listing, chat, photo and authorization regression suites in safety CI.
-- [x] Moderator queue pagination, role denial, revocation and retained report tests in isolated PostgreSQL.
-- [x] Private view lifecycle and deletion-preview isolation tests.
-- [x] Mobile TypeScript, lint, Android export and offline iOS configuration checks.
-- [x] Draft store copy and platform privacy disclosure mapping in store-privacy-disclosures.md.
-- [x] Banana-Test private Android APK verified separately. See android-staging-apk-handoff.md and the signed build verification run for the exact source SHA.
-- [x] Saved-listing visibility fix included in the [verified signed Banana-Test APK](https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/f66e8e10-866b-4e9a-9a0e-9e9ba6599d96), source d44bd6b073fb1277f661f62f1de5bfed88017dde. [Signature and zero recorded spend verification](https://github.com/Aboamjad88/Banan/actions/runs/49608720123) passed.
+## Owner-dependent gates
 
-## Latest development verification
+- [ ] Test the signed APK on Android and check device behavior.
+- [ ] Provide eligible Apple signing and provisioning, then authorize a signed iPhone build and test it.
+- [ ] Confirm privacy disclosures, data retention, support and deletion URLs, store accounts, agreements, screenshots and reviewer access.
+- [ ] Approve any paid services or upgrades. Leaked-password protection remains a paid-plan consideration.
+- [ ] Authorize production configuration, store submission and release separately.
 
-- [x] Moderator pagination deduplicates overlapping items and preserves newer revisions. [Source commit](https://github.com/Aboamjad88/Banan/commit/9bb06be48db39316d32eea3a6a7c6fa5e5fe3fc1).
-- [x] [Safety CI](https://github.com/Aboamjad88/Banan/actions/runs/49613788022) passed for that source.
-- [x] [Offline iOS verification](https://github.com/Aboamjad88/Banan/actions/runs/49613830811) generated the native staging project and checked the icon and bundle identifier.
-- [ ] The signed Android APK above predates the moderator pagination fix. A new private build requires a fresh zero-cost allowance and isolation check before starting.
-
-## Owner-dependent release gates
-
-- [ ] Review final privacy answers against production SDK settings, retention and deletion practices. Confirm public privacy and support URLs.
-- [ ] Approve any cost for a new Android build if free allowance cannot be verified.
-- [ ] Provide eligible Apple signing and provisioning for a signed iPhone build.
-- [ ] Complete real-device Android and iPhone checks, including background privacy, icon rendering and accessibility.
-- [ ] Confirm store accounts, agreements, reviewer access, screenshots and final listing metadata.
-- [ ] Authorize production configuration, submission and release separately. No production changes or submissions have been made.
-
-Automated tests use isolated fixtures. They cannot establish device behavior,
-production data retention or store approval. Record actual CI run links and
-artifact source SHAs when approving a release.
+No production changes or store submissions were made. Automated checks cannot establish physical-device behavior or store approval.
