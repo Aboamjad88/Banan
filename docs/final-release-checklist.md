@@ -1,23 +1,66 @@
-# Release checklist — December 20 target
+# Banana Marketplace — owner and device release checklist
 
-## Verified development work
+Target December 20, 2026. This is the single list of remaining release gates.
+No store submission, production change, merge or purchase is authorized.
 
-- [x] [Banana-Test privacy migration](https://github.com/Aboamjad88/Banan/commit/7cb6e4475aa6b430bf143286de722e50f22564db) applied as version 20261215194000. Function bodies and permissions match the tested source. Checked listing, chat, message, block and moderator counts were unchanged.
-- [x] Live ordinary-user denial and temporary moderator queue checks passed. The temporary grant was rolled back.
-- [x] [Full regression](https://github.com/Aboamjad88/Banan/actions/runs/49630354983) passed 242 JavaScript tests, eight isolated database suites, mobile type/lint, both exports and iOS native generation.
-- [x] [Private Android APK](https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/4e7d67b7-5e0d-4a76-a983-1711d3c3e302) built from 7cb6e4475aa6b430bf143286de722e50f22564db. [Signature, Banana-Test isolation and zero recorded spend verified](https://github.com/Aboamjad88/Banan/actions/runs/49635290995). SHA-256 df6d30115ad2b90b9b7a9dd438f6cd9b12b638050263e5545e303011590401dd.
-- [x] Offline iOS staging configuration, export, native project and icon verified in the full regression.
-- [x] English and Somali store copy drafts, privacy disclosure inventory, icons and Google Play feature graphic prepared. See [store review preparation](store-review-preparation.md) and [privacy declarations](store-privacy-disclosures.md).
-- [x] Offline store asset validation passes with `node mobile/scripts/verify-store-assets.cjs`.
-- [ ] Capture real native screenshots and validate them using the [capture guide](store-screenshot-capture.md).
-- [x] [All 18 security-definer warnings reviewed](security-definer-review-2026-12-15.md). The chat privacy fix is deployed to Banana-Test. Intentional authenticated RPC warnings remain.
+## Completed and verified
 
-## Owner-dependent gates
+- [x] [Latest private Android staging APK](https://expo.dev/artifacts/eas/Ad5iqiMr40ok89gQ-5w8T2CIBQWkhxTk4i09glObRyM.apk) built from `8531da40aa6201b32cc08de2373d24cd765ef69e`.
+  [Verification](https://github.com/Aboamjad88/Banan/actions/runs/49661282177)
+  checked the signature, staging identity, Banana-Test isolation and embedded
+  security fixes. SHA-256 `a03914809094ce309f7b65be0d166f6bbd048da07c04d7a3a4345fe9c53e059e`.
+  The build recorded zero EAS spend. Later web and documentation changes do not
+  change the native binary.
+- [x] [Banana-Test privacy migration](https://github.com/Aboamjad88/Banan/commit/7cb6e4475aa6b430bf143286de722e50f22564db)
+  and moderator/ordinary-user checks were verified. The temporary moderator
+  grant was rolled back.
+- [x] December 15 Banana-Test catalog checks found 21 public Banana definer
+  functions, zero unsafe search paths, zero anonymous executions and zero
+  authenticated executions of the three background worker routines.
+  The read-only authorization regression passed.
+- [x] [Review of 18 authenticated definer warnings](security-definer-review-2026-12-15.md)
+  documents the authorization checks. The advisor still reports these and
+  the leaked-password protection warning.
+- [x] Offline iPhone staging configuration, native generation and icon checks
+  passed. A signed device build has not been produced.
+- [x] [Store copy](store-review-preparation.md), [privacy declarations](store-privacy-disclosures.md),
+  [screenshot instructions](store-screenshot-capture.md), icons and the
+  [Play feature graphic](../mobile/store/google-play-feature.png) are prepared.
+- [x] [Privacy and support page drafts](../site/README.md) are prepared locally.
+  They have not been hosted or published.
 
-- [ ] Test the signed APK on Android and check device behavior.
-- [ ] Provide eligible Apple signing and provisioning, then authorize a signed iPhone build and test it.
-- [ ] Confirm privacy disclosures, data retention, support and deletion URLs, store accounts, agreements and reviewer access. Capture and inspect native screenshots.
-- [ ] Approve any paid services or upgrades. Leaked-password protection remains a paid-plan consideration.
-- [ ] Authorize production configuration, store submission and release separately.
+## Owner approval and information
 
-No production changes or store submissions were made. Automated checks cannot establish physical-device behavior or store approval.
+- [ ] Confirm the legal operator, monitored support and privacy contacts,
+  policy effective date, data retention and backup periods, and provider
+  disclosures. Approve final policy and store privacy answers.
+- [ ] Approve public HTTPS hosting and verify support, privacy and external
+  account-deletion request URLs. The existing deletion web preview is
+  Banana-Test-only. A working production request method needs separate
+  authorization and verification.
+- [ ] Review English and Somali store copy, app name, category, age/content
+  ratings and storefront availability. Confirm store accounts, agreements,
+  reviewer access and required Google Play testing for the actual account.
+- [ ] Provide an eligible Apple team and signing/provisioning access for a
+  device build. Approve any costs before requesting a build or membership.
+- [ ] Decide whether to authorize the paid leaked-password protection
+  feature. No upgrade has been made.
+- [ ] Authorize production configuration, signed production builds, store
+  submission and publication separately. Confirm costs first.
+
+## Device and screenshot verification
+
+- [ ] On an authorized Android test device, install the verified APK and
+  follow the [physical test checklist](android-physical-test-checklist.md).
+  Check sign-in, listing creation and review, messaging, blocking, privacy
+  on backgrounding, account deletion requests and icon appearance.
+- [ ] After signing approval, test the iPhone build on a registered device,
+  including sign-in links, photo selection, messaging, privacy and icon.
+- [ ] Capture real current app screens with fictional Banana-Test data using
+  the [capture guide](store-screenshot-capture.md). Inspect for personal
+  information and run `node mobile/scripts/verify-store-assets.cjs --require-screenshots`.
+  Native screenshots are still outstanding.
+- [ ] Resolve any critical issues found on devices before approving a release.
+
+No production database changes, store uploads or publication are included
+in this checklist.

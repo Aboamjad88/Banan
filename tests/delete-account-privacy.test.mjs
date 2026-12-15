@@ -46,3 +46,35 @@ test('deletion requests require successful sign-in and clear the session', async
       : ['client', 'login', 'banana_request_account_deletion', 'signout']);
   }
 });
+
+test('deletion preview prevents overlapping requests until sign-out finishes', async () => {
+  const calls = [];
+  let releaseLogin;
+  const login = new Promise(resolve => { releaseLogin = resolve; });
+  const button = { disabled: false };
+  const form = { hidden: true, reset() {}, querySelector() { return button; } };
+  const status = {};
+  const client = {
+    auth: {
+      async signInWithPassword() { calls.push('login'); return login; },
+      async signOut() { calls.push('signout'); },
+    },
+    async rpc(name) { calls.push(name); return {}; },
+  };
+  runInNewContext(script, {
+    document: { querySelector: key => key === '#request' ? form : status },
+    window: { BANANA_ADMIN_CONFIG: { url: 'https://cfusfmmlvifkfjymhexo.supabase.co', anonKey: 'sb_publishable_test' },
+      confirm: () => true, supabase: { createClient: () => client } },
+    FormData: class { get(key) { return key === 'email' ? 'test@example.com' : 'test-password'; } },
+  });
+  const event = { preventDefault() {} };
+  const first = form.onsubmit(event);
+  await form.onsubmit(event);
+  assert.deepEqual(calls, ['login']);
+  assert.equal(button.disabled, true);
+  releaseLogin({});
+  await first;
+  assert.deepEqual(calls, ['login', 'banana_request_account_deletion', 'signout']);
+  await form.onsubmit(event);
+  assert.equal(calls.length, 3);
+});

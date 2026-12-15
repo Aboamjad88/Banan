@@ -37,11 +37,15 @@
       const client = window.supabase.createClient(config.url, config.anonKey, {
         auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
       });
+      let submitting = false;
       form.onsubmit = async event => {
         event.preventDefault();
+        if (submitting || form.hidden) return;
         if (!window.confirm('Request deletion of your Banana Marketplace account and associated data?')) return;
+        submitting = true;
         const submit = form.querySelector('button');
         const fields = new FormData(form);
+        form.reset();
         submit.disabled = true;
         status.textContent = 'Submitting…';
         try {
@@ -57,8 +61,9 @@
           status.textContent = 'Could not submit the request. Check your credentials and try again.';
         } finally {
           form.reset();
-          submit.disabled = false;
           await client.auth.signOut({ scope: 'local' }).catch(() => {});
+          submitting = false;
+          submit.disabled = false;
         }
       };
       status.textContent = '';
