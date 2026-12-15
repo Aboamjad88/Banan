@@ -30,7 +30,8 @@ function SavedListings({ userId }) {
         // Keep the URL short for users with many favorites.
         for (let offset = 0; offset < ids.length && current; offset += 75) {
           const found = await client.from('listings').select(listingFields)
-            .in('id', ids.slice(offset, offset + 75)).eq('banana_published', true);
+            .in('id', ids.slice(offset, offset + 75)).eq('banana_published', true)
+            .eq('banana_review_state', 'approved').eq('hidden', false);
           if (found.error) throw found.error;
           results.push(...found.data);
         }
@@ -39,7 +40,10 @@ function SavedListings({ userId }) {
           setStatus(results.length ? '' : 'No saved listings.');
         }
       } catch {
-        if (current) setStatus('Could not load saved listings.');
+        if (current) {
+          setListings([]);
+          setStatus('Could not load saved listings.');
+        }
       }
     };
     void load();
