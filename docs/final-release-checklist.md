@@ -18,8 +18,8 @@
 - [x] [Web SDK integrity hardening](https://github.com/Aboamjad88/Banan/commit/7429184de00cc833631a4c99adcf28cc7a28804f) pins the credential-handling web pages to the same SHA-384 protected SDK as the admin page. The unprotected fallback was removed.
 - [x] [Signed APK permission audit](https://github.com/Aboamjad88/Banan/actions/runs/49656114031) identified overlay and legacy external-storage write permissions in the current APK.
 - [x] [Permission hardening](https://github.com/Aboamjad88/Banan/commit/8531da40aa6201b32cc08de2373d24cd765ef69e) blocks those permissions in the development configuration. Offline Android prebuild confirms manifest merge removal directives and disabled backups. Related tests passed.
-- [ ] Build and verify a new signed APK containing the permission change. The [guarded build](https://github.com/Aboamjad88/Banan/actions/runs/49656570838) verified Banana-Test and available EAS Free allowance but stopped at the stale approved SHA. No new build was requested. The existing signed APK above remains the latest verified downloadable artifact.
-- [ ] Verify the new APK's merged permissions, signature, source SHA, Banana-Test isolation and recorded spend after an approved build. The existing audit does not certify a future APK.
+- [x] [Hardened private Android APK](https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/ff8b6f11-1062-43af-abbd-b9c8323d9c56) built from 8531da40aa6201b32cc08de2373d24cd765ef69e. [Build succeeded](https://github.com/Aboamjad88/Banan/actions/runs/49656570838) after the exact SHA approval and free-allowance checks passed.
+- [x] [Signed APK verification](https://github.com/Aboamjad88/Banan/actions/runs/49661282177) confirmed the source SHA, Banana-Test-only Supabase configuration, signature, chat fix, and absence of overlay, legacy write, camera and microphone permissions. SHA-256 a03914809094ce309f7b65be0d166f6bbd048da07c04d7a3a4345fe9c53e059e. Post-build recorded EAS spend was zero.
 
 ## Owner-dependent gates
 
