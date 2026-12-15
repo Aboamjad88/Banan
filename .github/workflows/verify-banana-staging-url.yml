@@ -98,3 +98,25 @@ jobs:
           assert.ok(available(metrics[0].platformBreakdown?.android), 'No free Android build allowance remains; refusing build');
           console.log('EAS Free plan, zero spend, and available Android build allowance verified');
           NODE
+      - name: Diagnose Expo CLI identity format
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          set -euo pipefail
+          output="$(npx --yes eas-cli@16.28.0 whoami)"
+          CLI_OUTPUT="$output" node - <<'NODE'
+          const { stripVTControlCharacters } = require('node:util');
+          const raw = process.env.CLI_OUTPUT || '';
+          const value = stripVTControlCharacters(raw).trim();
+          console.log(JSON.stringify({
+            exact: raw === 'aboamjad',
+            trimmedExact: raw.trim() === 'aboamjad',
+            normalizedExact: value === 'aboamjad',
+            containsApprovedUsername: /(^|[^a-zA-Z0-9_])aboamjad([^a-zA-Z0-9_]|$)/.test(value),
+            empty: !value,
+            loggedOut: /not logged in|not authenticated/i.test(value),
+            lines: value.split(/\r?\n/).length
+          }));
+          NODE
