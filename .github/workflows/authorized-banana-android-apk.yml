@@ -186,7 +186,7 @@ jobs:
           EXPO_NO_TELEMETRY: '1'
         run: |
           account="$(npx --yes eas-cli@16.28.0 whoami)"
-          if [ "$account" != "aboamjad" ]; then
+          if [ "$account" != "aboamjad" ] && [ "$account" != "aboamjad (authenticated using EXPO_TOKEN)" ]; then
             echo 'Authenticated Expo account does not match approved project owner; refusing build'
             exit 1
           fi
