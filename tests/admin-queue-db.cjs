@@ -26,6 +26,15 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     `);
     await signIn(user);
     await assert.rejects(q("select * from public.banana_admin_queue('messages')"), { code: '42501' });
+    // Every moderator mutation must reject an ordinary identity before touching data.
+    const deniedActions = [
+      "select public.banana_review_report('missing','resolved')",
+      "select public.banana_remove_reported_listing('missing')",
+      "select public.banana_review_listing('11111111-1111-1111-1111-111111111111',1,true)",
+      "select public.banana_close_message_report(1)",
+      "select public.banana_complete_account_deletion('11111111-1111-1111-1111-111111111111')",
+    ];
+    for (const sql of deniedActions) await assert.rejects(q(sql), { code: '42501' });
     await signIn(moderator);
     await assert.rejects(q("select * from public.banana_admin_queue('invalid')"), { code: '22023' });
     await assert.rejects(q("select * from public.banana_admin_queue('messages',false,now(),null,50)"), { code: '22023' });
@@ -85,8 +94,10 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     await assert.rejects(q("select * from public.banana_admin_queue('messages')"), { code: '42501' });
     await assert.rejects(q("select * from public.banana_admin_queue('listings')"), { code: '42501' });
     await assert.rejects(q('select public.banana_close_message_report($1)', [first]), { code: '42501' });
+    for (const sql of deniedActions) await assert.rejects(q(sql), { code: '42501' });
     await db.exec('reset role; set role anon');
     await assert.rejects(q("select * from public.banana_admin_queue('messages')"), { code: '42501' });
     console.log('Moderator access, revocation, stable pagination, and reviewed message retention passed');
   } finally { await db.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
