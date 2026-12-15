@@ -445,4 +445,4 @@ jobs:
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
-        run: npx --yes eas-cli@16.28.0 build --platform android --profile preview --non-interactive --clear-cache
+        run: python3 "$GITHUB_WORKSPACE/control/.github/scripts/start-guarded-banana-build.py"
