@@ -1,0 +1,21 @@
+name: Prepare security migration filename
+on:
+  push:
+    branches: [development/chat-privacy-audit-20261215]
+    paths: ['.github/workflows/banana-migration-init.yml']
+permissions:
+  contents: read
+jobs:
+  initialize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Generate migration name locally
+        run: |
+          supabase migration new restrict_chat_permission_probes
+          ls supabase/migrations/*_restrict_chat_permission_probes.sql
