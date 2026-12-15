@@ -1,0 +1,88 @@
+name: Configure Banana repository variables
+on:
+  push:
+    branches: [development/banana-test-preview-config-20261215]
+    paths: ['.github/workflows/configure-banana-github-variables.yml']
+permissions:
+  contents: read
+  actions: write
+jobs:
+  configure:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/banana-test-preview-config-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2761c84b0b7c541526b883b01fdcd8ca2697498e
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify and configure repository isolation variables
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, re, subprocess, sys
+          target = '2761c84b0b7c541526b883b01fdcd8ca2697498e'
+          stage_hash = '082322f078584c79a88a621c8a3981873459194a4e850978827066fc75b5aa4d'
+          prod_hash = 'a0ff473d4a99cba7ac6602c083bfa7178a63308369aca0f8e5a7fa9513d5bb73'
+          base = 'repos/Aboamjad88/Banan/actions/variables'
+          def api(*args):
+            p = subprocess.run(['gh', 'api', *args], text=True, capture_output=True)
+            if p.returncode:
+              raise RuntimeError('GitHub API permission or request failed')
+            return p.stdout
+          def digest(s):
+            return hashlib.sha256((s or '').encode()).hexdigest()
+          def need(ok, message):
+            if not ok: raise RuntimeError(message)
+          try:
+            ref = json.loads(api('repos/Aboamjad88/Banan/git/ref/heads/development/staging-identity-guard-20261214'))
+            need(ref['object']['sha'] == target, 'Development ref changed')
+            run = json.loads(api('repos/Aboamjad88/Banan/actions/runs/49462203111'))
+            need(run['head_sha'] == '24823e9d7aa1b66ac542ac3e1fe485f135ce00e1' and run['conclusion'] == 'success', 'EAS verification unavailable')
+            values = {v['name']: v['value'] for v in json.loads(api(base + '?per_page=100'))['variables']}
+            stage_url = 'https://cfusfmmlvifkfjymhexo.supabase.co'
+            prod_url = 'https://htmxeutnqgrzzrwchbpp.supabase.co'
+            need(values.get('STAGING_SUPABASE_PROJECT_REF') == 'cfusfmmlvifkfjymhexo' and
+              values.get('APPROVED_BANANA_TEST_PROJECT_REF') == 'cfusfmmlvifkfjymhexo' and
+              digest(values.get('STAGING_SUPABASE_PUBLISHABLE_KEY')) == stage_hash, 'Banana-Test identity mismatch')
+            need(values.get('STAGING_SUPABASE_URL') in (stage_url, stage_url + '/') and
+              values.get('PRODUCTION_SUPABASE_URL') in (prod_url, prod_url + '/'), 'Unexpected project URL')
+            prod_keys = set()
+            objects = subprocess.check_output(['git','rev-list','--objects',target], text=True).splitlines()
+            proc = subprocess.Popen(['git','cat-file','--batch'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            for line in objects:
+              proc.stdin.write((line.split(' ',1)[0] + '\n').encode()); proc.stdin.flush()
+              header = proc.stdout.readline().split()
+              if len(header) != 3: continue
+              data = proc.stdout.read(int(header[2])); proc.stdout.read(1)
+              if header[1] == b'blob':
+                for key in re.findall(rb'sb_publishable_[A-Za-z0-9_-]+', data):
+                  if hashlib.sha256(key).hexdigest() == prod_hash: prod_keys.add(key.decode())
+            proc.stdin.close(); proc.wait()
+            need(len(prod_keys) == 1 and stage_hash != prod_hash, 'Verified production comparison key unavailable')
+            updates = {
+              'STAGING_SUPABASE_URL': stage_url,
+              'PRODUCTION_SUPABASE_URL': prod_url,
+              'PRODUCTION_SUPABASE_PUBLISHABLE_KEY': next(iter(prod_keys))
+            }
+            for name, value in updates.items():
+              if values.get(name) != value:
+                api('--method','PATCH',base + '/' + name,'-f','value=' + value)
+            verified = {v['name']:v['value'] for v in json.loads(api(base + '?per_page=100'))['variables']}
+            need(all(verified.get(n) == v for n,v in updates.items()) and
+              digest(verified.get('STAGING_SUPABASE_PUBLISHABLE_KEY')) == stage_hash, 'Variable update verification failed')
+            name = 'APPROVED_EAS_PREVIEW_BUILD_SHA'
+            if name in verified:
+              api('--method','PATCH',base + '/' + name,'-f','value=' + target)
+            else:
+              api('--method','POST',base,'-f','name=' + name,'-f','value=' + target)
+            approved = json.loads(api(base + '/' + name))['value']
+            need(approved == target, 'SHA approval verification failed')
+            print('Repository variables verified and exact development SHA approved. No build requested.')
+          except RuntimeError as error:
+            print(str(error)); sys.exit(1)
+          except Exception:
+            print('Variable configuration stopped without requesting a build'); sys.exit(1)
+          PY
