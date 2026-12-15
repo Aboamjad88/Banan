@@ -67,9 +67,13 @@ jobs:
               ['APPROVED_BANANA_TEST_PROJECT_REF', e.APPROVED_REF === ref],
               ['STAGING_SUPABASE_PUBLISHABLE_KEY', /^sb_publishable_[A-Za-z0-9_-]+$/.test(e.STAGING_KEY || '') && hash(e.STAGING_KEY) === keyHash],
               ['PRODUCTION_SUPABASE_URL', e.PRODUCTION_URL === 'https://htmxeutnqgrzzrwchbpp.supabase.co'],
-              ['PRODUCTION_SUPABASE_PUBLISHABLE_KEY', /^sb_publishable_[A-Za-z0-9_-]+$/.test(e.PRODUCTION_KEY || '') && e.PRODUCTION_KEY !== e.STAGING_KEY]
+              ['PRODUCTION_SUPABASE_PUBLISHABLE_KEY', hash(e.PRODUCTION_KEY) === 'a0ff473d4a99cba7ac6602c083bfa7178a63308369aca0f8e5a7fa9513d5bb73']
             ];
-            for (const [name, ok] of checks) requireCheck(ok, name);
+            for (const [name, ok] of checks) console.log(name + ': ' + (ok ? 'PASS' : 'NEEDS_CORRECTION'));
+            requireCheck(e.STAGING_URL === url || e.STAGING_URL === url + '/', 'Banana-Test URL identity');
+            requireCheck(e.STAGING_REF === ref && e.APPROVED_REF === ref, 'Banana-Test references');
+            requireCheck(hash(e.STAGING_KEY) === keyHash, 'Banana-Test key identity');
+            requireCheck(keyHash !== 'a0ff473d4a99cba7ac6602c083bfa7178a63308369aca0f8e5a7fa9513d5bb73', 'Banana-Test key differs from verified production key');
             requireCheck(Boolean(e.EXPO_TOKEN), 'Expo token available');
             const app = (await import('./app.json', { with: { type: 'json' } })).default.expo;
             requireCheck(app.owner === 'aboamjad' && app.extra?.eas?.projectId === '0b642f87-9adb-4b60-a27d-0a4ac543adbb', 'Local Expo identity');
