@@ -4,9 +4,14 @@ import test from 'node:test';
 
 const app = JSON.parse(readFileSync(new URL('../mobile/app.json', import.meta.url), 'utf8')).expo;
 
-test('Android staging and release manifests block unused camera and microphone permissions', () => {
+test('Android staging and release manifests block unused sensitive permissions', () => {
   const blocked = new Set(app.android?.blockedPermissions ?? []);
-  for (const permission of ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO']) {
+  for (const permission of [
+    'android.permission.CAMERA',
+    'android.permission.RECORD_AUDIO',
+    'android.permission.SYSTEM_ALERT_WINDOW',
+    'android.permission.WRITE_EXTERNAL_STORAGE',
+  ]) {
     assert.ok(blocked.has(permission), permission + ' must be blocked even if a dependency adds it to the manifest');
   }
 });
