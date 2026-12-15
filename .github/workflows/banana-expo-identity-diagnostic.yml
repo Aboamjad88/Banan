@@ -1,0 +1,44 @@
+name: Banana Expo identity diagnostic
+on:
+  push:
+    branches: [development/expo-identity-diagnostic-20261215]
+    paths: ['.github/workflows/banana-expo-identity-diagnostic.yml']
+permissions: {}
+jobs:
+  inspect:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/expo-identity-diagnostic-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare Expo token identity with CLI without printing credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_NO_TELEMETRY: '1'
+          CI: '1'
+        run: |
+          node --input-type=module <<'NODE'
+          import { spawnSync } from 'node:child_process';
+          if (!process.env.EXPO_TOKEN) throw Error('Expo token unavailable');
+          const response = await fetch('https://api.expo.dev/graphql', {
+            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+            headers: { Authorization: 'Bearer ' + process.env.EXPO_TOKEN, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: 'query { meActor { ... on UserActor { username } } }' })
+          });
+          const data = await response.json();
+          if (!response.ok || data.errors?.length || !data.data) throw Error('Expo identity query unavailable');
+          const actorMatches = data.data.meActor?.username === 'aboamjad';
+          const cli = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'whoami'], {
+            encoding: 'utf8', timeout: 120000, maxBuffer: 1024 * 1024, env: process.env
+          });
+          const output = (cli.stdout || '').trim();
+          const lines = output.split(/\r?\n/).filter(Boolean);
+          console.log('EAS token actor matches approved owner:', actorMatches);
+          console.log('EAS CLI exit success:', cli.status === 0);
+          console.log('EAS CLI exact output matches approved owner:', output === 'aboamjad');
+          console.log('EAS CLI last line matches approved owner:', lines.at(-1) === 'aboamjad');
+          console.log('EAS CLI stdout line count:', lines.length);
+          console.log('No build requested and no credentials printed.');
+          NODE
