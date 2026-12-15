@@ -58,6 +58,7 @@
       });
       let refreshVersion = 0;
       let reviewing = false;
+      let signingOut = false;
       let showReviewed = false;
       let queue = 'listings';
       let accountId = null;
@@ -71,6 +72,7 @@
       }
 
       async function refresh(append = false) {
+        if (signingOut) return;
         if (append && (loadingMore || !cursor)) return;
         if (append) { loadingMore = true; more.disabled = true; }
         const version = append ? refreshVersion : ++refreshVersion;
@@ -347,16 +349,27 @@
       };
 
       signout.onclick = async () => {
+        if (signout.disabled) return;
+        signingOut = true;
+        signout.disabled = true;
+        ++refreshVersion;
+        clearReports();
+        hideModeratorControls();
+        status.textContent = 'Signing out…';
         try {
           const result = await client.auth.signOut();
           if (result.error) throw result.error;
+          signingOut = false;
           load();
         } catch {
+          // Keep moderation data hidden until sign-out succeeds.
           status.textContent = 'Could not sign out. Try again.';
+        } finally {
+          signout.disabled = false;
         }
       };
       client.auth.onAuthStateChange((event, session) => {
-        if (event === 'INITIAL_SESSION' || (session?.user.id ?? null) === accountId) return;
+        if (signingOut || event === 'INITIAL_SESSION' || (session?.user.id ?? null) === accountId) return;
         refreshVersion++;
         hideModeratorControls();
         clearReports();

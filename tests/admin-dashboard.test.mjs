@@ -237,3 +237,51 @@ test('moderator sessions are not persisted or imported from URL fragments', asyn
   assert.equal(options.auth.detectSessionInUrl, false);
   assert.equal(options.auth.autoRefreshToken, true);
 });
+
+test('sign-out immediately hides moderator data and blocks stale responses until retry succeeds', async () => {
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+    .map(id => [id, element()]));
+  let session = { user: { id: 'moderator' } };
+  let resolveQueue, resolveSignout, authChange;
+  let queueCalls = 0;
+  let signoutCalls = 0;
+  const client = {
+    auth: {
+      async getSession() { return { data: { session } }; },
+      onAuthStateChange(callback) { authChange = callback; },
+      async signOut() {
+        if (++signoutCalls === 1) return new Promise(resolve => { resolveSignout = resolve; });
+        session = null;
+        return {};
+      },
+    },
+    async rpc() {
+      if (++queueCalls === 1) return { data: page([{ id: 'one', listing_title: 'Private report' }]) };
+      return new Promise(resolve => { resolveQueue = resolve; });
+    },
+  };
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: element },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } }, setTimeout,
+  });
+  await flush();
+  assert.equal(ui.get('#reports').children.length, 1);
+  ui.get('#reload').onclick();
+  await flush();
+  const pendingSignout = ui.get('#signout').onclick();
+  assert.equal(ui.get('#reports').children.length, 0);
+  assert.equal(ui.get('#queues').hidden, true);
+  resolveQueue({ data: page([{ id: 'two', listing_title: 'Stale report' }]) });
+  resolveSignout({ error: { code: 'network_error' } });
+  await pendingSignout;
+  authChange('SIGNED_IN', { user: { id: 'another' } });
+  ui.get('#reload').onclick();
+  await flush();
+  assert.equal(queueCalls, 2);
+  assert.equal(ui.get('#reports').children.length, 0);
+  assert.match(ui.get('#status').textContent, /Could not sign out/);
+  await ui.get('#signout').onclick();
+  await flush();
+  assert.equal(ui.get('#signout').hidden, true);
+  assert.equal(ui.get('#reports').children.length, 0);
+});
