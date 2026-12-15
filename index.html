@@ -127,7 +127,7 @@ textarea.in{min-height:90px;resize:vertical}
 <div class="shell" id="app"></div>
 <div id="toastBox" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
-<script>window.BANANA_CONFIG={"url": "https://htmxeutnqgrzzrwchbpp.supabase.co", "anonKey": "sb_publishable_Wqpz0eG907sFI3ev4_0IWg_pMxSHBcp"};</script>
+<script src="./admin-config.js"></script>
 <script>
 /* ---------- Words: every screen text lives here, English (en) and Somali (so) ---------- */
 var TXT={
@@ -228,8 +228,9 @@ function ph(cat){
 var BANANA='<svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 14c2 20 20 30 38 20-12 4-26-2-30-22-1-4-8-3-8 2z" fill="#FFD21F" stroke="#2E2208" stroke-width="3" stroke-linejoin="round"/><path d="M6 12l-2-5" stroke="#4F7A1A" stroke-width="4" stroke-linecap="round"/></svg>';
 
 /* ---------- State. Shared data comes from the db capability: listings, users, chats ---------- */
-var SB=null,USER=null,UID=null,ME=null,CANWRITE=null,CFG=window.BANANA_CONFIG||{};
-var SITE_URL='https://aboamjad88.github.io/Banan/';
+var SB=null,USER=null,UID=null,ME=null,CANWRITE=null,CFG=window.BANANA_ADMIN_CONFIG||{};
+var SITE_URL=window.location.origin+window.location.pathname;
+function isBananaTestConfig(config){return !!config && config.url==='https://cfusfmmlvifkfjymhexo.supabase.co' && /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.anonKey||'')}
 var S={view:'home',city:'All',cat:'All',q:'',sel:null,draft:{photos:[]},reg:'',err:{},saved:false,
   ready:false,listings:[],users:{},usersLoaded:false,priv:{favs:[],phone:''},chatsB:{},chatsS:{},
   guest:false,noCfg:false,authMode:'in',paths:{},msgChan:null,welcomed:false,editing:false,photosOf:{},msgs:[],activeChat:null,chatFrom:'detail',posting:false,unMsgs:null};
@@ -915,7 +916,7 @@ document.addEventListener('submit',function(ev){
 render();routeHash();
 (async function init(){
   try{
-    if(!CFG.url||!CFG.anonKey||/YOUR/i.test(CFG.url+CFG.anonKey)||!window.supabase){S.noCfg=true;S.ready=true;render();return}
+    if(!isBananaTestConfig(CFG)||!window.supabase){S.noCfg=true;S.ready=true;render();return}
     SB=window.supabase.createClient(CFG.url,CFG.anonKey);
     var sess=await SB.auth.getSession();
     setUser(sess.data&&sess.data.session?sess.data.session.user:null);

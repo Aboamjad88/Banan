@@ -1,58 +1,49 @@
-# iPhone and moderation staging preparation
+# iPhone and moderation staging handoff
 
-## iPhone
+## iPhone preparation
 
 Run `node mobile/scripts/verify-ios-staging.cjs` from the repository root.
-It checks the preview and simulator profiles, the staging bundle identifier,
-and the shared icon and store asset dimensions without contacting EAS.
+This offline check verifies the staging bundle identifier, internal preview
+and simulator profiles, and native and store icon dimensions. The staging
+identity is `com.bananamarketplace.app.staging` and the display name is
+Banana Test. The preview environment must contain the verified Banana-Test
+URL and publishable key only.
 
-The preview profile targets the private Banana-Test environment. The simulator
-profile inherits preview and is intended for an iOS simulator. A physical
-iPhone installation requires a signed device build and an eligible Apple
-Developer account with the tester's device registered for internal
-distribution. Confirm available EAS allowance and any Apple account costs with
-the owner before requesting a cloud build. No submission is configured here.
+To generate a local native project, use a temporary copy of `mobile` with
+dependencies installed. Supply the Banana-Test values as
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, set
+`EAS_BUILD_PROFILE=preview`, and run
+`npx expo prebuild --no-install --platform ios`. Do not commit generated
+native directories or credentials. The simulator profile does not require
+device signing. A physical iPhone installation requires an eligible Apple
+Developer team, a signing certificate and provisioning for the test device.
+Confirm costs and owner authorization before any cloud build. Store
+submission requires separate authorization and distribution signing.
 
-For local native generation, use a temporary copy of `mobile` with dependencies
-installed and the verified Banana-Test URL and publishable key supplied as
-`EXPO_PUBLIC_SUPABASE_URL` and
-`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set `EAS_BUILD_PROFILE=preview`, then
-run `npx expo prebuild --no-install --platform all`. Never commit generated
-native directories or credentials. The generated iOS icon is 1024 × 1024.
-Inspect masking on a physical device when a signed build becomes available.
+## Moderation and web preview
 
-## Moderation
+The moderation queue pagination migration
+`20261215054828_moderation_queue_pagination.sql` and privacy migration
+`20261215194000` were verified on Banana-Test. Live ordinary-user denial
+and temporary moderator queue checks passed, and the temporary grant was
+rolled back. See the [release checklist](final-release-checklist.md) for
+verification evidence.
 
-The development dashboard requires the new
-`20261215054828_moderation_queue_pagination.sql` migration before it can
-load queues. Review and apply it through the supported migration process to
-Banana-Test only after authorization. No migration has been applied by this
-work. The SQL test runs against a local schema fixture.
+For a local dashboard or marketplace preview, copy
+`admin-config.example.js` to the ignored `admin-config.js` and supply the
+Banana-Test publishable key. Serve the repository over localhost and open
+`admin.html` or `index.html`. These previews reject other project URLs.
+Use an authorized test account for moderation. Closing a message report
+preserves its copied body and review record. The owner must confirm the
+retention policy before any cleanup is deployed.
 
-Copy `admin-config.example.js` to the ignored `admin-config.js` and supply
-the Banana-Test publishable key locally. Serve the repository over localhost
-and open `admin.html`. The preview refuses other project URLs. Use an
-authorized moderator account. The queue supports loading older items and
-reviewed listing reports. Closing a message report preserves its copied body and review record.
-The owner should decide the retention policy before any cleanup is deployed.
+Never commit the local configuration or use a secret or service-role key.
 
-Never commit the local configuration or use a secret/service-role key.
+## Android
 
-## Android build from the development branch
-
-The development-only workflow `banana-android-staging.yml` runs when that
-workflow file changes on `development/ios-admin-privacy-20261215`. Its first
-run performs read-only EAS checks and stops before building unless
-`APPROVED_EAS_PREVIEW_BUILD_SHA` equals the run's exact commit SHA. The owner
-must verify the commit and approve that SHA for the checked preview
-environment and the private Android build. After setting the variable, rerun
-the failed job for that same commit. The workflow rechecks EAS privacy,
-Banana-Test configuration, free allowance, and all existing build guards.
-No store submission or public artifact upload is configured.
-
-For physical iPhone testing, an eligible Apple Developer team, distribution
-certificate, and an ad hoc provisioning profile containing the test device
-are required. EAS can manage these after an authorized Apple sign-in.
-The offline simulator profile can be prepared without device signing.
-Do not purchase membership or request a cloud iOS build without confirming
-costs and receiving owner approval for any additional charge.
+The [latest verified private APK](https://expo.dev/artifacts/eas/Ad5iqiMr40ok89gQ-5w8T2CIBQWkhxTk4i09glObRyM.apk)
+was built from `8531da40aa6201b32cc08de2373d24cd765ef69e`.
+[Verification](https://github.com/Aboamjad88/Banan/actions/runs/49661282177)
+checked the signature and Banana-Test isolation. The current web preview
+changes do not change the native application. Physical testing remains
+outstanding. Do not request a new build solely for web or documentation changes.
