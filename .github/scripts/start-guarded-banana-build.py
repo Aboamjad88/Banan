@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Run EAS with a terminal for the staging-only new-keystore prompt."""
 import errno
+import fcntl
+import json
+import struct
+import termios
 import hashlib
 import os
 import pty
@@ -21,15 +25,35 @@ const config = require('./app.config.js')({config: require('./app.json').expo});
 if (config.android.package !== 'com.bananamarketplace.app.staging' || config.name !== 'Banana Test')
   process.exit(1);
 """], check=True)
+# Check for an already submitted build before retrying.
+listing = subprocess.run(
+    ["npx", "--yes", "eas-cli@16.28.0", "build:list", "--platform", "android",
+     "--profile", "preview", "--distribution", "internal",
+     "--app-identifier", "com.bananamarketplace.app.staging",
+     "--git-commit-hash", "2761c84b0b7c541526b883b01fdcd8ca2697498e",
+     "--limit", "10", "--non-interactive", "--json"],
+    capture_output=True, text=True, timeout=90, check=True)
+builds = json.loads(listing.stdout)
+if not isinstance(builds, list):
+    sys.exit("Unable to verify existing staging builds")
+for build in builds:
+    if build.get("status") not in ("ERRORED", "CANCELED"):
+        build_id = build.get("id", "")
+        if re.fullmatch(r"[a-fA-F0-9-]{36}", build_id):
+            print("Existing EAS build: https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/" + build_id, flush=True)
+        sys.exit("Existing staging build found; refusing duplicate submission")
 # Interactive mode is needed solely for EAS's new staging keystore prompt.
 for key in list(env):
     if key == "CI" or key.startswith("GITHUB_") or key.startswith("RUNNER_"):
         env.pop(key)
 env["EXPO_NO_TELEMETRY"] = "1"
+env["TERM"] = "xterm"
+env["FORCE_COLOR"] = "0"
 pid, fd = pty.fork()
 if pid == 0:
     os.execvpe("npx", ["npx", "--yes", "eas-cli@16.28.0", "build", "--platform", "android",
                        "--profile", "preview", "--no-wait", "--clear-cache"], env)
+fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
 ansi = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 prompt = re.compile(r"Generate (?:a )?new (?:Android )?[Kk]eystore\?", re.I)
 url_pattern = re.compile(r"https://expo\.dev/accounts/aboamjad/projects/[A-Za-z0-9_-]+/builds/[a-fA-F0-9-]{36}")
@@ -40,6 +64,9 @@ deadline = time.monotonic() + 600
 last_output = time.monotonic()
 while True:
     if time.monotonic() > deadline or time.monotonic() - last_output > 100:
+        clean = ansi.sub("", buffer)
+        words = re.findall(r"\b(?:generate|new|android|keystore|create|credentials|build|error|failed|not|interactive|logged|in|yes|no|account|project|warning|upload|npm|node|permission|token|using|remote|select|password)\b", clean[-4000:], re.I)
+        print("EAS terminal diagnostic words: " + " ".join(words[-40:]), flush=True)
         os.killpg(pid, signal.SIGTERM)
         os.waitpid(pid, 0)
         sys.exit("EAS terminal timed out; check the build dashboard before retrying")
