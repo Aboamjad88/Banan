@@ -186,11 +186,20 @@
                 }
               }
             } catch (error) {
-              if (version === refreshVersion) showActionNotice(error.code === '55000'
-                ? 'The account still has data or pending photo cleanup.'
-                : error.code === '22023' && routine === 'banana_review_listing'
-                  ? 'One or more listing photos are unavailable. Refresh the queue before reviewing.'
-                  : 'Could not save the action. Try again.');
+              if (version === refreshVersion) {
+                if (error.code === '42501') {
+                  ++refreshVersion;
+                  clearReports();
+                  hideModeratorControls();
+                  status.textContent = 'Moderator access required. Sign out to continue.';
+                } else {
+                  showActionNotice(error.code === '55000'
+                    ? 'The account still has data or pending photo cleanup.'
+                    : error.code === '22023' && routine === 'banana_review_listing'
+                      ? 'One or more listing photos are unavailable. Refresh the queue before reviewing.'
+                      : 'Could not save the action. Try again.');
+                }
+              }
             } finally {
               reviewing = false;
               button.disabled = !canRun();
@@ -262,12 +271,14 @@
             addText(card, 'h2', 'Reported message');
             addText(card, 'p', row.body);
             addText(card, 'p', new Date(row.submitted_at).toLocaleString());
-            action(card, 'Close report', 'banana_close_message_report', { p_id: row.id });
+            action(card, 'Close report', 'banana_close_message_report', { p_id: row.id }, null,
+              value => value ? 'Message report closed.' : 'This report was already closed or is unavailable.');
           } else {
             addText(card, 'h2', 'Account ' + row.user_id);
             addText(card, 'p', 'Requested ' + new Date(row.requested_at).toLocaleString());
             action(card, 'Mark deletion complete', 'banana_complete_account_deletion', { p_user_id: row.user_id },
-              'Confirm that account deletion and any required data cleanup are complete.');
+              'Confirm that account deletion and any required data cleanup are complete.',
+              value => value ? 'Deletion request marked complete.' : 'This request was already completed or is unavailable.');
           }
           reports.append(card);
         }

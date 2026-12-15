@@ -285,3 +285,49 @@ test('sign-out immediately hides moderator data and blocks stale responses until
   assert.equal(ui.get('#signout').hidden, true);
   assert.equal(ui.get('#reports').children.length, 0);
 });
+
+test('a revoked moderator loses visible reports when an action is denied', async () => {
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+    .map(id => [id, element()]));
+  const client = {
+    auth: { async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; }, onAuthStateChange() {} },
+    async rpc(name, args) {
+      if (name === 'banana_admin_queue') return { data: page(args.p_queue === 'messages' ? [{ id: '1', body: 'Private message' }] : []) };
+      return { error: { code: '42501' } };
+    },
+  };
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: element },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } }, setTimeout,
+  });
+  await flush();
+  ui.get('#queues').onclick({ target: { closest: () => ({ dataset: { queue: 'messages' } }) } });
+  await flush();
+  const card = ui.get('#reports').children[0];
+  const close = card.children.find(node => node.textContent === 'Close report');
+  await close.onclick();
+  assert.equal(ui.get('#reports').children.length, 0);
+  assert.equal(ui.get('#queues').hidden, true);
+  assert.match(ui.get('#status').textContent, /Moderator access required/);
+});
+
+test('already closed message reports are not presented as newly closed', async () => {
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+    .map(id => [id, element()]));
+  const client = {
+    auth: { async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; }, onAuthStateChange() {} },
+    async rpc(name, args) {
+      if (name === 'banana_admin_queue') return { data: page(args.p_queue === 'messages' ? [{ id: '1', body: 'Private message' }] : []) };
+      return { data: false };
+    },
+  };
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: element },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } }, setTimeout,
+  });
+  await flush();
+  ui.get('#queues').onclick({ target: { closest: () => ({ dataset: { queue: 'messages' } }) } });
+  await flush();
+  await ui.get('#reports').children[0].children.find(node => node.textContent === 'Close report').onclick();
+  assert.match(ui.get('#actionNotice').textContent, /already closed or is unavailable/);
+});
