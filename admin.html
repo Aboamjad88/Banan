@@ -52,7 +52,10 @@
         throw new Error('Configure the Banana-Test admin preview before signing in.');
       }
       if (!window.supabase) throw new Error('Could not load the database client.');
-      const client = window.supabase.createClient(config.url, config.anonKey);
+      // Keep moderator tokens in memory and ignore credentials embedded in URLs.
+      const client = window.supabase.createClient(config.url, config.anonKey, {
+        auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: true }
+      });
       let refreshVersion = 0;
       let reviewing = false;
       let showReviewed = false;

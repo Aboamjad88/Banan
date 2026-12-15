@@ -75,11 +75,11 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     assert.equal((await q('select public.banana_close_message_report($1) as closed', [first]))[0].closed, true);
     assert.equal((await q('select public.banana_close_message_report($1) as closed', [first]))[0].closed, false);
     await db.exec('reset role');
-    assert.deepEqual(await q('select body from banana_private.message_reports where id=$1', [first]), [{ body: '' }]);
+    assert.deepEqual(await q('select body from banana_private.message_reports where id=$1', [first]), [{ body: 'Private message' }]);
     await signIn(moderator);
     assert(!(await q("select * from public.banana_admin_queue('messages')")).some(row => row.cursor_id === first));
     await db.exec('reset role; set role anon');
     await assert.rejects(q("select * from public.banana_admin_queue('messages')"), { code: '42501' });
-    console.log('Moderator access, stable pagination, and reviewed message scrubbing passed');
+    console.log('Moderator access, stable pagination, and reviewed message retention passed');
   } finally { await db.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

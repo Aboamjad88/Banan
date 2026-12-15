@@ -62,23 +62,6 @@ revoke all on function public.banana_admin_queue(text, boolean, timestamptz, tex
 grant execute on function public.banana_admin_queue(text, boolean, timestamptz, text, integer)
   to authenticated;
 
--- Once reviewed, the copied message body is no longer needed in the queue.
--- Preserve the review record and leave historical retention to the owner.
-create or replace function public.banana_close_message_report(p_id bigint)
-returns boolean
-language plpgsql security definer set search_path = ''
-as $$
-begin
-  if not exists (select 1 from banana_private.moderators where user_id = auth.uid()) then
-    raise exception 'Moderator access required' using errcode = '42501';
-  end if;
-  update banana_private.message_reports
-    set reviewed_at = now(), reviewed_by = auth.uid(), body = ''
-    where id = p_id and reviewed_at is null;
-  return found;
-end;
-$$;
-revoke all on function public.banana_close_message_report(bigint) from public, anon, authenticated;
-grant execute on function public.banana_close_message_report(bigint) to authenticated;
+-- Preserve existing report evidence until the owner sets a retention policy.
 
 commit;

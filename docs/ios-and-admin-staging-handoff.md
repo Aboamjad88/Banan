@@ -33,9 +33,7 @@ Copy `admin-config.example.js` to the ignored `admin-config.js` and supply
 the Banana-Test publishable key locally. Serve the repository over localhost
 and open `admin.html`. The preview refuses other project URLs. Use an
 authorized moderator account. The queue supports loading older items and
-reviewed listing reports. Closing a message report clears its copied body
-while preserving its review record. Existing closed reports retain their
-previous bodies; the owner should decide the retention policy before any
-historical cleanup.
+reviewed listing reports. Closing a message report preserves its copied body and review record.
+The owner should decide the retention policy before any cleanup is deployed.
 
 Never commit the local configuration or use a secret/service-role key.

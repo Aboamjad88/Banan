@@ -217,3 +217,23 @@ test('admin preview refuses production or missing configuration before creating 
     assert.match(status.textContent, /Banana-Test/);
   }
 });
+
+test('moderator sessions are not persisted or imported from URL fragments', async () => {
+  let options;
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+    .map(id => [id, element()]));
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: element },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: (_url, _key, opts) => {
+      options = opts;
+      return { auth: {
+        async getSession() { return { data: { session: null } }; },
+        onAuthStateChange() {},
+      } };
+    } } }, setTimeout,
+  });
+  await flush();
+  assert.equal(options.auth.persistSession, false);
+  assert.equal(options.auth.detectSessionInUrl, false);
+  assert.equal(options.auth.autoRefreshToken, true);
+});
