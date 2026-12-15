@@ -37,3 +37,22 @@ reviewed listing reports. Closing a message report preserves its copied body and
 The owner should decide the retention policy before any cleanup is deployed.
 
 Never commit the local configuration or use a secret/service-role key.
+
+## Android build from the development branch
+
+The development-only workflow `banana-android-staging.yml` runs when that
+workflow file changes on `development/ios-admin-privacy-20261215`. Its first
+run performs read-only EAS checks and stops before building unless
+`APPROVED_EAS_PREVIEW_BUILD_SHA` equals the run's exact commit SHA. The owner
+must verify the commit and approve that SHA for the checked preview
+environment and the private Android build. After setting the variable, rerun
+the failed job for that same commit. The workflow rechecks EAS privacy,
+Banana-Test configuration, free allowance, and all existing build guards.
+No store submission or public artifact upload is configured.
+
+For physical iPhone testing, an eligible Apple Developer team, distribution
+certificate, and an ad hoc provisioning profile containing the test device
+are required. EAS can manage these after an authorized Apple sign-in.
+The offline simulator profile can be prepared without device signing.
+Do not purchase membership or request a cloud iOS build without confirming
+costs and receiving owner approval for any additional charge.
