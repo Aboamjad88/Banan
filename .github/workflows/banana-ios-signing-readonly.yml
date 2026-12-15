@@ -1,0 +1,23 @@
+name: Banana-Test iOS signing metadata
+on:
+  push:
+    branches: [development/ios-signing-preflight-20261215]
+    paths: ['.github/workflows/banana-ios-signing-readonly.yml']
+permissions:
+  contents: read
+jobs:
+  signing:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/ios-signing-preflight-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Inspect EAS signing metadata without changing credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node .github/scripts/verify-ios-signing-metadata.cjs
