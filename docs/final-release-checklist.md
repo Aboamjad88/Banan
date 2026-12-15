@@ -1,5 +1,7 @@
 # Release checklist — December 20 target
 
+Full regression [CI run](https://github.com/Aboamjad88/Banan/actions/runs/49601984075) passed 241 JavaScript tests, eight isolated database suites, mobile type/lint checks, Android and iOS exports, and iOS native generation.
+
 ## Development checks
 
 - [x] Marketplace listing, chat, photo and authorization regression suites in safety CI.
@@ -8,7 +10,7 @@
 - [x] Mobile TypeScript, lint, Android export and offline iOS configuration checks.
 - [x] Draft store copy and platform privacy disclosure mapping in store-privacy-disclosures.md.
 - [x] Banana-Test private Android APK verified separately. See android-staging-apk-handoff.md and the signed build verification run for the exact source SHA.
-- [ ] Verify any newer mobile changes in an updated signed APK before release. The saved-listing visibility fix requires a fresh build.
+- [x] Saved-listing visibility fix included in the [verified signed Banana-Test APK](https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/f66e8e10-866b-4e9a-9a0e-9e9ba6599d96), source d44bd6b073fb1277f661f62f1de5bfed88017dde. [Signature and zero recorded spend verification](https://github.com/Aboamjad88/Banan/actions/runs/49608720123) passed.
 
 ## Owner-dependent release gates
 
