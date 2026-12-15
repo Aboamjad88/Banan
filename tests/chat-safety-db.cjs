@@ -42,7 +42,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     `);
     await db.exec(readFileSync(join(__dirname, '../supabase/migrations/20261202063448_marketplace_chat_safety.sql'), 'utf8'));
     await db.exec(readFileSync(join(__dirname, '../supabase/migrations/20261202064231_marketplace_data_boundaries.sql'), 'utf8'));
-    await db.exec(readFileSync(join(__dirname, '../supabase/migrations/20261215183050_restrict_chat_permission_probes.sql'), 'utf8'));
+    await db.exec(readFileSync(join(__dirname, '../supabase/migrations/20261215194000_restrict_chat_permission_probes.sql'), 'utf8'));
     await q('insert into auth.users values ($1),($2),($3)', [seller, buyer, stranger]);
     await q("insert into public.private_profiles values ($1,'private-number')", [seller]);
     await q('insert into public.favorites values ($1,$2)', [seller, listing]);

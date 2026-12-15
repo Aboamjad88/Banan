@@ -33,7 +33,7 @@ checking the callers and RLS.
 
 ## Fix and verification
 
-The development migration 20261215183050_restrict_chat_permission_probes.sql
+The development migration 20261215194000_restrict_chat_permission_probes.sql
 reduces arbitrary block-status probes and excludes hidden listings from direct
 chat creation. A buyer can still infer whether contact is available for a
 public listing, and existing conversation participants can check their own
@@ -41,10 +41,11 @@ conversation. This is necessary for messaging. Tests cover unrelated account
 pairs, participant access, blocking, hidden listings and direct inserts.
 
 [Full isolated regression](https://github.com/Aboamjad88/Banan/actions/runs/49616181205)
-passed. The migration has not been applied to Banana-Test or production.
-Before applying to Banana-Test, verify migration history and deployed
-definitions match the reviewed baseline, run through the supported migration
-workflow, and repeat role and messaging tests. Stop if any check fails.
+passed. The migration was applied to Banana-Test using the supported migration API.
+The API assigned version 20261215194000; this filename matches that recorded
+version. Deployed function bodies and permissions were verified, ordinary-user
+access was denied, and checked row counts remained unchanged. Production was
+untouched. Repeat the checks after any future deployment.
 
 The separate leaked-password advisor warning remains. Supabase documents
 this feature as requiring Pro or above. No upgrade is authorized.
