@@ -1,0 +1,83 @@
+name: Verify signed Banana-Test APK
+on:
+  push:
+    branches: [development/banana-test-preview-config-20261215]
+    paths: ['.github/workflows/verify-signed-banana-apk.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Install pinned EAS CLI
+        run: npm install --prefix "$RUNNER_TEMP/banana-eas" --no-save --no-package-lock --silent eas-cli@16.28.0
+      - name: Verify build status and signed staging APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          DOWNLOAD_PUBLIC_KEY: 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUFtallzVlhWRUFEMnQ3MCtkaVBRMwpNWGVUcGhHUS94NFk3VXI1ZGtoZllyazZacGQreUo4clJjbmNUQ25zVEdHczg0SmxrdW5IdDduMXZ2QmFlcVljCi9mdFVmT1FmelcxUTZKQjRYcHh6TmZ2WEhFYmNKTnZtVTlUNmRGUHZJM1VNaFdYQlhiVnAwdnJHLzIrbEV0cFAKZjlPcWIxakxUbTlVODhoYWRhOUpwLzdYbkd2UHJZQno2d0tqUW43aVM3a3A3eFpnc3VYWjRxaXJCU253VEwvZQoxcXc3UWhXUTlKY1RVQkhjWG5EMjlhVUdKblUvWFJuZjRZMEk2RzhOY1QyNHVMazBLbDJMbUlqcGhUOFgzQ1BRCk1NODNZaCtCMk5zNkZnc0F6SEYra2tTQ2RyT1ZCQWRQVHNzMjFQeXlwcDV3K3ZkaDVwanN0dE53TWF4aXI4WGcKQXdJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg=='
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const { spawnSync, execFileSync } = require('node:child_process');
+          const path = require('node:path');
+          const id = 'c99c5350-0dcb-46b4-ae7b-8e91dc4fb91f';
+          const sha = '2761c84b0b7c541526b883b01fdcd8ca2697498e';
+          const tmp = process.env.RUNNER_TEMP;
+          const cli = path.join(tmp, 'banana-eas/node_modules/.bin/eas');
+          const sleep = ms => new Promise(r => setTimeout(r, ms));
+          function fail(message) { console.error(message); process.exit(1); }
+          (async () => {
+            if (!process.env.EXPO_TOKEN) fail('Missing Expo authentication');
+            let build;
+            for (let n = 0; n < 60; n++) {
+              const result = spawnSync(cli, ['build:view', id, '--json'], { encoding: 'utf8', timeout: 60000, maxBuffer: 8 * 1024 * 1024 });
+              if (result.status !== 0) fail('EAS build metadata unavailable');
+              try { build = JSON.parse(result.stdout); } catch { fail('EAS metadata was not JSON'); }
+              if (Array.isArray(build)) build = build[0];
+              const status = String(build.status || '').toUpperCase();
+              if (!['NEW','IN_QUEUE','IN_PROGRESS','FINISHED','ERRORED','CANCELED','PENDING_CANCEL'].includes(status)) fail('Unknown EAS build status');
+              console.log('EAS status: ' + status);
+              if (status === 'FINISHED') break;
+              if (['ERRORED','CANCELED','PENDING_CANCEL'].includes(status)) fail('EAS build did not finish successfully');
+              if (n === 59) fail('Build remains pending');
+              await sleep(25000);
+            }
+            const platform = String(build.platform || '').toUpperCase();
+            const distribution = String(build.distribution || '').toUpperCase();
+            const profile = build.buildProfile || build.metadata?.buildProfile;
+            const commit = build.gitCommitHash || build.metadata?.gitCommitHash;
+            if (build.id !== id || platform !== 'ANDROID' || distribution !== 'INTERNAL' || profile !== 'preview' || commit !== sha) {
+              console.log(JSON.stringify({idMatches:build.id===id, platformMatches:platform==='ANDROID', distributionMatches:distribution==='INTERNAL', profileMatches:profile==='preview', commitMatches:commit===sha, keys:Object.keys(build)}));
+              fail('Build identity metadata mismatch');
+            }
+            const url = build.artifacts?.buildUrl || build.artifacts?.applicationArchiveUrl;
+            if (typeof url !== 'string' || !url.startsWith('https://')) fail('No HTTPS APK artifact URL');
+            const apk = path.join(tmp, 'banana-staging.apk');
+            const download = spawnSync('curl', ['--fail','--location','--silent','--output',apk,'--',url], {timeout:180000, stdio:'ignore'});
+            if (download.status !== 0) fail('APK download failed');
+            const tools = path.join(process.env.ANDROID_HOME || '/usr/local/lib/android/sdk', 'build-tools');
+            const versions = fs.readdirSync(tools).filter(v => /^\d+\.\d+\.\d+$/.test(v)).sort((a,b) => a.localeCompare(b, undefined, {numeric:true}));
+            const dir = path.join(tools, versions.at(-1));
+            let badging, cert;
+            try {
+              badging = execFileSync(path.join(dir, 'aapt'), ['dump','badging',apk], {encoding:'utf8',maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']});
+              cert = execFileSync(path.join(dir, 'apksigner'), ['verify','--verbose','--print-certs',apk], {encoding:'utf8',stdio:['ignore','pipe','pipe']});
+            } catch { fail('Android signature or package verification failed'); }
+            if (!/^package: name='com\.bananamarketplace\.app\.staging'/m.test(badging)) fail('Unexpected Android package');
+            if (!/Verified using v[1234] scheme[^\n]*: true/i.test(cert)) fail('APK signature was not verified');
+            const digest = crypto.createHash('sha256').update(fs.readFileSync(apk)).digest('hex');
+            console.log('Verified signed Android APK for com.bananamarketplace.app.staging');
+            console.log('APK SHA256: ' + digest);
+            const key = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+            const cipher = crypto.createCipheriv('aes-256-gcm',key,iv);
+            const ciphertext = Buffer.concat([cipher.update(url,'utf8'),cipher.final()]);
+            const encryptedKey = crypto.publicEncrypt({key:Buffer.from(process.env.DOWNLOAD_PUBLIC_KEY,'base64'),oaepHash:'sha256',padding:crypto.constants.RSA_PKCS1_OAEP_PADDING},key);
+            const envelope = {key:encryptedKey.toString('base64'),iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),data:ciphertext.toString('base64')};
+            console.log('BANANA_ENCRYPTED_DOWNLOAD=' + Buffer.from(JSON.stringify(envelope)).toString('base64'));
+            fs.unlinkSync(apk);
+          })().catch(() => fail('Verification failed safely'));
+          NODE
