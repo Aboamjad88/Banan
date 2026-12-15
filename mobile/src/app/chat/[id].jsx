@@ -4,7 +4,7 @@ import { Alert, Button, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Te
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend } from '../../backend';
 import { sendChatMessage } from '../../chatApi';
-import { fetchMessagePage } from '../../messagePages';
+import { fetchMessagePage, refreshMessageHistory } from '../../messagePages';
 import { useSession } from '../../useSession';
 import { usePrivateView } from '../../usePrivateView';
 import { isPrivateViewCurrent } from '../../privateViewGate';
@@ -24,6 +24,8 @@ function Thread({ id, userId }) {
   const [cursor, setCursor] = useState(/** @type {import('../../messagePages').MessageCursor|null} */ (null));
   const [loadingOlder, setLoadingOlder] = useState(false);
   const historyRequest = useRef(0);
+  const historyDepth = useRef(1);
+  const refreshingHistory = useRef(false);
   const [text, setText] = useState('');
   const [notice, setNotice] = useState('Loading conversation…');
   const [peer, setPeer] = useState('');
@@ -36,6 +38,8 @@ function Thread({ id, userId }) {
   const hide = useCallback(() => {
     generation.current++;
     historyRequest.current++;
+    historyDepth.current = 1;
+    refreshingHistory.current = false;
     setOlder([]);
     setCursor(null);
     setLoadingOlder(false);
@@ -59,17 +63,21 @@ function Thread({ id, userId }) {
     const load = async () => {
       if (current !== generation.current || !isPrivateViewCurrent(gate.current, epoch)) return;
       const started = ++version;
+      historyRequest.current++;
+      refreshingHistory.current = true;
+      setLoadingOlder(false);
+      const isCurrent = () => current === generation.current && started === version &&
+        isPrivateViewCurrent(gate.current, epoch);
       try {
         const chat = await client.from('chats').select('buyer_id,seller_id,listing_id').eq('id', id).maybeSingle();
         if (current !== generation.current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chat.error || !chat.data) throw chat.error || new Error('Conversation unavailable');
-        const messages = await fetchMessagePage(client, id);
-        if (current === generation.current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
+        const messages = await refreshMessageHistory(client, id, historyDepth.current, isCurrent);
+        if (messages && isCurrent()) {
           setPeer(chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id);
           setArchived(chat.data.listing_id === null);
-          historyRequest.current++;
-          setOlder([]);
-          setLoadingOlder(false);
+          historyDepth.current = messages.depth;
+          setOlder(messages.older);
           setCursor(messages.next);
           setItems(messages.items);
           setNotice('');
@@ -77,6 +85,7 @@ function Thread({ id, userId }) {
       } catch {
         if (current === generation.current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
           historyRequest.current++;
+          historyDepth.current = 1;
           setOlder([]);
           setCursor(null);
           setLoadingOlder(false);
@@ -85,6 +94,8 @@ function Thread({ id, userId }) {
           setItems([]);
           setNotice('This conversation is unavailable. Pull down to retry.');
         }
+      } finally {
+        if (isCurrent()) refreshingHistory.current = false;
       }
     };
     void load();
@@ -93,11 +104,16 @@ function Thread({ id, userId }) {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats', filter: 'id=eq.' + id },
         ({ new: chat }) => { if (chat.listing_id === null) void load(); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
-    return () => { generation.current++; historyRequest.current++; void client.removeChannel(channel); };
+    return () => {
+      generation.current++;
+      historyRequest.current++;
+      refreshingHistory.current = false;
+      void client.removeChannel(channel);
+    };
   }, [id, request, userId, gate]));
 
   async function loadOlder() {
-    if (!backend || !cursor || loadingOlder || !gate.current.active) return;
+    if (!backend || !cursor || loadingOlder || refreshingHistory.current || !gate.current.active) return;
     const request = ++historyRequest.current;
     const current = generation.current;
     const epoch = gate.current.version;
@@ -107,6 +123,7 @@ function Thread({ id, userId }) {
       if (request !== historyRequest.current || current !== generation.current ||
           !isPrivateViewCurrent(gate.current, epoch)) return;
       setOlder(previous => [...page.items, ...previous]);
+      historyDepth.current++;
       setCursor(page.next);
       setNotice('');
     } catch {

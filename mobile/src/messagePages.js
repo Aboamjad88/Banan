@@ -37,3 +37,29 @@ export async function fetchMessagePage(client, chatId, before = null) {
     next: data.length > messagePageSize && last ? { at: last.created_at, id: last.id } : null,
   };
 }
+
+/** Re-read the visible history after a realtime update. Never retain old private
+ * rows when the server no longer returns them.
+ * @param {import('@supabase/supabase-js').SupabaseClient} client
+ * @param {string} chatId
+ * @param {number} depth
+ * @param {() => boolean} isCurrent
+ */
+export async function refreshMessageHistory(client, chatId, depth, isCurrent) {
+  if (!Number.isSafeInteger(depth) || depth < 1) throw new Error('Invalid history depth');
+  const pages = /** @type {Awaited<ReturnType<typeof fetchMessagePage>>[]} */ ([]);
+  let cursor = /** @type {MessageCursor|null} */ (null);
+  do {
+    if (!isCurrent()) return null;
+    const page = await fetchMessagePage(client, chatId, cursor);
+    if (!isCurrent()) return null;
+    pages.push(page);
+    cursor = page.next;
+  } while (cursor && pages.length < depth);
+  return {
+    items: pages[0].items,
+    older: pages.slice(1).reverse().flatMap(page => page.items),
+    next: cursor,
+    depth: pages.length,
+  };
+}

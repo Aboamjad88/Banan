@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchMessagePage, messagePageSize } from '../mobile/src/messagePages.js';
+import { fetchMessagePage, refreshMessageHistory, messagePageSize } from '../mobile/src/messagePages.js';
 
 const chat = '00000000-0000-0000-0000-000000000001';
 const at = '2026-12-15T10:20:30.123456+00:00';
@@ -57,4 +57,61 @@ test('errors and malformed pages never become a successful empty page', async ()
     await assert.rejects(fetchMessagePage(mock(data), chat), /Invalid message page/);
   }
   assert.deepEqual(await fetchMessagePage(mock([]), chat), { items: [], next: null });
+});
+
+function pagedMock(rows) {
+  const cursors = [];
+  return {
+    cursors,
+    from() {
+      let filter = '';
+      const query = {
+        select() { return this; }, eq() { return this; }, order() { return this; },
+        limit() { return this; },
+        or(value) { filter = value; return this; },
+        then(resolve, reject) {
+          cursors.push(filter);
+          const match = filter.match(/id\.lt\.([0-9a-f-]+)\)/i);
+          const available = match ? rows.filter(row => row.id < match[1]) : rows;
+          return Promise.resolve({ data: available.slice(0, 101), error: null }).then(resolve, reject);
+        },
+      };
+      return query;
+    },
+  };
+}
+
+test('refresh preserves loaded depth when a new message arrives and rereads all rows', async () => {
+  const rows = Array.from({ length: 205 }, (_, i) => row(205 - i));
+  const client = pagedMock(rows);
+  const result = await refreshMessageHistory(client, chat, 2, () => true);
+  assert.equal(result.depth, 2);
+  assert.equal(result.items.length, 100);
+  assert.equal(result.older.length, 100);
+  assert.equal(result.older[0].id, id(6));
+  assert.equal(result.items.at(-1).id, id(205));
+  assert.deepEqual(result.next, { at, id: id(6) });
+  assert.equal(client.cursors.length, 2);
+});
+
+test('refresh drops deleted rows and stops at the actual end of history', async () => {
+  const client = pagedMock([row(3), row(1)]);
+  const result = await refreshMessageHistory(client, chat, 3, () => true);
+  assert.deepEqual(result.items.map(row => row.id), [id(1), id(3)]);
+  assert.deepEqual(result.older, []);
+  assert.equal(result.depth, 1);
+  assert.equal(result.next, null);
+});
+
+test('refresh discards results if the private session changes between pages', async () => {
+  const client = pagedMock(Array.from({ length: 150 }, (_, i) => row(150 - i)));
+  const result = await refreshMessageHistory(client, chat, 2, () => client.cursors.length === 0);
+  assert.equal(result, null);
+  assert.equal(client.cursors.length, 1);
+});
+
+test('refresh fails closed on a denied page or invalid depth', async () => {
+  const denied = { code: '42501' };
+  await assert.rejects(refreshMessageHistory(mock(null, denied), chat, 1, () => true), e => e === denied);
+  await assert.rejects(refreshMessageHistory(mock([]), chat, 0, () => true), /Invalid history depth/);
 });
