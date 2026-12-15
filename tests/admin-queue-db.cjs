@@ -78,8 +78,15 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     assert.deepEqual(await q('select body from banana_private.message_reports where id=$1', [first]), [{ body: 'Private message' }]);
     await signIn(moderator);
     assert(!(await q("select * from public.banana_admin_queue('messages')")).some(row => row.cursor_id === first));
+    // Revocation must take effect even while the same identity remains signed in.
+    await db.exec('reset role');
+    await q('delete from banana_private.moderators where user_id=$1', [moderator]);
+    await signIn(moderator);
+    await assert.rejects(q("select * from public.banana_admin_queue('messages')"), { code: '42501' });
+    await assert.rejects(q("select * from public.banana_admin_queue('listings')"), { code: '42501' });
+    await assert.rejects(q('select public.banana_close_message_report($1)', [first]), { code: '42501' });
     await db.exec('reset role; set role anon');
     await assert.rejects(q("select * from public.banana_admin_queue('messages')"), { code: '42501' });
-    console.log('Moderator access, stable pagination, and reviewed message retention passed');
+    console.log('Moderator access, revocation, stable pagination, and reviewed message retention passed');
   } finally { await db.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
