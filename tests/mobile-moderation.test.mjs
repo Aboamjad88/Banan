@@ -76,3 +76,11 @@ test('native dashboard invalidates sensitive state on blur, background and permi
   assert.match(source, /code === '42501'\) failed\(error\)/);
   assert.match(source, /loaded\.length === item\.photos\.length && !failed/);
 });
+
+test('approval is rechecked after confirmation and photo failures invalidate it', async () => {
+  const source = await readFile(new URL('../mobile/src/app/moderation.jsx', import.meta.url), 'utf8');
+  assert.match(source, /if \(!isAllowed\(\)\)/);
+  assert.match(source, /action !== 'approve' \|\| approvalAllowed\.current/);
+  assert.match(source, /onError=\{\(\) => \{ approvalAllowed\.current = false; setFailed\(true\); \}\}/);
+  assert.match(source, /return \(\) => \{ approvalAllowed\.current = false; \};/);
+});

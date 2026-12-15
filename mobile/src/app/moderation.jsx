@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl } from '../backend';
@@ -113,8 +113,8 @@ function ModerationQueue() {
     }
   }
 
-  /** @param {Action} action @param {Item} item */
-  function confirmAction(action, item) {
+  /** @param {Action} action @param {Item} item @param {() => boolean} isAllowed */
+  function confirmAction(action, item, isAllowed) {
     if (!allowed || pending.current || !active.current) return;
     const version = generation.current;
     const prompts = {
@@ -126,6 +126,10 @@ function ModerationQueue() {
     const run = async () => {
       const client = backend;
       if (!client || version !== generation.current || pending.current || !active.current) return;
+      if (!isAllowed()) {
+        setNotice('A listing photo is unavailable. Refresh before approving.');
+        return;
+      }
       pending.current = true;
       setBusy(true);
       try {
@@ -195,15 +199,20 @@ async function attachPhotos(client, queue, items) {
   }));
 }
 
-/** @param {{item: Item, queue: Queue, busy: boolean, onAction: (action: Action, item: Item) => void}} props */
+/** @param {{item: Item, queue: Queue, busy: boolean, onAction: (action: Action, item: Item, isAllowed: () => boolean) => void}} props */
 function ModerationCard({ item, queue, busy, onAction }) {
   const [loaded, setLoaded] = useState(/** @type {number[]} */ ([]));
   const [failed, setFailed] = useState(false);
+  const approvalAllowed = useRef(false);
   const canApprove = item.photos.length >= 1 && item.photos.length <= 4 &&
     item.photos.every(Boolean) && loaded.length === item.photos.length && !failed;
+  useEffect(() => {
+    approvalAllowed.current = canApprove;
+    return () => { approvalAllowed.current = false; };
+  }, [canApprove]);
   /** @param {Action} action @param {string} title @param {boolean} [disabled] */
   const button = (action, title, disabled = false) =>
-    <Button title={title} disabled={busy || disabled} onPress={() => onAction(action, item)} />;
+    <Button title={title} disabled={busy || disabled} onPress={() => onAction(action, item, () => action !== 'approve' || approvalAllowed.current)} />;
   return <View style={styles.card}>
     {queue === 'listings' ? <>
       <Text style={styles.heading}>{item.listing_title || 'Listing report'}</Text>
@@ -219,7 +228,7 @@ function ModerationCard({ item, queue, busy, onAction }) {
       {item.photos.map((uri, index) => uri ? <Image key={index} source={{ uri }} style={styles.photo}
         accessibilityLabel={'Listing photo ' + (index + 1)}
         onLoad={() => setLoaded(previous => previous.includes(index) ? previous : [...previous, index])}
-        onError={() => setFailed(true)} /> : <Text key={index}>Photo unavailable.</Text>)}
+        onError={() => { approvalAllowed.current = false; setFailed(true); }} /> : <Text key={index}>Photo unavailable.</Text>)}
       {!canApprove && <Text>All photos must load before approval.</Text>}
       {button('approve', 'Approve', !canApprove)}{button('decline', 'Decline')}
     </> : queue === 'messages' ? <>
