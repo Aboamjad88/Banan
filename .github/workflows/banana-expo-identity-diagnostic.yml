@@ -1,4 +1,4 @@
-name: Banana Expo read-only build status
+name: Verify private Banana-Test APK
 on:
   push:
     branches: [development/expo-identity-diagnostic-20261215]
@@ -6,10 +6,10 @@ on:
 permissions:
   contents: read
 jobs:
-  inspect:
+  verify:
     if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/expo-identity-diagnostic-20261215'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,10 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install project dependencies for Expo config resolution
+      - name: Install project dependencies
         working-directory: mobile
         run: npm ci
-      - name: Read private Android build status for approved source
+      - name: Verify EAS build metadata and download privately
         working-directory: mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -34,30 +34,37 @@ jobs:
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import { spawnSync } from 'node:child_process';
-          import { readFileSync } from 'node:fs';
+          import { writeFileSync } from 'node:fs';
           assert.ok(process.env.EXPO_TOKEN, 'Missing Expo token');
-          const app = JSON.parse(readFileSync('app.json', 'utf8')).expo;
-          assert.equal(app.extra?.eas?.projectId, '0b642f87-9adb-4b60-a27d-0a4ac543adbb');
-          const cli = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'build:list', '--platform', 'android', '--limit', '10', '--json', '--non-interactive'], {
+          const cli = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'build:view', '71b7c599-7f39-4056-b806-f5e0187a3819', '--json'], {
             encoding: 'utf8', timeout: 240000, maxBuffer: 10 * 1024 * 1024, env: process.env
           });
-          if (cli.status !== 0) {
-            const error = cli.stderr || '';
-            console.log('CLI diagnostic categories', JSON.stringify({
-              missingModule: error.includes('Cannot find module'),
-              auth: /auth|log.in|token/i.test(error),
-              config: /config|project/i.test(error),
-              flags: /flag|argument|unexpected/i.test(error),
-              network: /network|fetch|connection/i.test(error)
-            }));
-            throw Error('Read-only EAS build list failed');
-          }
-          const builds = JSON.parse(cli.stdout);
-          assert.ok(Array.isArray(builds), 'Unexpected EAS response');
-          const matching = builds.filter(b => b.gitCommitHash === 'a2f3c40ba8b2d2256f47bdf3bed0e9d1104486e6' && b.buildProfile === 'preview' && b.distribution === 'INTERNAL');
-          console.log('Matching private approved-source builds:', matching.length);
-          for (const b of matching) {
-            assert.match(b.id, /^[0-9a-f-]{36}$/i);
-            console.log(JSON.stringify({ id: b.id, status: b.status, url: 'https://expo.dev/accounts/aboamjad/projects/banana-marketplace/builds/' + b.id }));
-          }
+          assert.equal(cli.status, 0, 'EAS build metadata unavailable');
+          const b = JSON.parse(cli.stdout);
+          assert.equal(b.id, '71b7c599-7f39-4056-b806-f5e0187a3819');
+          assert.equal(b.gitCommitHash, 'a2f3c40ba8b2d2256f47bdf3bed0e9d1104486e6');
+          assert.equal(b.status, 'FINISHED');
+          assert.equal(b.platform, 'ANDROID');
+          assert.equal(b.distribution, 'INTERNAL');
+          assert.equal(b.buildProfile, 'preview');
+          const url = new URL(b.artifacts?.buildUrl);
+          assert.equal(url.protocol, 'https:');
+          const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
+          assert.ok(response.ok, 'Private APK download failed');
+          const bytes = Buffer.from(await response.arrayBuffer());
+          assert.equal(bytes.subarray(0, 2).toString(), 'PK', 'APK archive invalid');
+          writeFileSync('/tmp/banana-private.apk', bytes, { mode: 0o600 });
+          console.log('Finished private preview build and source SHA verified');
           NODE
+      - name: Verify Android signature and staging package
+        run: |
+          set -euo pipefail
+          tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$tools/apksigner"
+          test -x "$tools/aapt"
+          "$tools/apksigner" verify --verbose /tmp/banana-private.apk > /tmp/banana-signature.txt
+          "$tools/aapt" dump badging /tmp/banana-private.apk > /tmp/banana-badging.txt
+          grep -Fq "package: name='com.bananamarketplace.app.staging'" /tmp/banana-badging.txt
+          echo 'APK signature verified and staging package identity confirmed'
+          sha256sum /tmp/banana-private.apk
+          rm -f /tmp/banana-private.apk /tmp/banana-signature.txt /tmp/banana-badging.txt
