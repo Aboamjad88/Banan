@@ -10,10 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8531da40aa6201b32cc08de2373d24cd765ef69e
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Encrypt the verified artifact URL for the requester
+        working-directory: mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EXPO_NO_TELEMETRY: '1'
@@ -22,19 +27,24 @@ jobs:
           node --input-type=module <<'NODE'
           import { spawnSync } from 'node:child_process';
           import { randomBytes, publicEncrypt, constants, createCipheriv } from 'node:crypto';
+          let stage = 'authentication';
           try {
             if (!process.env.EXPO_TOKEN) throw Error();
+            stage = 'metadata';
             const result = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'build:view', 'ff8b6f11-1062-43af-abbd-b9c8323d9c56', '--json'], {
               encoding: 'utf8', timeout: 240000, maxBuffer: 10 * 1024 * 1024
             });
             if (result.status !== 0) throw Error();
+            stage = 'build identity';
             const b = JSON.parse(result.stdout);
             if (b.id !== 'ff8b6f11-1062-43af-abbd-b9c8323d9c56' ||
                 b.gitCommitHash !== '8531da40aa6201b32cc08de2373d24cd765ef69e' ||
                 b.status !== 'FINISHED' || b.platform !== 'ANDROID' ||
                 b.distribution !== 'INTERNAL' || b.buildProfile !== 'preview') throw Error();
+            stage = 'artifact URL';
             const url = new URL(b.artifacts?.buildUrl);
             if (url.protocol !== 'https:' || url.username || url.password) throw Error();
+            stage = 'encryption';
             const key = randomBytes(32), iv = randomBytes(12);
             const cipher = createCipheriv('aes-256-gcm', key, iv);
             const data = Buffer.concat([cipher.update(url.href, 'utf8'), cipher.final()]);
@@ -42,7 +52,7 @@ jobs:
             const envelope = [wrapped, iv, cipher.getAuthTag(), data].map(x => x.toString('base64'));
             console.log('ENCRYPTED_APK_URL=' + Buffer.from(JSON.stringify(envelope)).toString('base64'));
           } catch {
-            console.error('Could not retrieve the verified private artifact URL');
+            console.error('Could not retrieve the verified private artifact URL at stage: ' + stage);
             process.exitCode = 1;
           }
           NODE
