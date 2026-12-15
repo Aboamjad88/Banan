@@ -72,7 +72,7 @@
       }
 
       async function refresh(append = false) {
-        if (signingOut) return;
+        if (signingOut || document.hidden) return;
         if (append && (loadingMore || !cursor)) return;
         if (append) { loadingMore = true; more.disabled = true; }
         const version = append ? refreshVersion : ++refreshVersion;
@@ -316,6 +316,18 @@
           }
         });
       }
+
+      // Remove moderation data when this tab is hidden, including pending responses.
+      document.addEventListener?.('visibilitychange', () => {
+        if (document.hidden) {
+          ++refreshVersion;
+          clearReports();
+          hideModeratorControls();
+          status.textContent = 'Moderation hidden while this tab is inactive.';
+        } else {
+          load();
+        }
+      });
 
       reload.onclick = load;
       more.onclick = () => {

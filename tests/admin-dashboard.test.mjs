@@ -331,3 +331,46 @@ test('already closed message reports are not presented as newly closed', async (
   await ui.get('#reports').children[0].children.find(node => node.textContent === 'Close report').onclick();
   assert.match(ui.get('#actionNotice').textContent, /already closed or is unavailable/);
 });
+
+test('hiding the admin tab clears reports and discards an in-flight queue', async () => {
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+    .map(id => [id, element()]));
+  let visibilityChanged;
+  let release;
+  let calls = 0;
+  const document = {
+    hidden: false,
+    querySelector: id => ui.get(id),
+    createElement: element,
+    addEventListener(event, handler) { if (event === 'visibilitychange') visibilityChanged = handler; },
+  };
+  const client = {
+    auth: {
+      async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
+      onAuthStateChange() {},
+    },
+    async rpc() {
+      calls++;
+      if (calls === 2) return new Promise(resolve => { release = resolve; });
+      return { data: page([{ id: '1', listing_title: 'Private report' }]) };
+    },
+  };
+  runInNewContext(script, {
+    document, URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } }, setTimeout,
+  });
+  await flush();
+  assert.equal(ui.get('#reports').children.length, 1);
+  ui.get('#reload').onclick();
+  await flush();
+  document.hidden = true;
+  visibilityChanged();
+  release({ data: page([{ id: '2', listing_title: 'Stale private report' }]) });
+  await flush();
+  assert.equal(ui.get('#reports').children.length, 0);
+  assert.equal(ui.get('#queues').hidden, true);
+  document.hidden = false;
+  visibilityChanged();
+  await flush();
+  assert.equal(calls, 3);
+  assert.equal(ui.get('#reports').children.length, 1);
+});
