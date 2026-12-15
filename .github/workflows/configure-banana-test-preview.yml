@@ -1,0 +1,110 @@
+name: Configure Banana-Test EAS preview
+on:
+  push:
+    branches: [development/banana-test-preview-config-20261215]
+    paths: ['.github/workflows/configure-banana-test-preview.yml']
+permissions:
+  contents: read
+jobs:
+  configure:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/banana-test-preview-config-20261215'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify settings and create missing preview variables
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_REF: ${{ vars.STAGING_SUPABASE_PROJECT_REF }}
+          APPROVED_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          STAGING_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { execFileSync } from 'node:child_process';
+          const e = process.env;
+          const ref = 'cfusfmmlvifkfjymhexo';
+          const url = 'https://' + ref + '.supabase.co';
+          const hash = value => createHash('sha256').update(value || '').digest('hex');
+          const keyHash = '082322f078584c79a88a621c8a3981873459194a4e850978827066fc75b5aa4d';
+          const requireCheck = (ok, label) => {
+            console.log(label + ': ' + (ok ? 'PASS' : 'BLOCKED'));
+            if (!ok) throw new Error('Verification blocked');
+          };
+          async function query(fields) {
+            const response = await fetch('https://api.expo.dev/graphql', {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+              headers: { Authorization: 'Bearer ' + e.EXPO_TOKEN, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: 'query Verify { ' + fields + ' }' })
+            });
+            const result = await response.json();
+            if (!response.ok || result.errors?.length || !result.data) throw new Error('Expo query unavailable');
+            return result.data;
+          }
+          async function previewRows() {
+            const fields = 'environmentVariables(environment: "preview") { name type visibility value }';
+            const app = (await query('app { byId(appId: "0b642f87-9adb-4b60-a27d-0a4ac543adbb") { ' +
+              fields + ' ownerAccount { name ' + fields + ' } internalDistributionBuildPrivacy } }')).app.byId;
+            requireCheck(app.ownerAccount.name === 'aboamjad', 'Expo project owner');
+            requireCheck(app.internalDistributionBuildPrivacy === 'PRIVATE', 'Private distribution');
+            return [...app.environmentVariables, ...app.ownerAccount.environmentVariables];
+          }
+          try {
+            const checks = [
+              ['STAGING_SUPABASE_URL', e.STAGING_URL === url],
+              ['STAGING_SUPABASE_PROJECT_REF', e.STAGING_REF === ref],
+              ['APPROVED_BANANA_TEST_PROJECT_REF', e.APPROVED_REF === ref],
+              ['STAGING_SUPABASE_PUBLISHABLE_KEY', /^sb_publishable_[A-Za-z0-9_-]+$/.test(e.STAGING_KEY || '') && hash(e.STAGING_KEY) === keyHash],
+              ['PRODUCTION_SUPABASE_URL', e.PRODUCTION_URL === 'https://htmxeutnqgrzzrwchbpp.supabase.co'],
+              ['PRODUCTION_SUPABASE_PUBLISHABLE_KEY', /^sb_publishable_[A-Za-z0-9_-]+$/.test(e.PRODUCTION_KEY || '') && e.PRODUCTION_KEY !== e.STAGING_KEY]
+            ];
+            for (const [name, ok] of checks) requireCheck(ok, name);
+            requireCheck(Boolean(e.EXPO_TOKEN), 'Expo token available');
+            const app = (await import('./app.json', { with: { type: 'json' } })).default.expo;
+            requireCheck(app.owner === 'aboamjad' && app.extra?.eas?.projectId === '0b642f87-9adb-4b60-a27d-0a4ac543adbb', 'Local Expo identity');
+            requireCheck((await query('meActor { ... on UserActor { username } }')).meActor.username === 'aboamjad', 'Expo authentication');
+            const expected = {
+              EXPO_PUBLIC_SUPABASE_URL: url,
+              EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: e.STAGING_KEY
+            };
+            function validateRows(rows, requireAll) {
+              requireCheck(rows.every(r => Object.hasOwn(expected, r.name)), 'No unexpected preview variables');
+              for (const [name, value] of Object.entries(expected)) {
+                const matches = rows.filter(r => r.name === name);
+                requireCheck(matches.length <= 1 && (!requireAll || matches.length === 1), name + ' definition count');
+                if (matches.length) requireCheck(matches[0].type === 'STRING' && matches[0].visibility === 'PUBLIC' &&
+                  matches[0].value === value, name + ' value and visibility');
+              }
+            }
+            const rows = await previewRows();
+            validateRows(rows, false);
+            for (const [name, value] of Object.entries(expected)) {
+              if (rows.some(r => r.name === name)) continue;
+              try {
+                execFileSync('npx', ['--yes', 'eas-cli@16.28.0', 'env:create', '--scope', 'project',
+                  '--environment', 'preview', '--visibility', 'plaintext', '--type', 'string',
+                  '--name', name, '--value', value, '--non-interactive'], { stdio: 'ignore', timeout: 180000 });
+              } catch { throw new Error('EAS preview creation failed for ' + name); }
+              console.log('Created preview variable ' + name);
+            }
+            validateRows(await previewRows(), true);
+            console.log('Banana-Test preview configuration verified. No build requested.');
+          } catch (error) {
+            const safe = ['Verification blocked', 'Expo query unavailable',
+              'EAS preview creation failed for EXPO_PUBLIC_SUPABASE_URL',
+              'EAS preview creation failed for EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY'];
+            console.error(safe.includes(error.message) ? error.message : 'Configuration stopped without requesting a build');
+            process.exitCode = 1;
+          }
+          NODE
