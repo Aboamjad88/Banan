@@ -24,6 +24,7 @@ jobs:
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
         run: |
+          cd source/mobile
           node <<'NODE'
           const fs = require('node:fs');
           const crypto = require('node:crypto');
