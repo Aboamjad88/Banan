@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl } from '../backend';
 import { signListingPhotos } from '../listingApi';
-import { moderationAction, moderationPage, moderationResult } from '../moderationApi';
+import { mergeModerationItems, moderationAction, moderationPage, moderationResult } from '../moderationApi';
 import { useSession } from '../useSession';
 
 /** @typedef {import('../moderationApi').Queue} Queue */
@@ -104,7 +104,7 @@ function ModerationQueue() {
       if (version !== generation.current) return;
       const next = await attachPhotos(client, queue, page.items);
       if (version !== generation.current) return;
-      setItems(previous => [...previous, ...next]);
+      setItems(previous => /** @type {Item[]} */ (mergeModerationItems(queue, previous, next)));
       setCursor(page.cursor);
     } catch (error) {
       if (version === generation.current) failed(error);

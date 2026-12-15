@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { moderationAction, moderationPage, moderationPageSize, moderationResult } from '../mobile/src/moderationApi.js';
+import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult } from '../mobile/src/moderationApi.js';
 
 function clientWith(data, error = null) {
   const calls = [];
@@ -94,3 +94,12 @@ test('approval is rechecked after confirmation and photo failures invalidate it'
   assert.match(source, /return \(\) => \{ approvalAllowed\.current = false; \};/);
 });
 
+
+test('overlapping moderation pages update entries without duplicates or older revisions', () => {
+  const first = [{ id: 'a', revision: 3 }, { id: 'b', revision: 1 }];
+  assert.deepEqual(mergeModerationItems('new', first, [
+    { id: 'a', revision: 2 }, { id: 'b', revision: 2 }, { id: 'c', revision: 1 },
+  ]), [{ id: 'a', revision: 3 }, { id: 'b', revision: 2 }, { id: 'c', revision: 1 }]);
+  assert.deepEqual(mergeModerationItems('accounts', [{ user_id: 'u' }], [{ user_id: 'u' }]), [{ user_id: 'u' }]);
+  assert.equal(first[1].revision, 1);
+});

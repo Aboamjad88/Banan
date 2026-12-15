@@ -85,3 +85,27 @@ export function moderationResult(action, result) {
   return 'Action completed.';
 }
 
+
+/** Merge a refreshed page without rendering the same moderation item twice.
+ * @param {Queue} queue
+ * @param {ModerationItem[]} previous
+ * @param {ModerationItem[]} incoming
+ */
+export function mergeModerationItems(queue, previous, incoming) {
+  const key = (/** @type {ModerationItem} */ item) => queue === 'accounts' ? item.user_id : item.id;
+  const result = [...previous];
+  const positions = new Map(result.map((item, index) => [key(item), index]));
+  for (const item of incoming) {
+    const id = key(item);
+    if (!id) continue;
+    const index = positions.get(id);
+    if (index === undefined) {
+      positions.set(id, result.length);
+      result.push(item);
+    } else if (item.revision === undefined || result[index].revision === undefined ||
+      item.revision >= result[index].revision) {
+      result[index] = item;
+    }
+  }
+  return result;
+}
