@@ -27,3 +27,22 @@ Status: development candidate only. No store submission, signing, publishing or 
 - https://support.google.com/googleplay/android-developer/answer/10787469
 - https://support.google.com/googleplay/android-developer/answer/10144311
 - https://support.google.com/googleplay/android-developer/answer/14151465
+
+## Additional iPhone checks
+
+The staging-only Expo configuration now includes a provisional app privacy
+manifest for account identifiers, email, seller names, photos, messages, other
+user content, support and remaining account data. It declares app functionality,
+linked data and no tracking. Review these declarations against the final binary
+and provider behavior before any submission. The production configuration is
+unchanged.
+
+The unsigned generated-project verifier checks the manifest, enables privacy
+manifest aggregation, and rejects broad App Transport Security exceptions.
+Expo prebuild was tested locally without signing. CocoaPods aggregation and the
+Xcode archive privacy report still require macOS verification before submission.
+See Apple's [privacy manifest guidance](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files).
+
+The [Google Play staging runbook](google-play-staging-testing-runbook-20261216.md)
+covers the existing APK and internal testing options. No upload or payment was
+made.

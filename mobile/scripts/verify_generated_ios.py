@@ -25,11 +25,41 @@ def verify(root):
         raise ValueError("Unexpected iOS URL scheme")
     if info.get("ITSAppUsesNonExemptEncryption") is not False:
         raise ValueError("Review encryption declaration")
+    transport = info.get("NSAppTransportSecurity", {})
+    if (any(transport.get(key, False) for key in (
+            "NSAllowsArbitraryLoads", "NSAllowsArbitraryLoadsInWebContent",
+            "NSAllowsArbitraryLoadsForMedia"))
+            or transport.get("NSExceptionDomains")):
+        raise ValueError("Unexpected iOS transport security exception")
     if not info.get("NSPhotoLibraryUsageDescription"):
         raise ValueError("Missing photo library explanation")
     for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSUserTrackingUsageDescription"):
         if key in info:
             raise ValueError("Unexpected permission: " + key)
+    # Expo generates the app manifest before CocoaPods runs. The final Xcode
+    # archive must also be checked after SDK manifests have been aggregated.
+    properties = json.loads((root / "Podfile.properties.json").read_text())
+    if properties.get("apple.privacyManifestAggregationEnabled") != "true":
+        raise ValueError("Privacy manifest aggregation must remain enabled")
+    privacy = plistlib.loads((plists[0].parent / "PrivacyInfo.xcprivacy").read_bytes())
+    if privacy.get("NSPrivacyTracking") is not False or privacy.get("NSPrivacyTrackingDomains", []):
+        raise ValueError("Review iOS tracking declarations")
+    required_types = {
+        "NSPrivacyCollectedDataType" + name for name in (
+            "Name", "EmailAddress", "UserID", "PhotosorVideos",
+            "EmailsOrTextMessages", "OtherUserContent", "CustomerSupport", "OtherDataTypes")
+    }
+    entries = privacy.get("NSPrivacyCollectedDataTypes", [])
+    by_type = {entry.get("NSPrivacyCollectedDataType"): entry for entry in entries}
+    if len(by_type) != len(entries) or set(by_type) != required_types:
+        raise ValueError("Missing or duplicate marketplace privacy data types")
+    for name in required_types:
+        entry = by_type[name]
+        if (entry.get("NSPrivacyCollectedDataTypeLinked") is not True
+                or entry.get("NSPrivacyCollectedDataTypeTracking") is not False
+                or entry.get("NSPrivacyCollectedDataTypePurposes") !=
+                ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]):
+            raise ValueError("Review iOS privacy declaration: " + name)
     icons = plists[0].parent / "Images.xcassets" / "AppIcon.appiconset"
     contents = json.loads((icons / "Contents.json").read_text())
     names = {image["filename"] for image in contents.get("images", []) if image.get("filename")}
@@ -48,4 +78,4 @@ def verify(root):
 
 if __name__ == "__main__":
     verify(sys.argv[1] if len(sys.argv) > 1 else "ios")
-    print("Unsigned Banana-Test iOS identity, permissions, scheme and icon verified.")
+    print("Unsigned Banana-Test iOS identity, permissions, transport, privacy manifest and icon verified.")

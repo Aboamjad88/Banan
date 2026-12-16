@@ -25,6 +25,20 @@ function verify(config, profiles) {
   assert.notEqual(config.ios.bundleIdentifier, 'com.bananamarketplace.app.staging');
   const staging = configure({ config });
   assert.equal(staging.ios.bundleIdentifier, 'com.bananamarketplace.app.staging');
+  const privacy = staging.ios.privacyManifests;
+  assert.equal(privacy?.NSPrivacyTracking, false);
+  assert.deepEqual(privacy.NSPrivacyTrackingDomains ?? [], []);
+  const expectedTypes = ['Name', 'EmailAddress', 'UserID', 'PhotosorVideos',
+    'EmailsOrTextMessages', 'OtherUserContent', 'CustomerSupport', 'OtherDataTypes'];
+  const entries = privacy.NSPrivacyCollectedDataTypes;
+  assert.equal(entries.length, expectedTypes.length);
+  for (const type of expectedTypes) {
+    const matches = entries.filter(e => e.NSPrivacyCollectedDataType === 'NSPrivacyCollectedDataType' + type);
+    assert.equal(matches.length, 1, 'Missing or duplicate iOS privacy type: ' + type);
+    assert.equal(matches[0].NSPrivacyCollectedDataTypeLinked, true);
+    assert.equal(matches[0].NSPrivacyCollectedDataTypeTracking, false);
+    assert.deepEqual(matches[0].NSPrivacyCollectedDataTypePurposes, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']);
+  }
   assert.equal(staging.scheme, 'bananamarket-test');
   assert.equal(staging.name, 'Banana Test');
   assert.equal(staging.icon, './assets/banana-marketplace-icon.png');
@@ -53,6 +67,6 @@ if (require.main === module) {
   const play = pngInfo('store/google-play-icon.png');
   assert.equal(play.width, 512);
   assert.equal(play.height, 512);
-  console.log('Offline iOS preview, simulator and shared native icon checks passed.');
+  console.log('Offline iOS preview, privacy declarations, simulator and native icon checks passed.');
 }
 module.exports = { verify, pngInfo };

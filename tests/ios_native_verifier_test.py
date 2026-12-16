@@ -25,6 +25,20 @@ class GeneratedIosTests(unittest.TestCase):
         }
         with (app / "Info.plist").open("wb") as file:
             plistlib.dump(info, file)
+        (root / "Podfile.properties.json").write_text(json.dumps({
+            "apple.privacyManifestAggregationEnabled": "true"}))
+        types = ("Name", "EmailAddress", "UserID", "PhotosorVideos",
+                 "EmailsOrTextMessages", "OtherUserContent", "CustomerSupport", "OtherDataTypes")
+        privacy = {
+            "NSPrivacyTracking": False,
+            "NSPrivacyCollectedDataTypes": [{
+                "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataType" + name,
+                "NSPrivacyCollectedDataTypeLinked": True,
+                "NSPrivacyCollectedDataTypeTracking": False,
+                "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"],
+            } for name in types],
+        }
+        (app / "PrivacyInfo.xcprivacy").write_bytes(plistlib.dumps(privacy))
         icons = app / "Images.xcassets" / "AppIcon.appiconset"
         icons.mkdir(parents=True)
         (icons / "Contents.json").write_text(json.dumps({"images": [{"filename": "icon.png"}]}))
@@ -38,6 +52,45 @@ class GeneratedIosTests(unittest.TestCase):
             self.assertTrue(verify(root))
             (project / "project.pbxproj").write_text(
                 "PRODUCT_BUNDLE_IDENTIFIER = com.bananamarketplace.app;")
+            with self.assertRaises(ValueError):
+                verify(root)
+
+    def test_rejects_unrestricted_transport(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, app, _, info = self.fixture(root)
+            info["NSAppTransportSecurity"] = {"NSAllowsArbitraryLoads": True}
+            with (app / "Info.plist").open("wb") as file:
+                plistlib.dump(info, file)
+            with self.assertRaises(ValueError):
+                verify(root)
+
+    def test_rejects_missing_or_unsafe_privacy_declarations(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, app, _, _ = self.fixture(root)
+            manifest = app / "PrivacyInfo.xcprivacy"
+            original = manifest.read_bytes()
+            manifest.unlink()
+            with self.assertRaises(FileNotFoundError):
+                verify(root)
+            privacy = plistlib.loads(original)
+            privacy["NSPrivacyTracking"] = True
+            manifest.write_bytes(plistlib.dumps(privacy))
+            with self.assertRaises(ValueError):
+                verify(root)
+            privacy = plistlib.loads(original)
+            privacy["NSPrivacyCollectedDataTypes"].pop()
+            manifest.write_bytes(plistlib.dumps(privacy))
+            with self.assertRaises(ValueError):
+                verify(root)
+            privacy = plistlib.loads(original)
+            privacy["NSPrivacyCollectedDataTypes"][0]["NSPrivacyCollectedDataTypeTracking"] = True
+            manifest.write_bytes(plistlib.dumps(privacy))
+            with self.assertRaises(ValueError):
+                verify(root)
+            manifest.write_bytes(original)
+            (root / "Podfile.properties.json").write_text("{}")
             with self.assertRaises(ValueError):
                 verify(root)
 
