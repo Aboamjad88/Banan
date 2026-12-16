@@ -37,10 +37,10 @@ Source review found no device-location, camera, microphone or analytics SDK call
   was found in the repository; no external or manual backup location could be
   verified. Do not claim recoverability or backup retention as a current
   service feature.
-- **Owner-approved, not yet active:** 18+ minimum age, subject to local legal
+- **Approved age rule and proposed retention:** 18+ minimum age, subject to local legal
   capacity and any higher local minimum; account and listing
   removal within 30 days after an approved, verified deletion request; safety
-  evidence through case closure plus 90 days; encrypted database and photo
+  evidence through case closure plus 90 days, subject to legal holds and any applicable one-year decision-record minimum; encrypted database and photo
   backups with a rolling maximum of 30 days and a quarterly isolated restore
   test. The backup target is a proposal, not an existing configuration. Do not
   describe these as current practices until implementation. Full detail is in

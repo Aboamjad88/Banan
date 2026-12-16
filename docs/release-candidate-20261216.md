@@ -45,3 +45,9 @@ certificate and provisioning. No signed iPhone build has been produced.
   store declarations, screenshots and reviewer access against the final binary.
 - Obtain separate approval for production configuration, any costs, store
   submission and publication. Production has not been changed.
+
+## Additional verification
+
+- The read-only [privacy and eligibility catalog regression](../tests/supabase-privacy-release-regression.sql) passed on Banana-Test. It checks private table access, legal acceptance cleanup, private photo storage, definer configuration and the deployed identity, eligibility and blocking gates. These catalog checks complement the behavioral suites.
+- The mobile lockfile passed npm audit with zero reported vulnerabilities across production and development dependencies on December 16. This is an advisory snapshot and does not establish absence of vulnerabilities.
+- The [privacy approval draft](privacy-policy-for-approval-20261216.md) includes a conditional minimum one-year decision-record retention requirement. Obtain qualified review of applicability. Retention automation and backup controls remain unverified.

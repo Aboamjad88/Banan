@@ -95,3 +95,13 @@ No store submission, production change, merge or purchase is authorized.
 
 No production database changes, store uploads or publication are included
 in this checklist.
+
+## December 16 approval materials
+
+- [Privacy policy approval draft](privacy-policy-for-approval-20261216.md)
+- [Store and iPhone release preparation](store-release-preparation-20261216.md)
+- [Banana-Test privacy boundary regression](../tests/supabase-privacy-release-regression.sql)
+
+Retention periods remain proposed. Review the applicable one-year minimum for
+records used to make decisions directly affecting a person before deleting
+those records. No automated retention or backup process was enabled.
