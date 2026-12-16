@@ -41,6 +41,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/banana-db-test" --no-save --no-package-lock @electric-sql/pglite@0.3.14
           BANAN_PGLITE_MODULE="$RUNNER_TEMP/banana-db-test/node_modules/@electric-sql/pglite" node tests/admin-queue-db.cjs
+          BANAN_PGLITE_MODULE="$RUNNER_TEMP/banana-db-test/node_modules/@electric-sql/pglite" node tests/chat-eligibility-db.cjs
       - name: Verify offline iPhone staging configuration
         run: node mobile/scripts/verify-ios-staging.cjs
       - name: Check mobile TypeScript
