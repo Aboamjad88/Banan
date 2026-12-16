@@ -11,10 +11,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
       - name: Verify EAS metadata and download to ephemeral runner
+        working-directory: mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EXPO_NO_TELEMETRY: '1'
@@ -33,7 +40,14 @@ jobs:
             const cli = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'build:view', id, '--json'], {
               encoding: 'utf8', timeout: 240000, maxBuffer: 10 * 1024 * 1024, env: process.env
             });
-            if (cli.status !== 0) throw Error();
+            if (cli.status !== 0) {
+              const error = (cli.stderr || '') + (cli.stdout || '');
+              const kind = /not authorized|unauthorized|not logged in|authentication/i.test(error) ? 'authentication' :
+                /project|package[.]json|app[.]json/i.test(error) ? 'project configuration' :
+                /network|fetch failed|certificate|ENOTFOUND/i.test(error) ? 'network' : 'CLI error';
+              stage += ' (' + kind + ', exit ' + cli.status + ')';
+              throw Error();
+            }
             stage = 'metadata parsing';
             const b = JSON.parse(cli.stdout);
             const checks = {
