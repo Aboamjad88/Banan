@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 const require = createRequire(import.meta.url);
 const { verify } = require('../mobile/scripts/verify-ios-staging.cjs');
@@ -8,8 +9,12 @@ const app = require('../mobile/app.json').expo;
 const eas = require('../mobile/eas.json');
 
 test('offline iPhone preflight checks the staging identities and icon assets', () => {
-  const result = spawnSync(process.execPath, ['mobile/scripts/verify-ios-staging.cjs'], { encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr);
+  const script = fileURLToPath(new URL('../mobile/scripts/verify-ios-staging.cjs', import.meta.url));
+  for (const directory of ['../', '../mobile/']) {
+    const cwd = fileURLToPath(new URL(directory, import.meta.url));
+    const result = spawnSync(process.execPath, [script], { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 0, `Preflight failed from ${cwd}: ${result.error ?? result.stderr}`);
+  }
 });
 
 test('iPhone preflight rejects production and simulator profile drift', () => {

@@ -1,4 +1,5 @@
 // The build client receives the URL before the remote worker sets EAS_BUILD_PROFILE.
+const iosPrivacyManifest = require('./config/ios-privacy-manifest.json');
 const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
@@ -16,6 +17,6 @@ module.exports = ({ config }) => {
     name: 'Banana Test',
     scheme: 'bananamarket-test',
     android: { ...config.android, package: 'com.bananamarketplace.app.staging' },
-    ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging' },
+    ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging', privacyManifests: iosPrivacyManifest },
   };
 };

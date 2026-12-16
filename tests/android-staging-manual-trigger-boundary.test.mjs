@@ -8,7 +8,7 @@ test('manual Android staging workflow cannot run on pushes, PRs, or scheduled tr
   const header = workflow.split('\njobs:')[0];
   assert.match(header, /\non:\s*\n\s+workflow_dispatch:/);
   assert.doesNotMatch(header, /^\s+(push|pull_request|pull_request_target|schedule|workflow_run|repository_dispatch):/m);
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/staging-identity-guard-20261214'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/chat-eligibility-backend-gate-20261216'/);
   assert.match(workflow, /inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
 });
 

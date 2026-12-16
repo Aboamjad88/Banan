@@ -1,0 +1,41 @@
+# Banana Marketplace privacy policy
+
+Approval draft prepared December 16, 2026. This policy is not published. Retention targets below require implementation and verification before publication.
+
+## Who operates Banana
+
+Banana Marketplace is operated by Harun Warsame as an individual. Our first launch market is Bosaso, Somalia. For privacy questions or requests, contact bananamarketplace015@gmail.com. Never send a password or sign-in code by email.
+
+## Information we use
+
+We use your email address and account identifier to sign you in, recover access and manage your account. You may provide a public seller name and city. Listings contain the titles, descriptions, prices, cities and photos you choose to post. Other users can see approved listings and public seller information.
+
+We process buyer-seller messages to deliver conversations. We also use saved listings, blocked accounts, reports, moderation decisions, account-deletion requests and support correspondence to provide preferences, safety and support. Registration records your confirmation of age and legal capacity and the versions of the terms and privacy notice you accepted. We do not collect a date of birth or government ID for this check.
+
+The app lets you enter a city and select photos for listings. The current app does not request device GPS, camera or microphone access. Avoid including sensitive information in listings, photos and messages.
+
+## How information is shared
+
+Messages are shared with the other conversation participant. Authorized operators and moderators may access information needed to operate the service, review reports and handle account requests. Supabase provides authentication, database and storage services. Service providers may process technical connection information, logs and operational metadata. The production project's primary data region is Mumbai, India. Provider telemetry and metadata may be processed outside the selected region.
+
+The current app source has no advertising or analytics SDK configured. This statement must be rechecked against the final release and provider settings before publication.
+
+## Retention and deletion
+
+You can request deletion in Account or email the support address from your account email if you cannot sign in. We verify ownership and review requests before completing deletion. A request does not immediately delete your account.
+
+The proposed target is to remove active account, listing, photo and conversation data within 30 calendar days after a verified deletion request is approved, except for records we must retain for safety or legal reasons. Reported-message evidence and moderation records would be retained until case closure and for 90 days afterward, unless an ongoing investigation or legal requirement requires longer. Where applicable law requires information used in a decision directly affecting a person to be retained for at least one year after use, we will retain the minimum necessary decision record for that period. Minimal deletion completion records would be reviewed after 90 days. Security logs have a proposed maximum of 30 days, subject to provider settings.
+
+The proposed backup limit is 30 days for encrypted copies if backups are configured. Restores must reapply completed deletions. Automatic daily database backups and photo backups have not been verified as available. These retention targets are proposals until the operator implements and verifies them.
+
+## Your choices and rights
+
+You can manage listings, block accounts and report content in the app. You may ask whether we hold your personal information, request a copy, request correction or request deletion where we have no lawful reason to retain it. We may ask for information necessary to verify ownership. We will respond without unreasonable delay. You may contact the Somalia Data Protection Authority or another authority with jurisdiction about a privacy concern.
+
+## Security and age
+
+Keep your credentials private and use a strong, unique password. The service is intended for people aged 18 or older who have legal capacity where they live. A higher local minimum applies where required. The registration check is a self-attestation and does not independently verify age.
+
+## Changes and contact
+
+Material changes will be reflected on this page with an updated date. For questions or requests, contact Harun Warsame at bananamarketplace015@gmail.com.

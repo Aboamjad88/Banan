@@ -19,7 +19,7 @@ The app is operated by Harun Warsame as an individual. The first launch market i
 | Messages | Buyer and seller conversations, reported message copies | Emails or Text Messages | Other in-app messages |
 | Saved listings, blocked accounts | Personal preferences and safety | Other User Content or Other Data | App activity and user-generated content as applicable |
 | Reports, deletion requests and moderation decisions | Safety and account management | Other User Content, User ID | Other user-generated content, User IDs |
-| Age eligibility assertion and accepted notice versions/timestamp | New-account age self-attestation and Terms/Privacy acceptance; stored in Supabase Auth user metadata | Other Data, User ID | Other user-generated content or other relevant data type; verify console definitions |
+| Age eligibility assertion and accepted notice versions/timestamp | Age self-attestation and Terms/Privacy acceptance; signup metadata and a separate Banana-Test database acceptance record | Other Data, User ID | Other user-generated content or other relevant data type; verify console definitions |
 
 Source review found no device-location, camera, microphone or analytics SDK call in the current mobile app. The app selects photos using the photo library. Recheck the final dependency inventory, permissions and network traffic because SDK and platform behavior may change. Public seller names and cities are entered by users. Confirm whether each data type is linked to the account and which fields are optional.
 
@@ -37,19 +37,20 @@ Source review found no device-location, camera, microphone or analytics SDK call
   was found in the repository; no external or manual backup location could be
   verified. Do not claim recoverability or backup retention as a current
   service feature.
-- **Owner-approved, not yet active:** 18+ minimum age, subject to local legal
+- **Approved age rule and proposed retention:** 18+ minimum age, subject to local legal
   capacity and any higher local minimum; account and listing
   removal within 30 days after an approved, verified deletion request; safety
-  evidence through case closure plus 90 days; encrypted database and photo
+  evidence through case closure plus 90 days, subject to legal holds and any applicable one-year decision-record minimum; encrypted database and photo
   backups with a rolling maximum of 30 days and a quarterly isolated restore
   test. The backup target is a proposal, not an existing configuration. Do not
   describe these as current practices until implementation. Full detail is in
   [`privacy-retention-age-backup-recommendation.md`](privacy-retention-age-backup-recommendation.md).
-- Registration screens now require users to self-attest that they are 18+ and
-  legally able to accept the Terms where they live. The app records the
-  attestation time and accepted notice versions, but does not independently
-  verify age and direct API calls can bypass the screen. No DOB or ID is
-  collected. This 18+ operational rule is separate from the store age rating.
+- Registration screens request an 18+ and legal-capacity self-attestation.
+  On Banana-Test, protected listing and chat operations require a separate
+  database-owned acceptance record and current marketplace rules. Direct Auth
+  API calls can still create an Auth account. The service does not independently
+  verify age or collect DOB or ID. Recheck the production configuration before
+  submission. This operational rule is separate from the store age rating.
 
 - Review Supabase, Expo and all dependencies and actual network traffic for
   diagnostics, device identifiers, IP addresses, logs, crash reporting and

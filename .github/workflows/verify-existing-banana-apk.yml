@@ -1,0 +1,119 @@
+name: Verify existing Banana staging APK
+on:
+  push:
+    branches: [development/chat-eligibility-backend-gate-20261216]
+    paths: ['.github/workflows/verify-existing-banana-apk.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/development/chat-eligibility-backend-gate-20261216'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Verify EAS metadata and download to ephemeral runner
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_NO_TELEMETRY: '1'
+          CI: '1'
+        run: |
+          set -euo pipefail
+          umask 077
+          node --input-type=module <<'NODE'
+          import { spawnSync } from 'node:child_process';
+          import { writeFileSync } from 'node:fs';
+          const id = 'afa3eac8-18d5-44d2-b50f-253dd9ee007a';
+          let stage = 'authentication';
+          try {
+            if (!process.env.EXPO_TOKEN) throw Error();
+            stage = 'EAS metadata command';
+            const cli = spawnSync('npx', ['--yes', 'eas-cli@16.28.0', 'build:view', id, '--json'], {
+              encoding: 'utf8', timeout: 240000, maxBuffer: 10 * 1024 * 1024, env: process.env
+            });
+            if (cli.status !== 0) {
+              const error = (cli.stderr || '') + (cli.stdout || '');
+              const kind = /not authorized|unauthorized|not logged in|authentication/i.test(error) ? 'authentication' :
+                /project|package[.]json|app[.]json/i.test(error) ? 'project configuration' :
+                /network|fetch failed|certificate|ENOTFOUND/i.test(error) ? 'network' : 'CLI error';
+              stage += ' (' + kind + ', exit ' + cli.status + ')';
+              throw Error();
+            }
+            stage = 'metadata parsing';
+            const b = JSON.parse(cli.stdout);
+            const checks = {
+              id: b.id === id,
+              commit: b.gitCommitHash === '46d1153ce2bd0345953a86acfa929d9eacd92881',
+              status: b.status === 'FINISHED',
+              platform: b.platform === 'ANDROID',
+              distribution: b.distribution === 'INTERNAL',
+              profile: b.buildProfile === 'preview',
+              project: b.project?.id === '0b642f87-9adb-4b60-a27d-0a4ac543adbb'
+            };
+            stage = 'metadata fields: ' + Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name).join(',');
+            if (Object.values(checks).some(ok => !ok)) throw Error();
+            stage = 'artifact URL validation';
+            const url = new URL(b.artifacts?.buildUrl);
+            if (url.protocol !== 'https:' || url.username || url.password ||
+                !(url.hostname === 'expo.dev' || url.hostname === 'storage.googleapis.com' ||
+                  url.hostname.endsWith('.amazonaws.com'))) throw Error();
+            stage = 'artifact download';
+            const response = await fetch(url, { signal: AbortSignal.timeout(120000) });
+            if (!response.ok) throw Error();
+            stage = 'APK file format';
+            const bytes = Buffer.from(await response.arrayBuffer());
+            if (bytes.subarray(0, 2).toString() !== 'PK') throw Error();
+            writeFileSync('/tmp/banana-verify.apk', bytes, { mode: 0o600 });
+            console.log('Verified finished internal preview build, project and source commit');
+          } catch {
+            console.error('Verification failed at: ' + stage);
+            process.exitCode = 1;
+          }
+          NODE
+      - name: Verify APK signature, checksum and staging isolation
+        env:
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f /tmp/banana-verify.apk /tmp/banana-verify.bundle /tmp/banana-verify.badging /tmp/banana-verify.permissions /tmp/banana-verify.signer /tmp/banana-verify.manifest' EXIT
+          tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$tools/apksigner" && test -x "$tools/aapt"
+          "$tools/apksigner" verify --verbose --print-certs /tmp/banana-verify.apk > /tmp/banana-verify.signer
+          "$tools/aapt" dump badging /tmp/banana-verify.apk > /tmp/banana-verify.badging
+          "$tools/aapt" dump permissions /tmp/banana-verify.apk > /tmp/banana-verify.permissions
+          "$tools/aapt" dump xmltree /tmp/banana-verify.apk AndroidManifest.xml > /tmp/banana-verify.manifest
+          node mobile/scripts/verify-existing-apk-evidence.cjs /tmp/banana-verify.apk /tmp/banana-verify.signer /tmp/banana-verify.manifest /tmp/banana-verify.permissions /tmp/banana-verify.badging
+          grep -Fq "package: name='com.bananamarketplace.app.staging'" /tmp/banana-verify.badging
+          if grep -Eq 'android.permission.(SYSTEM_ALERT_WINDOW|WRITE_EXTERNAL_STORAGE|CAMERA|RECORD_AUDIO)' /tmp/banana-verify.permissions; then
+            echo 'Unexpected sensitive Android permission'; exit 1
+          fi
+          unzip -p /tmp/banana-verify.apk assets/index.android.bundle > /tmp/banana-verify.bundle
+          test -s /tmp/banana-verify.bundle
+          test "$STAGING_URL" = 'https://cfusfmmlvifkfjymhexo.supabase.co'
+          for value in "$STAGING_URL" "$STAGING_KEY" 'banana_accept_account_eligibility' 'banana_open_chat'; do
+            test -n "$value" && grep -aFq -- "$value" /tmp/banana-verify.bundle || { echo 'Missing expected staging configuration'; exit 1; }
+          done
+          for value in "$PRODUCTION_URL" "$PRODUCTION_KEY"; do
+            test -n "$value" || { echo 'Missing isolation comparison'; exit 1; }
+            if grep -aFq -- "$value" /tmp/banana-verify.bundle; then echo 'Production configuration found'; exit 1; fi
+          done
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const bundle = fs.readFileSync('/tmp/banana-verify.bundle').toString('latin1');
+          const urls = [...bundle.matchAll(new RegExp('https?://[a-z0-9]+[.]supabase[.]co', 'gi'))].map(m => m[0]);
+          if (!urls.length || urls.some(url => url !== process.env.STAGING_URL)) throw Error('Unapproved Supabase endpoint');
+          NODE
+          sha256sum /tmp/banana-verify.apk
+          echo 'Signature, staging package, bundle and SHA-256 verified'

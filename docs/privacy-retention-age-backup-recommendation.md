@@ -1,6 +1,6 @@
 # Privacy retention, age and backup recommendation
 
-Prepared for owner approval on December 15, 2026. These are recommended
+Prepared for owner approval on December 16, 2026. These are recommended
 operating limits, not settings currently enforced. Do not publish them as
 current practices until the controls and service configuration match.
 
@@ -51,8 +51,10 @@ minimum applies. Obtain qualified review of whether the proposed self-
 attestation is sufficient, especially for the operator and each launch
 jurisdiction. The UI records an affirmative assertion and terms/privacy
 versions but does not prove age and can be bypassed through direct API calls.
-No DOB or government ID is collected. Do not claim verified age or full
-server-enforced age assurance.
+Banana-Test now also records a database-owned acceptance and requires it
+for protected listing and chat operations. Direct Auth API calls can still
+create an Auth account. No DOB or government ID is collected. Do not claim
+independent age verification or full server-enforced age assurance.
 
 ## Proposed retention schedule
 
@@ -61,8 +63,8 @@ server-enforced age assurance.
 | Account and seller profile | While the account remains active. Remove or de-identify it within 30 calendar days after a verified deletion request is approved. |
 | Listings and listing photos | While the seller keeps the listing. Remove live records and photo objects as part of account deletion, targeted within 30 calendar days of a verified request. |
 | Buyer/seller messages | Keep while the conversation is active. On account deletion, remove the user's messages and chats with the account data, except reported-message evidence described below. |
-| Reported-message evidence and moderation decisions | Keep through case closure and for 90 days after closure, then delete or de-identify unless an open safety investigation or legal hold requires longer. Restrict access to authorized moderators. |
-| Account-deletion request record | Keep only the minimal completion record needed to prevent duplicate processing and demonstrate completion. Review after 90 days, then delete or de-identify unless a documented legal need requires longer. |
+| Reported-message evidence and moderation decisions | Keep through case closure and for 90 days after closure, then delete or de-identify unless an open safety investigation or legal hold requires longer. Where applicable, retain the minimum record used for a decision directly affecting the person for at least one year after use. Restrict access to authorized moderators. |
+| Account-deletion request record | Keep only the minimal completion record needed to prevent duplicate processing and demonstrate completion. Review after 90 days, then delete or de-identify unless a documented legal need requires longer, including the applicable one-year decision-record minimum. |
 | Operational and security logs | Use the shortest provider setting that supports security investigations. Verify the real provider settings and publish the actual period. A 30-day maximum is the recommended target. |
 | Backups | If backups are approved and configured, encrypt them, protect access separately, include database and photo objects, keep a rolling maximum of 30 days, and test restore quarterly. Reapply completed deletions after restoring a backup. |
 
@@ -106,3 +108,5 @@ No backup service or export workflow has been configured by this work.
 - [Supabase regions and data residency](https://supabase.com/docs/guides/platform/regions)
 - [Supabase database backup coverage and plan availability](https://supabase.com/docs/guides/platform/backups)
 - [Office of the Privacy Commissioner of Canada, limiting use and retention](https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/p_principle/principles/p_use/)
+
+- [British Columbia PIPA, section 35, retention of personal information](https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/03063_01#section35). Determine applicability with qualified counsel. The one-year requirement applies to information used to make a decision directly affecting an individual, where the law applies.

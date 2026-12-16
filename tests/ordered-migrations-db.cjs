@@ -81,12 +81,20 @@ async function run() {
     await db.exec('reset role; update public.listings set hidden = false');
     await signIn(buyer);
     assert.equal((await query('select title from public.listings'))[0].title, 'Used phone');
-    const [{ chat_id }] = await query('select public.banana_open_chat($1) as chat_id', [listing]);
+    await assert.rejects(query('select public.banana_open_chat($1)', [listing]), /Chat unavailable/);
+    await assert.rejects(query(
+      'insert into public.chats (listing_id,buyer_id,seller_id) values ($1,$2,$3)',
+      [listing, buyer, seller]
+    ), /row-level security/);
     await query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)");
+    await assert.rejects(query('select public.banana_open_chat($1)', [listing]), /Chat unavailable/);
     await query("select public.banana_accept_marketplace_rules('2026-12')");
+    const [{ chat_id }] = await query('select public.banana_open_chat($1) as chat_id', [listing]);
     await query("insert into public.messages (chat_id,sender_id,body) values ($1,$2,'Is this available?')", [chat_id, buyer]);
     assert.equal((await query('select last_text from public.banana_inbox()'))[0].last_text, 'Is this available?');
     await signIn(seller);
+    await query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)");
+    await query("select public.banana_accept_marketplace_rules('2026-12')");
     assert.deepEqual(await query("select has_function_privilege('authenticated', 'public.update_chat_preview()', 'EXECUTE') as allowed"),
       [{ allowed: false }]);
     assert.equal((await query('select last_text from public.banana_inbox()'))[0].last_text, 'Is this available?');

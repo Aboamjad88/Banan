@@ -6,7 +6,7 @@ const workflow = readFileSync(new URL('../.github/workflows/android-staging-eas.
 
 test('manual Banana-Test APK build discards potentially stale EAS caches', () => {
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/staging-identity-guard-20261214'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/chat-eligibility-backend-gate-20261216'/);
   const build = workflow.slice(workflow.indexOf('      - name: Start internal Android preview build (manual trigger only)'));
   assert.match(build, /eas-cli@16.28.0 build --platform android --profile preview --non-interactive --clear-cache/);
   assert.doesNotMatch(build, /--auto-submit|--profile production/);

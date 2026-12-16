@@ -40,3 +40,12 @@ test('privacy draft distinguishes verified production and staging facts from pol
   assert.match(html, /owner-approved product minimum is 18/i);
   assert.match(html, /self-attestation, not independent age verification/i);
 });
+
+test('retention proposals preserve applicable decision-record requirements', () => {
+  for (const name of ['privacy.html', 'account-deletion.html']) {
+    const html = readFileSync(resolve(dir, name), 'utf8');
+    assert.match(html, /where applicable/i);
+    assert.match(html, /at least one year/i);
+    assert.match(html, /decision.*directly affecting/i);
+  }
+});
