@@ -323,18 +323,19 @@ test('manual staging build verifies fixed Expo project and Android package befor
   assert.match(workflow, /assert\.equal\(app\.android\?\.package, 'com\.bananamarketplace\.app'/);
 });
 
-test('Android staging build rejects authentication as a different Expo account', async () => {
+test('Android staging build verifies the approved project for the authenticated Expo actor', async () => {
   const workflow = await readFile(new URL('.github/workflows/android-staging-eas.yml', root), 'utf8');
   const step = workflow.split('      - name: Verify Expo account access before requesting a build\n')[1]
     ?.split(/\n      - name: /)[0];
   assert.ok(step, 'Expo authentication gate must exist');
   const script = step.split('        run: |\n')[1];
   assert.ok(script, 'Authentication gate must use a checked shell script');
-  assert.match(script, /account="\$\(npx --yes eas-cli@16.28.0 whoami\)"/);
-  assert.match(script, /if \[ "\$account" != "aboamjad" \]; then/);
+  assert.match(script, /account="\$\(npx --yes eas-cli@16\.28\.0 whoami\)"/);
+  assert.match(script, /if \[ -z "\$account" \]; then/);
   assert.match(script, /exit 1/);
-  const build = workflow.indexOf('eas-cli@16.28.0 build --platform android');
-  assert.ok(build > workflow.indexOf('Authenticated Expo account does not match approved project owner'));
+  assert.match(script, /node scripts\/verify-expo-project-access\.cjs/);
+  assert.ok(workflow.indexOf('eas-cli@16.28.0 build --platform android') >
+    workflow.indexOf('node scripts/verify-expo-project-access.cjs'));
 });
 
 

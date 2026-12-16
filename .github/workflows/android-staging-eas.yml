@@ -172,15 +172,20 @@ jobs:
       - name: Verify Expo account access before requesting a build
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APPROVED_BANANA_TEST_PROJECT_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
           CI: '1'
           EXPO_NO_TELEMETRY: '1'
         run: |
           account="$(npx --yes eas-cli@16.28.0 whoami)"
-          if [ "$account" != "aboamjad" ]; then
-            echo 'Authenticated Expo account does not match approved project owner; refusing build'
+          if [ -z "$account" ]; then
+            echo 'Expo authentication returned no identity; refusing build'
             exit 1
           fi
-          echo 'Approved Expo account verified'
+          # Robot identities can differ from the project owner. Verify the project
+          # and its private preview configuration using the same token instead.
+          node scripts/verify-expo-project-access.cjs
       - name: Reject local Expo environment files before dependency install or export
         run: |
           node - <<'NODE'
