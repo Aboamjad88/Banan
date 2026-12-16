@@ -18,7 +18,7 @@ concurrency:
 jobs:
   android-staging:
     # Never run this workflow from main or a production branch.
-    if: github.ref == 'refs/heads/development/staging-identity-guard-20261214' && inputs.confirm_build == 'BUILD-BANANA-TEST-APK'
+    if: github.ref == 'refs/heads/development/chat-eligibility-backend-gate-20261216' && inputs.confirm_build == 'BUILD-BANANA-TEST-APK'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
