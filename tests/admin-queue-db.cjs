@@ -60,6 +60,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     await db.exec('reset role');
     await q("insert into public.profiles (id,name,city) values ($1,'Seller','Bosaso')", [user]);
     await signIn(user);
+    await q("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)");
     await q("select public.banana_accept_marketplace_rules('2026-12')");
     await q("insert into public.listings (id,seller_id,title,price,city,category,banana_published) values ($1,$2,'Used phone',20,'Bosaso','Electronics',false)", [listing, user]);
     await q("insert into storage.objects values ('photos',$1)", [photo]);
