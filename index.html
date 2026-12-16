@@ -150,6 +150,7 @@ var TXT={
   needPost:'Create an account to post an item.',needMsg:'Create an account to message sellers.',
   welcome:'Welcome to Banana, {n}!',profSaved:'Profile saved',
   marketplaceRules:'Accept the Marketplace rules to post or message. Use accurate information and photos you can share. Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment and sharing private information without permission are prohibited. Report abuse from a listing or conversation.',
+  legalAgeBackendConfirm:'Confirm that you are at least 18 and legally able to accept the current Terms where you live. A higher age or added consent may apply under local law. This is a self-attestation; age is not independently verified. The Terms and Privacy Notice apply.',
   listingPending:'Listing submitted for review',item:'Item',back:'Back',messageSeller:'Message seller',removeListing:'Remove my listing',removed:'Listing removed',
   sellerIn:'Seller in {c}',noDesc:'No description.',sellerFallback:'Seller',buyerFallback:'Buyer',removedListing:'Removed listing',archivedChat:'This listing was removed. You can still read the conversation.',
   chatHello:'Say hello to {n}. Tap a message to start.',q1:'Is this still available?',q2:'Can you do {p}?',q3:'Where can we meet?',
@@ -556,6 +557,17 @@ async function openChat(listingId,buyerId,from,existing){
   if(ex){watchMsgs(ex.id);await loadMsgs(ex.id)}
 }
 async function acceptMarketplaceRules(user){
+  var eligibility=await SB.rpc('banana_account_eligibility_accepted');
+  if(eligibility.error)throw eligibility.error;
+  if(USER!==user)return false;
+  if(eligibility.data!==true){
+    if(!window.confirm(t('legalAgeBackendConfirm')))return false;
+    var legal=await SB.rpc('banana_accept_account_eligibility',{
+      p_terms_version:'2026-12-15',p_privacy_version:'2026-12-15',
+      p_age_confirmed:true,p_capacity_confirmed:true
+    });
+    if(legal.error||legal.data!==true)throw legal.error||new Error('Eligibility acceptance not confirmed');
+  }
   var accepted=await SB.rpc('banana_marketplace_rules_accepted');
   if(accepted.error)throw accepted.error;
   if(USER!==user)return false;

@@ -34,6 +34,18 @@ async function run() {
     await query("insert into public.profiles (id,name,city) values ($1,'Test seller','Bosaso')", [seller]);
 
     await signIn(seller);
+    assert.deepEqual(await query('select public.banana_account_eligibility_accepted() as accepted'), [{ accepted: false }]);
+    assert.deepEqual(await query('select public.banana_marketplace_rules_accepted() as accepted'), [{ accepted: false }]);
+    await assert.rejects(query("select public.banana_accept_marketplace_rules('2026-12')"), /account eligibility/);
+    await assert.rejects(query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',false,true)"), /age, capacity/);
+    await assert.rejects(query("select public.banana_accept_account_eligibility('2026-12-14','2026-12-15',true,true)"), /age, capacity/);
+    await assert.rejects(query(`
+      insert into public.listings (id, seller_id, title, price, city, category)
+      values ($1,$2,'Blocked before consent',20,'Bosaso','Electronics')
+    `, [listing, seller]), /row-level security/);
+    await assert.rejects(query("insert into banana_private.account_legal_acceptance (user_id,terms_version,privacy_version,age_confirmed,capacity_confirmed) values ($1,'2026-12-15','2026-12-15',true,true)", [seller]), /permission denied/);
+    await query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)");
+    assert.deepEqual(await query('select public.banana_account_eligibility_accepted() as accepted'), [{ accepted: true }]);
     await query("select public.banana_accept_marketplace_rules('2026-12')");
     await query(`
       insert into public.listings (id, seller_id, title, price, city, category, banana_published)
@@ -70,6 +82,7 @@ async function run() {
     await signIn(buyer);
     assert.equal((await query('select title from public.listings'))[0].title, 'Used phone');
     const [{ chat_id }] = await query('select public.banana_open_chat($1) as chat_id', [listing]);
+    await query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)");
     await query("select public.banana_accept_marketplace_rules('2026-12')");
     await query("insert into public.messages (chat_id,sender_id,body) values ($1,$2,'Is this available?')", [chat_id, buyer]);
     assert.equal((await query('select last_text from public.banana_inbox()'))[0].last_text, 'Is this available?');
@@ -105,6 +118,7 @@ async function run() {
 
     await db.exec("reset role; set storage.operation = 'object.sign_many'; set role anon; set request.jwt.claim.sub = ''");
     assert.deepEqual(await query('select name from storage.objects'), []);
+    await assert.rejects(query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)"), /permission denied/);
     await db.exec('reset role');
     assert.deepEqual(await query("select tablename from pg_publication_tables where pubname = 'supabase_realtime' order by tablename"),
       [{ tablename: 'chats' }, { tablename: 'messages' }]);
