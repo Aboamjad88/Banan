@@ -108,11 +108,12 @@
           p_queue: queue, p_reviewed: queue === 'listings' && showReviewed,
           p_after_at: append ? cursor?.at : null, p_after_id: append ? cursor?.id : null, p_limit: 50
         });
+        // An older page must never change the controls for a newer refresh.
+        if (version !== refreshVersion) return;
+        if (append) { loadingMore = false; more.disabled = false; }
         const error = page.error;
         const rows = page.data || [];
         const data = rows.map(row => row.item);
-        if (append) { loadingMore = false; more.disabled = false; }
-        if (version !== refreshVersion) return;
         if (error) {
           if (error.code === '42501') {
             clearReports();
@@ -333,9 +334,10 @@
       more.onclick = () => {
         const version = refreshVersion;
         refresh(true).catch(() => {
+          if (version !== refreshVersion) return;
           loadingMore = false;
           more.disabled = false;
-          if (version === refreshVersion) showActionNotice('Could not load more reports. Try again.');
+          showActionNotice('Could not load more reports. Try again.');
         });
       };
       queues.onclick = event => {

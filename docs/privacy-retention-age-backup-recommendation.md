@@ -51,8 +51,10 @@ minimum applies. Obtain qualified review of whether the proposed self-
 attestation is sufficient, especially for the operator and each launch
 jurisdiction. The UI records an affirmative assertion and terms/privacy
 versions but does not prove age and can be bypassed through direct API calls.
-No DOB or government ID is collected. Do not claim verified age or full
-server-enforced age assurance.
+Banana-Test now also records a database-owned acceptance and requires it
+for protected listing and chat operations. Direct Auth API calls can still
+create an Auth account. No DOB or government ID is collected. Do not claim
+independent age verification or full server-enforced age assurance.
 
 ## Proposed retention schedule
 

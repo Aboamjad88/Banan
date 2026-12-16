@@ -1,0 +1,51 @@
+"""Verify the generated, unsigned Banana-Test iOS project. No network access."""
+import json
+import plistlib
+import re
+import struct
+import sys
+from pathlib import Path
+
+
+def verify(root):
+    root = Path(root)
+    projects = list(root.glob("*.xcodeproj/project.pbxproj"))
+    plists = list(root.glob("*/Info.plist"))
+    if len(projects) != 1 or len(plists) != 1:
+        raise ValueError("Expected one generated iOS project and Info.plist")
+    project = projects[0].read_text()
+    identifiers = re.findall(r'PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?([^";\s]+)"?\s*;', project)
+    if "com.bananamarketplace.app.staging" not in identifiers or "com.bananamarketplace.app" in identifiers:
+        raise ValueError("Unexpected iOS bundle identifier")
+    with plists[0].open("rb") as file:
+        info = plistlib.load(file)
+    schemes = [scheme for entry in info.get("CFBundleURLTypes", [])
+               for scheme in entry.get("CFBundleURLSchemes", [])]
+    if "bananamarket-test" not in schemes or "bananamarket" in schemes:
+        raise ValueError("Unexpected iOS URL scheme")
+    if info.get("ITSAppUsesNonExemptEncryption") is not False:
+        raise ValueError("Review encryption declaration")
+    if not info.get("NSPhotoLibraryUsageDescription"):
+        raise ValueError("Missing photo library explanation")
+    for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSUserTrackingUsageDescription"):
+        if key in info:
+            raise ValueError("Unexpected permission: " + key)
+    icons = plists[0].parent / "Images.xcassets" / "AppIcon.appiconset"
+    contents = json.loads((icons / "Contents.json").read_text())
+    names = {image["filename"] for image in contents.get("images", []) if image.get("filename")}
+    if not names:
+        raise ValueError("Missing app icon")
+    for name in names:
+        if Path(name).name != name:
+            raise ValueError("Invalid icon path")
+        data = (icons / name).read_bytes()
+        if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR" or len(data) < 24:
+            raise ValueError("Invalid PNG icon")
+        if struct.unpack(">II", data[16:24]) != (1024, 1024):
+            raise ValueError("Expected a 1024px native icon")
+    return True
+
+
+if __name__ == "__main__":
+    verify(sys.argv[1] if len(sys.argv) > 1 else "ios")
+    print("Unsigned Banana-Test iOS identity, permissions, scheme and icon verified.")

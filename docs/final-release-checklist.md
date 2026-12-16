@@ -5,12 +5,17 @@ No store submission, production change, merge or purchase is authorized.
 
 ## Completed and verified
 
-- [x] [Latest private Android staging APK](https://expo.dev/artifacts/eas/Ad5iqiMr40ok89gQ-5w8T2CIBQWkhxTk4i09glObRyM.apk) built from `8531da40aa6201b32cc08de2373d24cd765ef69e`.
-  [Verification](https://github.com/Aboamjad88/Banan/actions/runs/49661282177)
-  checked the signature, staging identity, Banana-Test isolation and embedded
-  security fixes. SHA-256 `a03914809094ce309f7b65be0d166f6bbd048da07c04d7a3a4345fe9c53e059e`.
-  The build recorded zero EAS spend. Later web and documentation changes do not
-  change the native binary.
+- [x] [Android staging APK verification](https://github.com/Aboamjad88/Banan/actions/runs/49746032690)
+  verified internal build `afa3eac8-18d5-44d2-b50f-253dd9ee007a` from
+  `46d1153ce2bd0345953a86acfa929d9eacd92881`. APK signature, staging
+  identity and Banana-Test isolation passed. SHA-256
+  `5a2f435991de9992bd82387c224d3d89f658e34d84fd70f1c83f1ada5c7e7179`.
+  Obtain the download link from the owner. Later backend and web changes do
+  not change this native binary.
+- [x] Banana-Test has the reviewed account eligibility and chat eligibility
+  migrations `20261216000000` and `20261216010000`. The chat gate retains
+  existing conversation, public-listing and blocking restrictions. A
+  transactional test with temporary accounts passed and rolled back its data.
 - [x] [Banana-Test privacy migration](https://github.com/Aboamjad88/Banan/commit/7cb6e4475aa6b430bf143286de722e50f22564db)
   and moderator/ordinary-user checks were verified. The temporary moderator
   grant was rolled back.
@@ -37,10 +42,11 @@ No store submission, production change, merge or purchase is authorized.
   daily database backups; Supabase database backups exclude Storage file
   contents. No scheduled repository backup workflow or external/manual backup
   location was verified.
-- [x] Owner approved an 18+ minimum subject to applicable law. New-account
-  registration requires a self-attestation and records accepted notice
-  versions. It does not independently verify age and direct Auth API calls can
-  bypass the client screen.
+- [x] Owner approved an 18+ minimum subject to applicable law. The registration
+  UI requests self-attestation. Banana-Test requires a separate database-owned
+  eligibility record and current rules acceptance for protected listing and
+  chat operations. Direct Auth API calls can still create an Auth account.
+  The gate does not independently verify age.
 - [x] Proposed retention periods and backup targets are documented in
   [the recommendation](privacy-retention-age-backup-recommendation.md); they
   are not active settings.

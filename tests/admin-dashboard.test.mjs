@@ -374,3 +374,44 @@ test('hiding the admin tab clears reports and discards an in-flight queue', asyn
   assert.equal(calls, 3);
   assert.equal(ui.get('#reports').children.length, 1);
 });
+
+test('an obsolete pagination response cannot unlock a newer request', async () => {
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+    .map(id => [id, element()]));
+  let calls = 0;
+  let oldPage, newPage;
+  const firstPage = page(Array.from({ length: 50 }, (_, index) => ({ id: String(index), listing_title: 'Report' })));
+  const client = {
+    auth: {
+      async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; },
+      onAuthStateChange() {},
+    },
+    async rpc() {
+      calls++;
+      if (calls === 2) return new Promise(resolve => { oldPage = resolve; });
+      if (calls === 4) return new Promise(resolve => { newPage = resolve; });
+      return { data: firstPage };
+    },
+  };
+  runInNewContext(script, {
+    document: { querySelector: id => ui.get(id), createElement: element },
+    URL, window: { BANANA_ADMIN_CONFIG: config, supabase: { createClient: () => client } }, setTimeout,
+  });
+  await flush();
+  ui.get('#more').onclick();
+  await flush();
+  ui.get('#reload').onclick();
+  await flush();
+  ui.get('#more').onclick();
+  await flush();
+  assert.equal(calls, 4);
+  assert.equal(ui.get('#more').disabled, true);
+  oldPage({ data: [] });
+  await flush();
+  assert.equal(ui.get('#more').disabled, true);
+  assert.equal(ui.get('#reports').children.length, 50);
+  newPage({ data: [{ item: { id: 'next', listing_title: 'Next report' }, cursor_at: '2026-12-02T00:00:00Z', cursor_id: 'next' }] });
+  await flush();
+  assert.equal(ui.get('#more').disabled, false);
+  assert.equal(ui.get('#reports').children.length, 51);
+});
