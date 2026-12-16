@@ -93,6 +93,8 @@ async function run() {
     await query("insert into public.messages (chat_id,sender_id,body) values ($1,$2,'Is this available?')", [chat_id, buyer]);
     assert.equal((await query('select last_text from public.banana_inbox()'))[0].last_text, 'Is this available?');
     await signIn(seller);
+    await query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)");
+    await query("select public.banana_accept_marketplace_rules('2026-12')");
     assert.deepEqual(await query("select has_function_privilege('authenticated', 'public.update_chat_preview()', 'EXECUTE') as allowed"),
       [{ allowed: false }]);
     assert.equal((await query('select last_text from public.banana_inbox()'))[0].last_text, 'Is this available?');
