@@ -13,10 +13,10 @@ function setup(config, loginError = null) {
   const status = {};
   const client = {
     auth: {
-      async signInWithPassword() { calls.push('login'); return { error: loginError }; },
+      async signInWithPassword() { calls.push('login'); return { error: loginError, data: loginError ? null : { session: { user: { id: 'test-user' } } } }; },
       async signOut() { calls.push('signout'); },
     },
-    async rpc(name) { calls.push(name); return {}; },
+    async rpc(name) { calls.push(name); return { data: '2026-12-16T12:00:00Z' }; },
   };
   runInNewContext(script, {
     document: { querySelector: key => key === '#request' ? form : status },
@@ -24,7 +24,7 @@ function setup(config, loginError = null) {
       supabase: { createClient() { calls.push('client'); return client; } } },
     FormData: class { get(key) { return key === 'email' ? 'test@example.com' : 'test-password'; } },
   });
-  return { calls, form, status };
+  return { calls, form, status, client };
 }
 
 test('deletion preview refuses missing, production and secret-key configuration', () => {
@@ -59,7 +59,7 @@ test('deletion preview prevents overlapping requests until sign-out finishes', a
       async signInWithPassword() { calls.push('login'); return login; },
       async signOut() { calls.push('signout'); },
     },
-    async rpc(name) { calls.push(name); return {}; },
+    async rpc(name) { calls.push(name); return { data: '2026-12-16T12:00:00Z' }; },
   };
   runInNewContext(script, {
     document: { querySelector: key => key === '#request' ? form : status },
@@ -72,9 +72,28 @@ test('deletion preview prevents overlapping requests until sign-out finishes', a
   await form.onsubmit(event);
   assert.deepEqual(calls, ['login']);
   assert.equal(button.disabled, true);
-  releaseLogin({});
+  releaseLogin({ data: { session: { user: { id: 'test-user' } } } });
   await first;
   assert.deepEqual(calls, ['login', 'banana_request_account_deletion', 'signout']);
   await form.onsubmit(event);
   assert.equal(calls.length, 3);
+});
+
+test('deletion preview does not claim success without a confirmed request timestamp', async () => {
+  const config = { url: 'https://cfusfmmlvifkfjymhexo.supabase.co', anonKey: 'sb_publishable_test' };
+  const { form, status, client } = setup(config);
+  client.rpc = async () => ({ data: null });
+  await form.onsubmit({ preventDefault() {} });
+  assert.equal(form.hidden, false);
+  assert.match(status.textContent, /Could not submit/);
+});
+
+test('a failed local sign-out hides the form and asks for a reload', async () => {
+  const config = { url: 'https://cfusfmmlvifkfjymhexo.supabase.co', anonKey: 'sb_publishable_test' };
+  const { form, status, client } = setup(config);
+  client.auth.signOut = async () => ({ error: { message: 'Unavailable' } });
+  await form.onsubmit({ preventDefault() {} });
+  assert.equal(form.hidden, true);
+  assert.match(status.textContent, /request was received/);
+  assert.match(status.textContent, /Reload this page/);
 });

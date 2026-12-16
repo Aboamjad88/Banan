@@ -52,16 +52,24 @@
           const login = await client.auth.signInWithPassword({
             email: fields.get('email').trim(), password: fields.get('password')
           });
-          if (login.error) throw login.error;
+          if (login.error || !login.data?.session?.user?.id) throw login.error || new Error('Sign-in not confirmed');
           const request = await client.rpc('banana_request_account_deletion');
-          if (request.error) throw request.error;
+          if (request.error || typeof request.data !== 'string' || !Number.isFinite(Date.parse(request.data))) {
+            throw request.error || new Error('Deletion request not confirmed');
+          }
           status.textContent = 'Your account deletion request was received.';
           form.hidden = true;
         } catch {
           status.textContent = 'Could not submit the request. Check your credentials and try again.';
         } finally {
           form.reset();
-          await client.auth.signOut({ scope: 'local' }).catch(() => {});
+          try {
+            const result = await client.auth.signOut({ scope: 'local' });
+            if (result?.error) throw result.error;
+          } catch {
+            form.hidden = true;
+            status.textContent += ' Reload this page to clear the local session.';
+          }
           submitting = false;
           submit.disabled = false;
         }
