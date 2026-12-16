@@ -87,12 +87,14 @@ jobs:
           PRODUCTION_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
-          trap 'rm -f /tmp/banana-verify.apk /tmp/banana-verify.bundle /tmp/banana-verify.badging /tmp/banana-verify.permissions' EXIT
+          trap 'rm -f /tmp/banana-verify.apk /tmp/banana-verify.bundle /tmp/banana-verify.badging /tmp/banana-verify.permissions /tmp/banana-verify.signer /tmp/banana-verify.manifest' EXIT
           tools="$(find "${ANDROID_HOME:?}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           test -x "$tools/apksigner" && test -x "$tools/aapt"
-          "$tools/apksigner" verify --verbose --print-certs /tmp/banana-verify.apk
+          "$tools/apksigner" verify --verbose --print-certs /tmp/banana-verify.apk > /tmp/banana-verify.signer
           "$tools/aapt" dump badging /tmp/banana-verify.apk > /tmp/banana-verify.badging
           "$tools/aapt" dump permissions /tmp/banana-verify.apk > /tmp/banana-verify.permissions
+          "$tools/aapt" dump xmltree /tmp/banana-verify.apk AndroidManifest.xml > /tmp/banana-verify.manifest
+          node mobile/scripts/verify-existing-apk-evidence.cjs /tmp/banana-verify.apk /tmp/banana-verify.signer /tmp/banana-verify.manifest /tmp/banana-verify.permissions /tmp/banana-verify.badging
           grep -Fq "package: name='com.bananamarketplace.app.staging'" /tmp/banana-verify.badging
           if grep -Eq 'android.permission.(SYSTEM_ALERT_WINDOW|WRITE_EXTERNAL_STORAGE|CAMERA|RECORD_AUDIO)' /tmp/banana-verify.permissions; then
             echo 'Unexpected sensitive Android permission'; exit 1
