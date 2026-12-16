@@ -6,43 +6,53 @@ current practices until the controls and service configuration match.
 
 ## What is verified
 
-- Supabase identifies Banana-Test as a Free plan project in region
-  `us-east-2`, listed as East US (Ohio). Supabase says the selected project
-  region hosts primary Postgres, Auth and Storage data.
-- The Banana-Test organization is on the Free tier. Supabase's current backup
+- The connected Supabase account lists two projects in the same Free
+  organization: **Banana Marketplace** (production, `ap-south-1`, South Asia
+  (Mumbai), India) and **Banana-Test** (`us-east-2`, East US (Ohio), United
+  States). Project metadata and organization plan were read only; no production
+  data or settings were changed. Supabase documents the selected region as the
+  location for primary Postgres, Auth and Storage data.
+- The shared organization is on the Free tier. Supabase's current backup
   documentation says automatic daily database backups are provided for Pro,
-  Team and Enterprise projects. The repository has no scheduled database
-  export or photo backup workflow.
+  Team and Enterprise projects, not Free. The repository has no scheduled
+  database export or photo backup workflow.
 - Supabase database backups do not include the file contents stored through
   the Storage API. A database backup by itself would not restore listing
   photos.
 - No external or manually maintained backup location was visible through the
-  connected project tools. Do not assume such a copy exists.
-- The mobile app currently has no date-of-birth field or age gate. It does not
-  request device location, camera or microphone permission in the reviewed
-  source.
+  connected project tools. Do not assume such a copy exists. No dedicated
+  project backup-status endpoint was available, so the verified facts are the
+  Free plan's backup entitlement and absence of repository automation.
+- The app has no date-of-birth field. This update adds an 18+ self-attestation
+  and Terms/Privacy acceptance step to new-account registration in the web and
+  mobile apps. The assertion and accepted notice versions are included in
+  Supabase Auth user metadata; this is not independent age verification and
+  that metadata can be changed by the account holder. No government ID is
+  requested.
 - The Somali Data Protection Act defines a child as under 18. Article 16
   addresses representative consent and a limited electronic-service consent
   route for a child aged 16 or older. The operator is based in British
   Columbia, where the general age of majority is 19.
 
-## Recommended age rule
+## Approved product age rule, subject to law
 
-Set the initial marketplace minimum at **19 years old** while the individual
-operator is based in British Columbia and the first market is Somalia. This
-avoids intentionally onboarding children and conservatively accounts for the
-operator's location. It is a product recommendation, not a conclusion that
-Somali law requires 19. The Somali Act has a specific provision for some
-electronic services to children aged 16 and older, so obtain qualified local
-review before considering any lower age.
+The owner approved **18+** for the initial marketplace, subject to applicable
+legal requirements. Somalia's Data Protection Act defines a child as under 18
+and contains a limited consent rule for some electronic services for children
+aged 16 or older. Banana Marketplace's product policy will not intentionally
+onboard anyone under 18. This does not determine contractual capacity or other
+legal eligibility in every location.
 
-Before launch, add a clear age gate at account creation and enforce it in the
-server-controlled account and marketplace path. Avoid collecting full birth
-dates or government ID unless a legal review establishes that age verification
-needs them. A self-declaration alone may not satisfy every verification
-obligation. Decide the appropriate low-data age check with a privacy
-professional, test the denial path, and describe the actual check in the policy
-and store declarations.
+British Columbia's general age of majority is 19. An 18-year-old in a location
+where they lack legal capacity must not proceed on the strength of an 18+
+checkbox. Registration therefore asks users to confirm both that they are at
+least 18 and that they have legal capacity where they live; any higher local
+minimum applies. Obtain qualified review of whether the proposed self-
+attestation is sufficient, especially for the operator and each launch
+jurisdiction. The UI records an affirmative assertion and terms/privacy
+versions but does not prove age and can be bypassed through direct API calls.
+No DOB or government ID is collected. Do not claim verified age or full
+server-enforced age assurance.
 
 ## Proposed retention schedule
 
@@ -76,13 +86,16 @@ No backup service or export workflow has been configured by this work.
 
 ## Owner decisions before publication
 
-- Approve or change the proposed age minimum and get local legal review.
+- The owner approved 18+ subject to applicable law. Obtain local legal review
+  of capacity in each market, especially for 18-year-olds in British Columbia,
+  and whether self-attestation is sufficient.
 - Approve retention limits and assign someone to complete and audit requests.
 - Approve a backup destination and any cost, then verify database and photo
   restoration and deletion expiry.
-- Confirm the production project's location and provider processing terms.
-  Banana-Test is in Ohio; the production location has not been selected or
-  verified.
+- Review the verified production primary region (Mumbai, India) and Supabase's
+  provider processing terms. Selected-region residency covers primary data,
+  not necessarily service telemetry and metadata; confirm this disclosure
+  before publication.
 - Set and document lawful processing bases, rights-request handling, and a
   response procedure consistent with the applicable privacy laws.
 

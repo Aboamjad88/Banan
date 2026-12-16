@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
 import { backend, cities } from '../backend';
 import { useSession } from '../useSession';
+import { registrationAcceptance } from '../registrationEligibility';
 
 const emailRedirect = Linking.createURL('account');
 
@@ -15,6 +16,7 @@ export default function Account() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState('signIn');
+  const [legalAccepted, setLegalAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -64,9 +66,15 @@ export default function Account() {
         setMode('signIn');
         setStatus('Password updated.');
       } else if (action === 'signUp') {
-        const { data, error } = await backend.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: emailRedirect } });
+        const acceptance = registrationAcceptance(legalAccepted);
+        if (!acceptance) {
+          setStatus('Confirm that you meet the age and legal-capacity requirement and accept the Terms of Service.');
+          return;
+        }
+        const { data, error } = await backend.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: emailRedirect, data: acceptance } });
         if (error) throw error;
         setMode('signIn');
+        setLegalAccepted(false);
         if (!data.session) setStatus('Check your email on this device to confirm your account.');
       } else {
         const { error } = await backend.auth.signInWithPassword({ email: email.trim(), password });
@@ -127,12 +135,23 @@ export default function Account() {
           {mode !== 'reset' && <TextInput style={styles.input} accessibilityLabel="Password" placeholder="Password"
             secureTextEntry autoComplete={changing || mode === 'signUp' ? 'new-password' : 'current-password'}
             value={password} onChangeText={setPassword} editable={!busy} />}
-          <Button title={label} disabled={busy || (!changing && !email.trim()) || (mode !== 'reset' && !password)}
+          {mode === 'signUp' && <>
+            <Pressable style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: legalAccepted }}
+              onPress={() => setLegalAccepted(value => !value)} disabled={busy}>
+              <Text style={styles.check}>{legalAccepted ? '☑' : '☐'}</Text>
+              <Text>I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.</Text>
+            </Pressable>
+            <View style={styles.legalLinks}>
+              <Link href="/terms" style={styles.link}>Terms of Service</Link>
+              <Link href="/privacy" style={styles.link}>Privacy Policy</Link>
+            </View>
+          </>}
+          <Button title={label} disabled={busy || (!changing && !email.trim()) || (mode !== 'reset' && !password) || (mode === 'signUp' && !legalAccepted)}
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
-            {mode === 'signIn' && <Button title="Create an account" disabled={busy} onPress={() => { setMode('signUp'); setPassword(''); setStatus(''); }} />}
+            {mode === 'signIn' && <Button title="Create an account" disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
             {mode === 'signIn' && <Button title="Forgot password?" disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setStatus(''); }} />}
-            {mode !== 'signIn' && <Button title="Back to sign in" disabled={busy} onPress={() => { setMode('signIn'); setPassword(''); setStatus(''); }} />}
+            {mode !== 'signIn' && <Button title="Back to sign in" disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
           </>}
         </>
       )}
@@ -209,5 +228,8 @@ const styles = StyleSheet.create({
   input: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#a48d48', backgroundColor: 'white' },
   profile: { gap: 8 },
   cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  consent: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  check: { fontSize: 22, lineHeight: 26 },
+  legalLinks: { flexDirection: 'row', gap: 20 },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
 });

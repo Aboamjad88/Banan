@@ -55,6 +55,10 @@ Have a fluent Somali reviewer approve the translation before use. The first laun
   and account deletion requests. Keep credentials out of Git.
 - Confirm age ratings, content declarations, storefront availability, app
   name availability, developer agreements and signing ownership.
+- The owner-approved account minimum is 18+, subject to legal capacity and any
+  higher age required by local law. This eligibility rule is separate from
+  Apple/Google content age ratings. Complete each store's own rating
+  questionnaire.
 - Verify current store testing requirements for the actual Google Play
   developer account. Check Somalia distribution in both consoles before
   announcing availability.

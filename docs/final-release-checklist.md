@@ -29,21 +29,36 @@ No store submission, production change, merge or purchase is authorized.
   [Play feature graphic](../mobile/store/google-play-feature.png) are prepared.
 - [x] [Privacy and support page drafts](../site/README.md) are prepared locally.
   They have not been hosted or published.
-- [x] Banana-Test's Supabase project is verified in US East (Ohio) on the Free
-  tier. No automatic daily database backup is included on this plan; database
-  backups do not cover Storage photo contents. No repository backup schedule
-  was found. Production region and external/manual backups remain unverified.
-- [x] Proposed age, retention and backup limits are recorded for review in
-  [the recommendation](privacy-retention-age-backup-recommendation.md).
-  These controls are not yet active; the app has no age gate.
+- [x] Read-only Supabase metadata confirms production's primary region is
+  South Asia (Mumbai), India (`ap-south-1`); Banana-Test is US East (Ohio)
+  (`us-east-2`). Both are in the same Free organization. No production data or
+  settings were modified.
+- [x] Current backup entitlement verified: Free does not include automatic
+  daily database backups; Supabase database backups exclude Storage file
+  contents. No scheduled repository backup workflow or external/manual backup
+  location was verified.
+- [x] Owner approved an 18+ minimum subject to applicable law. New-account
+  registration requires a self-attestation and records accepted notice
+  versions. It does not independently verify age and direct Auth API calls can
+  bypass the client screen.
+- [x] Proposed retention periods and backup targets are documented in
+  [the recommendation](privacy-retention-age-backup-recommendation.md); they
+  are not active settings.
+- [x] Draft Terms of Service are prepared at [terms.html](../site/terms.html).
 
 ## Owner approval and information
 
 - [x] Owner confirmed that bananamarketplace015@gmail.com will be monitored.
-- [ ] Approve or revise the unpublished policy pages, effective date, proposed
-  retention periods, backup design and 19+ launch-age recommendation. Confirm
-  production provider/location and obtain appropriate local privacy/legal
-  review before final store declarations.
+- [ ] Review and approve the draft Terms, Privacy Policy, support and deletion
+  pages, and choose an effective date. Obtain local legal review of 18+
+  eligibility, capacity in each market, governing law, and whether
+  self-attestation is sufficient. The UI records an assertion but does not
+  verify age or prevent direct API bypass.
+- [ ] Approve or revise proposed retention periods. Choose a backup plan that
+  covers database and photos; verify its cost before enabling anything. The
+  current Free plan has no automatic daily database backups.
+- [ ] Review Supabase processing terms and any data processing outside the
+  verified primary Mumbai region before final privacy declarations.
 - [ ] Approve public HTTPS hosting and verify support, privacy and external
   account-deletion request URLs. The existing deletion web preview is
   Banana-Test-only. A working production request method needs separate

@@ -19,38 +19,46 @@ The app is operated by Harun Warsame as an individual. The first launch market i
 | Messages | Buyer and seller conversations, reported message copies | Emails or Text Messages | Other in-app messages |
 | Saved listings, blocked accounts | Personal preferences and safety | Other User Content or Other Data | App activity and user-generated content as applicable |
 | Reports, deletion requests and moderation decisions | Safety and account management | Other User Content, User ID | Other user-generated content, User IDs |
+| Age eligibility assertion and accepted notice versions/timestamp | New-account age self-attestation and Terms/Privacy acceptance; stored in Supabase Auth user metadata | Other Data, User ID | Other user-generated content or other relevant data type; verify console definitions |
 
 Source review found no device-location, camera, microphone or analytics SDK call in the current mobile app. The app selects photos using the photo library. Recheck the final dependency inventory, permissions and network traffic because SDK and platform behavior may change. Public seller names and cities are entered by users. Confirm whether each data type is linked to the account and which fields are optional.
 
 ## Answers to confirm
 
-- **Verified staging hosting:** Banana-Test is hosted in US East (Ohio), United
-  States, on Supabase Free. Its production counterpart was not verified. The
-  current Supabase Free plan does not provide automatic daily database
-  backups. Supabase database backups, when available, do not contain Storage
-  photo file contents. No automated database or photo backup job was found in
-  the repository. No backup copies outside the connected project were
-  verifiable. These are current staging facts; confirm production facts before
-  disclosing a live service location or backup practice.
-- **Recommended but not yet active:** 19+ minimum age; account and listing
+- **Verified hosting:** The production Supabase project is in South Asia
+  (Mumbai), India (`ap-south-1`); Banana-Test is in US East (Ohio), United
+  States (`us-east-2`). Both are listed in the same Free organization. These
+  are primary project regions; Supabase says telemetry, logs and service
+  metadata may be processed outside the selected region. Review the provider's
+  processing terms before submission.
+- **Verified backup status:** The current Free plan does not include automatic
+  daily database backups. Supabase database backups, when available, do not
+  contain Storage photo file contents. No automated database/photo backup job
+  was found in the repository; no external or manual backup location could be
+  verified. Do not claim recoverability or backup retention as a current
+  service feature.
+- **Owner-approved, not yet active:** 18+ minimum age, subject to local legal
+  capacity and any higher local minimum; account and listing
   removal within 30 days after an approved, verified deletion request; safety
   evidence through case closure plus 90 days; encrypted database and photo
   backups with a rolling maximum of 30 days and a quarterly isolated restore
-  test. Do not describe these as current practices until implementation and
-  owner approval. Full detail is in
+  test. The backup target is a proposal, not an existing configuration. Do not
+  describe these as current practices until implementation. Full detail is in
   [`privacy-retention-age-backup-recommendation.md`](privacy-retention-age-backup-recommendation.md).
-- The app currently has no age gate, so age eligibility is not enforced.
-  Choose and implement a low-data eligibility check, then test it before
-  store submission. The proposed 19+ rule is an operating recommendation for
-  owner review, not a statement that Somali law sets its minimum age at 19.
+- Registration screens now require users to self-attest that they are 18+ and
+  legally able to accept the Terms where they live. The app records the
+  attestation time and accepted notice versions, but does not independently
+  verify age and direct API calls can bypass the screen. No DOB or ID is
+  collected. This 18+ operational rule is separate from the store age rating.
 
 - Review Supabase, Expo and all dependencies and actual network traffic for
   diagnostics, device identifiers, IP addresses, logs, crash reporting and
   retention. The current source has no advertising or analytics SDK configured, but no
   final tracking conclusion has been certified. Check the final
-  binary and provider settings for tracking or data sharing. The operator
-  and first market are listed above. Verify Supabase project region, data
-  processing terms and any cross-border handling before finalizing disclosures.
+  binary and provider settings for tracking or data sharing. The operator and
+  first market are listed above. Production's primary region is verified as
+  Mumbai, India; review provider processing terms and cross-border handling
+  before finalizing disclosures.
 - Identify each collection purpose and whether a provider processes data on
   the developer's behalf. Apply each store's definitions of collection and
   sharing. Confirm encryption in transit for every release endpoint.
