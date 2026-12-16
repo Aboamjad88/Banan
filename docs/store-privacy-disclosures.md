@@ -24,6 +24,26 @@ Source review found no device-location, camera, microphone or analytics SDK call
 
 ## Answers to confirm
 
+- **Verified staging hosting:** Banana-Test is hosted in US East (Ohio), United
+  States, on Supabase Free. Its production counterpart was not verified. The
+  current Supabase Free plan does not provide automatic daily database
+  backups. Supabase database backups, when available, do not contain Storage
+  photo file contents. No automated database or photo backup job was found in
+  the repository. No backup copies outside the connected project were
+  verifiable. These are current staging facts; confirm production facts before
+  disclosing a live service location or backup practice.
+- **Recommended but not yet active:** 19+ minimum age; account and listing
+  removal within 30 days after an approved, verified deletion request; safety
+  evidence through case closure plus 90 days; encrypted database and photo
+  backups with a rolling maximum of 30 days and a quarterly isolated restore
+  test. Do not describe these as current practices until implementation and
+  owner approval. Full detail is in
+  [`privacy-retention-age-backup-recommendation.md`](privacy-retention-age-backup-recommendation.md).
+- The app currently has no age gate, so age eligibility is not enforced.
+  Choose and implement a low-data eligibility check, then test it before
+  store submission. The proposed 19+ rule is an operating recommendation for
+  owner review, not a statement that Somali law sets its minimum age at 19.
+
 - Review Supabase, Expo and all dependencies and actual network traffic for
   diagnostics, device identifiers, IP addresses, logs, crash reporting and
   retention. The current source has no advertising or analytics SDK configured, but no
@@ -38,8 +58,9 @@ Source review found no device-location, camera, microphone or analytics SDK call
   deletion procedure, retention of reported messages, backups and review
   records, and the external HTTPS deletion request page. Test completion
   before declaring the deletion process ready.
-- Verify that bananamarketplace015@gmail.com is monitored and that account
-  deletion requests are handled. Publish owner-approved policy and support
+- The owner confirmed that bananamarketplace015@gmail.com is monitored.
+  Verify that account deletion requests are handled end to end. Publish
+  owner-approved policy and support
   pages at public HTTPS URLs only after reviewing retention, backups, project
   region, applicable-law considerations and final data practices.
 - Record the final Apple App Privacy and Google Play Data safety answers in

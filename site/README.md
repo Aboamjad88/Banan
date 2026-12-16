@@ -5,16 +5,20 @@ stylesheet and contain no analytics, forms or network requests. They are
 preparation files and have not been deployed.
 
 The owner provided the operator, Bosaso launch market and
-bananamarketplace015@gmail.com contact. Confirm that the address is monitored.
-The pages are dated December 15, 2026, as drafts and take effect only when
-approved and published. Before that, confirm exact data retention and backup
-periods, provider disclosures, hosting region, deletion operations, minimum
-age policy and applicable-law review against the exact release build.
+bananamarketplace015@gmail.com contact, and confirmed that the inbox is
+monitored. The pages are dated December 15, 2026, as drafts and take effect
+only when approved and published. The Banana-Test hosting region and plan were
+verified; production hosting remains unverified. The recommended retention,
+backup and age limits are documented in
+[`../docs/privacy-retention-age-backup-recommendation.md`](../docs/privacy-retention-age-backup-recommendation.md).
+They are proposals, not live controls. Confirm provider disclosures, deletion
+operations, age enforcement and applicable-law review against the exact
+release build before publication.
 
 The account-deletion page now describes the in-app request and support-email
-route. The owner confirmed this email inbox will be monitored. Verify the mailbox
-continues to be monitored and that requests are handled within the store
-requirements. Publish only after the owner approves verified HTTPS URLs. The
+route. The owner confirmed this email inbox will be monitored. The proposed
+30-day request target is not active until the owner approves it and the deletion
+workflow is staffed and verified. Publish only after the owner approves verified HTTPS URLs. The
 repository's delete-account.html is restricted to Banana-Test and must not be
 presented as a production deletion endpoint.
 

@@ -26,3 +26,17 @@ for (const name of ['privacy.html', 'support.html', 'account-deletion.html']) {
     }
   });
 }
+
+test('privacy draft distinguishes verified staging facts from unapproved policy proposals', () => {
+  const html = readFileSync(resolve(dir, 'privacy.html'), 'utf8');
+  assert.match(html, /Banana-Test[\s\S]*US East \(Ohio\)/);
+  assert.match(html, /Supabase Free[\s\S]*does not include automatic daily database backups/i);
+  assert.match(html, /database backups do not include stored photo files/i);
+  assert.match(html, /production project's region[\s\S]*not been selected or verified/i);
+  assert.match(html, /Proposed schedule for owner review; not yet enforced/i);
+  assert.match(html, /within 30 calendar days/i);
+  assert.match(html, /90 days afterward/i);
+  assert.match(html, /expire encrypted backups within 30 days/i);
+  assert.match(html, /proposed initial age minimum is 19/i);
+  assert.match(html, /does not yet ask for or verify age/i);
+});

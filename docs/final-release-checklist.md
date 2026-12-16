@@ -29,13 +29,21 @@ No store submission, production change, merge or purchase is authorized.
   [Play feature graphic](../mobile/store/google-play-feature.png) are prepared.
 - [x] [Privacy and support page drafts](../site/README.md) are prepared locally.
   They have not been hosted or published.
+- [x] Banana-Test's Supabase project is verified in US East (Ohio) on the Free
+  tier. No automatic daily database backup is included on this plan; database
+  backups do not cover Storage photo contents. No repository backup schedule
+  was found. Production region and external/manual backups remain unverified.
+- [x] Proposed age, retention and backup limits are recorded for review in
+  [the recommendation](privacy-retention-age-backup-recommendation.md).
+  These controls are not yet active; the app has no age gate.
 
 ## Owner approval and information
 
 - [x] Owner confirmed that bananamarketplace015@gmail.com will be monitored.
-- [ ] Approve the unpublished policy pages, effective publication date, retention and backup
-  periods, provider disclosures, minimum-age approach and final store privacy
-  answers. Verify hosting region and applicable-law review.
+- [ ] Approve or revise the unpublished policy pages, effective date, proposed
+  retention periods, backup design and 19+ launch-age recommendation. Confirm
+  production provider/location and obtain appropriate local privacy/legal
+  review before final store declarations.
 - [ ] Approve public HTTPS hosting and verify support, privacy and external
   account-deletion request URLs. The existing deletion web preview is
   Banana-Test-only. A working production request method needs separate
