@@ -34,7 +34,7 @@ test('cloud build approval is bound to the exact lowercase 40-character commit S
 
 test('manual cloud build requires explicit dispatch and fixed development branch', () => {
   assert.match(workflow, /workflow_dispatch:/);
-  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/staging-identity-guard-20261214'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/development\/chat-eligibility-backend-gate-20261216'/);
   assert.match(workflow, /inputs\.confirm_build == 'BUILD-BANANA-TEST-APK'/);
   assert.doesNotMatch(workflow.split('permissions:')[0], /\npush:|\npull_request:|\nschedule:/);
 });
