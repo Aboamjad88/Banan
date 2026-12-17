@@ -122,13 +122,19 @@ function Thread({ id, userId }) {
       const page = await fetchMessagePage(backend, id, cursor);
       if (request !== historyRequest.current || current !== generation.current ||
           !isPrivateViewCurrent(gate.current, epoch)) return;
+      // A cursor implies an older row existed. An empty page may mean access was revoked.
+      if (page.items.length === 0) throw new Error('Conversation history unavailable');
       setOlder(previous => [...page.items, ...previous]);
       historyDepth.current++;
       setCursor(page.next);
       setNotice('');
     } catch {
       if (request === historyRequest.current && current === generation.current &&
-          isPrivateViewCurrent(gate.current, epoch)) setNotice('Could not load older messages. Try again.');
+          isPrivateViewCurrent(gate.current, epoch)) {
+        // Access could not be revalidated; discard cached private content and pending reads.
+        hide();
+        setNotice('This conversation is unavailable. Pull down to retry.');
+      }
     } finally {
       if (request === historyRequest.current) setLoadingOlder(false);
     }
