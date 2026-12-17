@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { Link } from 'expo-router';
-import { backend, cities } from '../backend';
+import { backend, backendUrl, cities } from '../backend';
 import { useSession } from '../useSession';
 import { registrationAcceptance } from '../registrationEligibility';
+import { phoneAuthEnabled } from '../phoneAuth';
+import { PhoneAuth } from '../PhoneAuth';
 
 const emailRedirect = Linking.createURL('account');
+const phoneAvailable = phoneAuthEnabled(process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED, backendUrl);
 
 export default function Account() {
   const session = useSession();
@@ -16,6 +19,7 @@ export default function Account() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState('signIn');
+  const [phoneMode, setPhoneMode] = useState(/** @type {import('../phoneAuth').PhoneIntent|null} */ (null));
   const [legalAccepted, setLegalAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -35,6 +39,7 @@ export default function Account() {
     client.auth.exchangeCodeForSession(code).then(({ error }) => {
       if (error) setStatus('This email link could not be used. Request a new one on this device.');
       else if (recovery) {
+        setPhoneMode(null);
         setMode('changePassword');
         setStatus('Set a new password.');
       } else {
@@ -55,6 +60,7 @@ export default function Account() {
       if (action === 'signOut') {
         const { error } = await backend.auth.signOut({ scope: 'local' });
         if (error) throw error;
+        setPhoneMode(null);
         setMode('signIn');
       } else if (action === 'reset') {
         const { error } = await backend.auth.resetPasswordForEmail(email.trim(), { redirectTo: emailRedirect });
@@ -119,7 +125,7 @@ export default function Account() {
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {!backend ? <Text>Connect a staging Supabase project to sign in.</Text> : signedIn && session ? (
         <View style={styles.content}>
-          <Text>Signed in as {session.user.email}</Text>
+          <Text>{session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
           <SellerProfile key={session.user.id} userId={session.user.id} />
           <Link href="/my-listings" style={styles.link}>My listings</Link>
           <Link href="/moderation" style={styles.link}>Moderator dashboard</Link>
@@ -128,6 +134,10 @@ export default function Account() {
           <Button title="Sign out" disabled={busy} onPress={() => authenticate('signOut')} />
           <Button title="Request account deletion" disabled={busy} onPress={requestDeletion} />
         </View>
+      ) : phoneAvailable && phoneMode && !changing ? (
+        <PhoneAuth key={phoneMode} auth={backend.auth} enabled={phoneAvailable} intent={phoneMode}
+          onCancel={() => { setPhoneMode(null); setStatus(''); }}
+          onVerified={() => { setPhoneMode(null); setMode('signIn'); setLegalAccepted(false); setStatus('Signed in.'); }} />
       ) : (
         <>
           {!changing && <TextInput style={styles.input} accessibilityLabel="Email" placeholder="Email"
@@ -150,6 +160,10 @@ export default function Account() {
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
             {mode === 'signIn' && <Button title="Create an account" disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
+            {phoneAvailable && mode === 'signIn' && <Button title="Sign in with phone number" disabled={busy}
+              onPress={() => { setPhoneMode('signIn'); setStatus(''); setPassword(''); }} />}
+            {phoneAvailable && (mode === 'signUp' || mode === 'signIn') && <Button title="Sign up with phone number" disabled={busy}
+              onPress={() => { setPhoneMode('signUp'); setStatus(''); setPassword(''); setLegalAccepted(false); }} />}
             {mode === 'signIn' && <Button title="Forgot password?" disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setStatus(''); }} />}
             {mode !== 'signIn' && <Button title="Back to sign in" disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
           </>}
