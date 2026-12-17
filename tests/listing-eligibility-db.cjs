@@ -43,7 +43,7 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
     await q("insert into storage.objects values ('photos',$1)", [owner+'/'+draft+'/0.jpg']);
     await q("insert into banana_private.marketplace_rules_acceptance (user_id,version) values ($1,'2026-12')", [owner]);
     await apply('20261216000000_account_age_terms_backend_gate.sql');
-    await apply('20261217063335_require_current_listing_eligibility.sql');
+    await apply('20261217064414_require_current_listing_eligibility.sql');
 
     await signIn(owner);
     await assert.rejects(publish(draft), { code: '42501' });
