@@ -51,3 +51,26 @@ certificate and provisioning. No signed iPhone build has been produced.
 - The read-only [privacy and eligibility catalog regression](../tests/supabase-privacy-release-regression.sql) passed on Banana-Test. It checks private table access, legal acceptance cleanup, private photo storage, definer configuration and the deployed identity, eligibility and blocking gates. These catalog checks complement the behavioral suites.
 - The mobile lockfile passed npm audit with zero reported vulnerabilities across production and development dependencies on December 16. This is an advisory snapshot and does not establish absence of vulnerabilities.
 - The [privacy approval draft](privacy-policy-for-approval-20261216.md) includes a conditional minimum one-year decision-record retention requirement. Obtain qualified review of applicability. Retention automation and backup controls remain unverified.
+
+## Verified listing eligibility and moderator privacy follow-up
+
+- Banana-Test recorded migration `20261217064414_require_current_listing_eligibility`.
+  The database migration statement exactly matched the previously tested GitHub
+  SQL originally named `20261217063335_require_current_listing_eligibility.sql`.
+  The development branch now uses the database-recorded version, with identical
+  SQL. No migration was replayed and no database history was edited.
+- Staging transactional verification denied submission and price edits for an
+  account with legacy rules acceptance but without current eligibility.
+  Acceptance enabled normal price edits; an attempt with no photo remained
+  blocked. Marking a listing sold remained permitted. All temporary accounts,
+  profiles, listings and acceptance records were rolled back.
+- The moderator dashboard hides cached private data after failed actions, and
+  current and legacy moderator endpoints rejected simulated ordinary users on
+  Banana-Test. These are role simulations, not physical-device sign-ins.
+- The security advisor still reports 20 authenticated security-definer
+  warnings, one leaked-password protection warning and one private-table RLS
+  informational notice. They are not resolved by renaming a migration.
+- The existing signed Android APK predates the latest client-side privacy
+  fixes. It may be used for the already approved private test flow but is not
+  the final release binary. No paid build, production change or store upload
+  has been performed by this reconciliation.
