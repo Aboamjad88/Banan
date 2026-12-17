@@ -141,9 +141,15 @@ function ModerationQueue() {
         if (version !== generation.current) return;
         const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
         if (code === '42501') failed(error);
-        else setNotice(code === '55000' ? 'Account data or photo cleanup still exists.'
-          : code === '22023' ? 'The item changed or its photos are unavailable. Refresh before reviewing.'
-          : 'Could not save the action. Refresh before retrying.');
+        else {
+          // A failed write may also mean an expired session or lost authorization.
+          // Hide private queue contents until a new server-authorized read succeeds.
+          clear();
+          setStatus('Moderation hidden. Refresh to verify access.');
+          setNotice(code === '55000' ? 'Account data or photo cleanup still exists.'
+            : code === '22023' ? 'The item changed or its photos are unavailable. Refresh before reviewing.'
+            : 'Could not save the action. Refresh before retrying.');
+        }
       } finally {
         if (version === generation.current) { pending.current = false; setBusy(false); }
       }
