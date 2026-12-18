@@ -26,8 +26,15 @@ Development candidate only. No merge, store publication, production change or pa
 
 ## Store and privacy
 
+- [ ] Review Somalia Data Protection Act requirements for cross-border transfers and controller registration where applicable. Check Canadian privacy obligations for the operator and confirm all processor terms. See the [Somalia DPA legislation](https://dpa.gov.so/regulatory-framework/reg1) and [BC privacy guidance](https://www.oipc.bc.ca/documents/guidance-documents/1371).
 - [ ] Approve the [privacy policy](privacy-policy-for-approval-20261216.md), terms, support contact and retention targets.
 - [ ] Implement and verify deletion operations, photo cleanup, log retention and backup/restore retention. Verify provider settings and data regions before public claims.
 - [ ] Confirm public support, privacy and account-deletion URLs; prepare final screenshots from verified devices and complete age, content, data-safety and App Privacy declarations.
 - [ ] Approve the [SMS proposal](sms-provider-approval-20261217.md) before any paid messages or phone-auth activation.
 - [ ] Complete device tests and independent release review before requesting any production or store action.
+
+## Verification evidence
+
+The [safety run for 86e39f7](https://github.com/Aboamjad88/Banan/actions/runs/50242908161) passed 319 JavaScript tests, 12 isolated database suites, 8 iOS verifier tests, TypeScript, lint, Android export and unsigned iOS export/native checks. The signup guard is a candidate migration and is not deployed to Banana-Test.
+
+Banana-Test catalog and authorization checks passed for private photos, moderator denial, eligibility and chat restrictions. The messages and chats tables are in the Realtime publication. A live synthetic sign-in attempt failed because the manually created fixture had a null confirmation token. This does not establish whether normal signup works. Live delivery and actual upload/cleanup remain unverified. Temporary test records require cleanup confirmation.
