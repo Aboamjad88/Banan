@@ -7,6 +7,17 @@ const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
   const staging = process.env.EXPO_PUBLIC_SUPABASE_URL === testUrl;
+  const testflight = profile === 'ios-testflight' || process.env.BANANA_TESTFLIGHT_TARGET === 'true';
+  if (testflight) {
+    if (!staging || (profile && profile !== 'ios-testflight')) {
+      throw new Error('TestFlight requires the isolated Banana-Test iOS profile');
+    }
+    if ((process.env.EAS_BUILD_PLATFORM && process.env.EAS_BUILD_PLATFORM !== 'ios') ||
+        (process.env.EAS_BUILD === 'true' && process.env.EAS_BUILD_PLATFORM !== 'ios') ||
+        process.env.BANANA_PLAY_INTERNAL_TARGET === 'true') {
+      throw new Error('TestFlight builds are iOS only and cannot target Google Play');
+    }
+  }
   if (profile === 'play-internal' || process.env.BANANA_PLAY_INTERNAL_TARGET === 'true') {
     if (!staging || profile === 'production') throw new Error('Play internal builds require Banana-Test');
     authorizePlayInternal(process.env, __dirname);
@@ -18,7 +29,7 @@ module.exports = ({ config }) => {
       !validPhoneCaptchaConfig(process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY, process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN)) {
     throw new Error('Phone authentication requires a registered CAPTCHA site key and HTTPS origin');
   }
-  if (staging || profile === 'preview' || profile === 'simulator' || profile === 'play-internal') {
+  if (staging || testflight || profile === 'preview' || profile === 'simulator' || profile === 'play-internal') {
     if (!staging || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '')) {
       throw new Error('A Banana-Test URL and publishable key are required for preview builds');
     }

@@ -56,3 +56,30 @@ the staging bundle identifier, URL scheme, photo permission text, absence of
 camera/microphone/tracking usage descriptions, encryption declaration and icon.
 This does not verify Apple signing, provisioning, store acceptance or a
 physical-device installation.
+
+## TestFlight preparation (iOS only)
+
+The owner has created the staging Apple app record **Banana Marketplace Beta**
+and registered `com.bananamarketplace.app.staging`. The `ios-testflight` EAS
+profile uses App Store signing with the isolated preview environment and a
+separate TestFlight update channel. It does not auto-submit or auto-increment.
+Never use `production` or `play-internal` to configure these iOS credentials.
+
+Run `node mobile/scripts/verify-testflight-profile.cjs` from the repository root.
+Before using EAS, verify the authenticated Expo account/project, exact
+Banana-Test preview URL and publishable key (including comparison against the
+production values), and remaining free build quota. Configure credentials only
+from the clean reviewed development checkout, using the staging profile and
+the owner's Apple team. The owner must authenticate directly in a trusted
+session. No passwords, private signing keys or verification codes belong in
+the repository, logs or chat.
+
+From `mobile`, after supplying the verified preview environment securely:
+```sh
+npx eas-cli@latest credentials:configure-build --platform ios --profile ios-testflight
+```
+This is credential setup, not build or upload authorization. Once signing,
+exact Git SHA, all tests and free quota are verified, request separate approval
+before running a single iOS build. Verify the resulting signed IPA and bundle
+identity; upload only the approved staging artifact to the staging app record
+after separate authorization. Do not auto-submit or request public review.

@@ -46,6 +46,15 @@
       "env": {
         "BANANA_PLAY_INTERNAL_TARGET": "true"
       }
+    },
+    "ios-testflight": {
+      "extends": "preview",
+      "distribution": "store",
+      "channel": "banana-test-testflight",
+      "autoIncrement": false,
+      "env": {
+        "BANANA_TESTFLIGHT_TARGET": "true"
+      }
     }
   }
 }
