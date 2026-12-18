@@ -30,6 +30,7 @@ function verify(config, profiles) {
   assert.deepEqual(privacy.NSPrivacyTrackingDomains ?? [], []);
   const expectedTypes = ['Name', 'EmailAddress', 'UserID', 'PhotosorVideos',
     'EmailsOrTextMessages', 'OtherUserContent', 'CustomerSupport', 'OtherDataTypes'];
+  if (process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true') expectedTypes.push('PhoneNumber');
   const entries = privacy.NSPrivacyCollectedDataTypes;
   assert.equal(entries.length, expectedTypes.length);
   for (const type of expectedTypes) {

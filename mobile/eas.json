@@ -34,6 +34,18 @@
         "image": "macos-tahoe-26.6-xcode-27.2"
       },
       "channel": "production"
+    },
+    "play-internal": {
+      "extends": "preview",
+      "distribution": "store",
+      "channel": "banana-test-play-internal",
+      "autoIncrement": false,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "BANANA_PLAY_INTERNAL_TARGET": "true"
+      }
     }
   }
 }

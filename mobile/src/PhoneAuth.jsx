@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
+import { PhoneCaptcha } from './PhoneCaptcha';
 import {
   normalizePhoneNumber, PHONE_CODE_COOLDOWN_MS, phoneCooldownSeconds,
   requestPhoneCode, validPhoneCode, verifyPhoneCode,
@@ -20,6 +21,8 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
   const [phone, setPhone] = useState('+252');
   const [challengePhone, setChallengePhone] = useState('');
   const [token, setToken] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -36,7 +39,7 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
 
   async function send() {
     const number = challengePhone || normalizePhoneNumber(phone);
-    if (!enabled || pending.current || !number || (creating && !accepted) || Date.now() < cooldownUntil) return;
+    if (!enabled || pending.current || !number || !captchaToken || (creating && !accepted) || Date.now() < cooldownUntil) return;
     pending.current = true;
     setBusy(true);
     setStatus('');
@@ -45,8 +48,12 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
     const askedAt = Date.now();
     setNow(askedAt);
     setCooldownUntil(askedAt + PHONE_CODE_COOLDOWN_MS);
+    // A CAPTCHA token is single-use, even when the SMS request fails.
+    const challengeToken = captchaToken;
+    setCaptchaToken('');
+    setCaptchaAttempt(value => value + 1);
     try {
-      const canonical = await requestPhoneCode({ enabled, auth, phone: number, intent, accepted });
+      const canonical = await requestPhoneCode({ enabled, auth, phone: number, intent, accepted, captchaToken: challengeToken });
       setChallengePhone(canonical);
       setStatus('If this request is eligible, a verification code will arrive by SMS.');
     } catch {
@@ -93,19 +100,23 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
         <Link href="/privacy" style={styles.link}>Privacy Policy</Link>
       </View>
     </>}
+    <Text>The security check is provided by hCaptcha, which may process device and network information to prevent abuse.</Text>
+    <Text>{challengePhone ? 'Complete this check if you need another code.' : 'Complete the security check before requesting an SMS.'}</Text>
+    <PhoneCaptcha key={captchaAttempt} siteKey={process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY || ''}
+      origin={process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN || ''} onToken={setCaptchaToken} />
     {challengePhone ? <>
       <TextInput style={styles.input} accessibilityLabel="SMS verification code" placeholder="6-digit code"
         keyboardType="number-pad" autoComplete="one-time-code"
         maxLength={6} value={token} onChangeText={setToken} editable={!busy} />
       <Button title="Verify code" onPress={verify} disabled={busy || !validPhoneCode(token)} />
-      <Button title={seconds ? 'Resend in ' + seconds + 's' : 'Send another code'} onPress={send} disabled={busy || seconds > 0} />
+      <Button title={seconds ? 'Resend in ' + seconds + 's' : 'Send another code'} onPress={send} disabled={busy || seconds > 0 || !captchaToken} />
       <Button title="Edit phone number" disabled={busy} onPress={() => {
         setChallengePhone('');
         setToken('');
         setStatus('');
       }} />
     </> : <Button title={seconds ? 'Try again in ' + seconds + 's' : 'Send SMS code'} onPress={send}
-      disabled={busy || seconds > 0 || !normalizePhoneNumber(phone) || (creating && !accepted)} />}
+      disabled={busy || seconds > 0 || !captchaToken || !normalizePhoneNumber(phone) || (creating && !accepted)} />}
     <Button title="Back to email" onPress={onCancel} disabled={busy} />
     {status ? <Text accessibilityRole="alert">{status}</Text> : null}
   </View>;

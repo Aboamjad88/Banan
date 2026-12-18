@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import playInternal from '../mobile/scripts/verify-play-internal.cjs';
 
 const eas = JSON.parse(await readFile(new URL('../mobile/eas.json', import.meta.url), 'utf8'));
 
@@ -31,11 +32,18 @@ function assertSafePreviewProfiles(config) {
       assert.notEqual(profile.channel, 'production', name + ' must not select production update channel');
       assert.notEqual(effective.environment, 'production', name + ' must not inherit production environment');
       assert.equal(effective.environment, 'preview', name + ' must use the preview EAS environment');
-      assert.equal(effective.distribution, 'internal', name + ' must use internal distribution');
-      assert.equal(effective.android?.buildType, 'apk', name + ' must produce installable Android APKs, not store bundles');
+      if (name === 'play-internal') {
+        playInternal.verifyPlayInternal(config);
+        assert.equal(effective.distribution, 'store');
+        assert.equal(effective.android?.buildType, 'app-bundle');
+      } else {
+        assert.equal(effective.distribution, 'internal', name + ' must use internal distribution');
+        assert.equal(effective.android?.buildType, 'apk', name + ' must produce installable Android APKs');
+      }
       assert.notEqual(effective.developmentClient, true, name + ' must produce a standalone tester APK, not a development client');
       assert.equal(effective.android?.gradleCommand, undefined, name + ' must not override APK output using a custom Gradle command');
-      assert.equal(effective.channel, 'banana-test-preview', name + ' must use the isolated Banana-Test preview update channel');
+      assert.equal(effective.channel, name === 'play-internal' ? 'banana-test-play-internal' : 'banana-test-preview',
+        name + ' must use the isolated Banana-Test update channel');
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
     assert.ok(effective.autoSubmit === undefined || effective.autoSubmit === false, name + ' must not configure auto-submit in any form, including inherited settings');

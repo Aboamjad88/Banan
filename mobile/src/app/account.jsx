@@ -9,7 +9,8 @@ import { phoneAuthEnabled } from '../phoneAuth';
 import { PhoneAuth } from '../PhoneAuth';
 
 const emailRedirect = Linking.createURL('account');
-const phoneAvailable = phoneAuthEnabled(process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED, backendUrl);
+const phoneAvailable = phoneAuthEnabled(process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED, backendUrl,
+  process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY, process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN);
 
 export default function Account() {
   const session = useSession();

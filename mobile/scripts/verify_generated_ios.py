@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 
-def verify(root):
+def verify(root, phone_auth=False):
     root = Path(root)
     projects = list(root.glob("*.xcodeproj/project.pbxproj"))
     plists = list(root.glob("*/Info.plist"))
@@ -49,6 +49,8 @@ def verify(root):
             "Name", "EmailAddress", "UserID", "PhotosorVideos",
             "EmailsOrTextMessages", "OtherUserContent", "CustomerSupport", "OtherDataTypes")
     }
+    if phone_auth:
+        required_types.add("NSPrivacyCollectedDataTypePhoneNumber")
     entries = privacy.get("NSPrivacyCollectedDataTypes", [])
     by_type = {entry.get("NSPrivacyCollectedDataType"): entry for entry in entries}
     if len(by_type) != len(entries) or set(by_type) != required_types:
@@ -77,5 +79,6 @@ def verify(root):
 
 
 if __name__ == "__main__":
-    verify(sys.argv[1] if len(sys.argv) > 1 else "ios")
+    args = sys.argv[1:]
+    verify(args[0] if args else "ios", "--phone-auth" in args)
     print("Unsigned Banana-Test iOS identity, permissions, transport, privacy manifest and icon verified.")

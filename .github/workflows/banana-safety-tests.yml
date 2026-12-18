@@ -47,7 +47,9 @@ jobs:
             node "$file"
           done
       - name: Verify offline iPhone staging configuration
-        run: node mobile/scripts/verify-ios-staging.cjs
+        run: |
+          node mobile/scripts/verify-ios-staging.cjs
+          node mobile/scripts/verify-play-internal.cjs
       - name: Test generated iOS verifier
         run: python3 -m unittest discover -s tests -p ios_native_verifier_test.py
       - name: Check mobile TypeScript

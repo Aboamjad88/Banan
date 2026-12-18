@@ -1,3 +1,4 @@
+import captchaConfig from '../config/phone-captcha-config.cjs';
 import { registrationAcceptance } from './registrationEligibility.js';
 
 const TEST_URL = 'https://cfusfmmlvifkfjymhexo.supabase.co';
@@ -8,10 +9,29 @@ export const PHONE_CODE_COOLDOWN_MS = 60_000;
  * and SMS provider settings must be separately verified before activation.
  * @param {string|undefined} flag
  * @param {string|undefined} url
+ * @param {string|undefined} siteKey
+ * @param {string|undefined} origin
  */
-export function phoneAuthEnabled(flag, url) {
-  return flag === 'true' && url === TEST_URL;
+export function phoneAuthEnabled(flag, url, siteKey, origin) {
+  return flag === 'true' && url === TEST_URL && captchaConfig.validPhoneCaptchaConfig(siteKey, origin);
 }
+
+/** A short-lived in-memory retry guard. Server-side limits remain mandatory. */
+export function createPhoneRequestThrottle() {
+  /** @type {Map<string, number>} */
+  const deadlines = new Map();
+  return {
+    /** @param {string} phone @param {number} now */
+    reserve(phone, now) {
+      for (const [key, until] of deadlines) if (until <= now) deadlines.delete(key);
+      if (deadlines.has(phone) || deadlines.size >= 100) return false;
+      deadlines.set(phone, now + PHONE_CODE_COOLDOWN_MS);
+      return true;
+    },
+  };
+}
+
+const phoneRequestThrottle = createPhoneRequestThrottle();
 
 /** @param {string} raw */
 export function normalizePhoneNumber(raw) {
@@ -38,20 +58,25 @@ export function phoneCooldownSeconds(until, now) {
  * Passwordless SMS requests must explicitly select whether to create an account.
  * Signup shares the email flow's attestation, but marketplace privileges still
  * require the existing server-side, identity-bound rules/eligibility RPCs.
- * @param {{enabled: boolean, auth: Pick<AuthClient, 'signInWithOtp'>, phone: string, intent: PhoneIntent, accepted: boolean}} params
+ * @param {{enabled: boolean, auth: Pick<AuthClient, 'signInWithOtp'>, phone: string, intent: PhoneIntent, accepted: boolean, captchaToken: string, throttle?: ReturnType<typeof createPhoneRequestThrottle>}} params
  */
-export async function requestPhoneCode({ enabled, auth, phone, intent, accepted }) {
+export async function requestPhoneCode({ enabled, auth, phone, intent, accepted, captchaToken, throttle = phoneRequestThrottle }) {
   if (!enabled) throw new Error('Phone sign-in is not enabled');
   const canonical = normalizePhoneNumber(phone);
   if (!canonical || (intent !== 'signIn' && intent !== 'signUp')) throw new Error('Invalid phone request');
   const creating = intent === 'signUp';
   const acceptance = creating ? registrationAcceptance(accepted) : null;
   if (creating && !acceptance) throw new Error('Current eligibility acceptance required');
+  if (typeof captchaToken !== 'string' || !captchaToken.trim() || captchaToken.length > 4096) {
+    throw new Error('Captcha verification required');
+  }
+  if (!throttle.reserve(canonical, Date.now())) throw new Error('Please wait before requesting another code');
   const { error } = await auth.signInWithOtp({
     phone: canonical,
     options: {
       shouldCreateUser: creating,
       channel: 'sms',
+      captchaToken: captchaToken.trim(),
       ...(acceptance ? { data: acceptance } : {}),
     },
   });

@@ -1,6 +1,6 @@
 # Banana Marketplace privacy policy
 
-Approval draft prepared December 16, 2026. This policy is not published. Retention targets below require implementation and verification before publication.
+Approval draft updated December 17, 2026. This policy is not published. Retention targets below require implementation and verification before publication.
 
 ## Who operates Banana
 
@@ -8,7 +8,7 @@ Banana Marketplace is operated by Harun Warsame as an individual. Our first laun
 
 ## Information we use
 
-We use your email address and account identifier to sign you in, recover access and manage your account. You may provide a public seller name and city. Listings contain the titles, descriptions, prices, cities and photos you choose to post. Other users can see approved listings and public seller information.
+We use your email address and account identifier to sign you in, recover access and manage your account. If optional phone sign-in is enabled, we use your phone number to deliver verification codes and authenticate you. Your phone number is not shown on your public seller profile. You may provide a public seller name and city. Listings contain the titles, descriptions, prices, cities and photos you choose to post. Other users can see approved listings and public seller information.
 
 We process buyer-seller messages to deliver conversations. We also use saved listings, blocked accounts, reports, moderation decisions, account-deletion requests and support correspondence to provide preferences, safety and support. Registration records your confirmation of age and legal capacity and the versions of the terms and privacy notice you accepted. We do not collect a date of birth or government ID for this check.
 
@@ -16,13 +16,13 @@ The app lets you enter a city and select photos for listings. The current app do
 
 ## How information is shared
 
-Messages are shared with the other conversation participant. Authorized operators and moderators may access information needed to operate the service, review reports and handle account requests. Supabase provides authentication, database and storage services. Service providers may process technical connection information, logs and operational metadata. The production project's primary data region is Mumbai, India. Provider telemetry and metadata may be processed outside the selected region.
+Messages are shared with the other conversation participant. Authorized operators and moderators may access information needed to operate the service, review reports and handle account requests. Supabase provides authentication, database and storage services. Service providers may process technical connection information, logs and operational metadata. If phone sign-in is enabled, an SMS provider processes your number to deliver codes and hCaptcha may process device and network information for abuse prevention. The providers and their retention must be confirmed before activation. The production project's primary data region is Mumbai, India. Provider telemetry and metadata may be processed outside the selected region.
 
 The current app source has no advertising or analytics SDK configured. This statement must be rechecked against the final release and provider settings before publication.
 
 ## Retention and deletion
 
-You can request deletion in Account or email the support address from your account email if you cannot sign in. We verify ownership and review requests before completing deletion. A request does not immediately delete your account.
+You can request deletion in Account. If you cannot sign in, contact support. For an email account, write from the associated email address where possible. For a phone-only account, explain that you cannot access your number so support can review ownership securely. Never send an SMS code or password. We verify ownership and review requests before completing deletion. A request does not immediately delete your account.
 
 The proposed target is to remove active account, listing, photo and conversation data within 30 calendar days after a verified deletion request is approved, except for records we must retain for safety or legal reasons. Reported-message evidence and moderation records would be retained until case closure and for 90 days afterward, unless an ongoing investigation or legal requirement requires longer. Where applicable law requires information used in a decision directly affecting a person to be retained for at least one year after use, we will retain the minimum necessary decision record for that period. Minimal deletion completion records would be reviewed after 90 days. Security logs have a proposed maximum of 30 days, subject to provider settings.
 

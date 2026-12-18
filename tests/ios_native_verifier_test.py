@@ -1,3 +1,4 @@
+import datetime as dt
 import json
 import plistlib
 import struct
@@ -8,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mobile" / "scripts"))
 from verify_generated_ios import verify
+from verify_ios_signing_inputs import verify as verify_signing
 
 
 class GeneratedIosTests(unittest.TestCase):
@@ -94,6 +96,20 @@ class GeneratedIosTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify(root)
 
+    def test_phone_manifest_requires_explicit_phone_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, app, _, _ = self.fixture(root)
+            manifest = app / "PrivacyInfo.xcprivacy"
+            privacy = plistlib.loads(manifest.read_bytes())
+            phone = dict(privacy["NSPrivacyCollectedDataTypes"][0])
+            phone["NSPrivacyCollectedDataType"] = "NSPrivacyCollectedDataTypePhoneNumber"
+            privacy["NSPrivacyCollectedDataTypes"].append(phone)
+            manifest.write_bytes(plistlib.dumps(privacy))
+            with self.assertRaises(ValueError):
+                verify(root)
+            self.assertTrue(verify(root, phone_auth=True))
+
     def test_rejects_unexpected_permission_and_wrong_icon(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -109,6 +125,42 @@ class GeneratedIosTests(unittest.TestCase):
             (icons / "icon.png").write_bytes(b"invalid")
             with self.assertRaises(ValueError):
                 verify(root)
+
+
+class SigningInputsTests(unittest.TestCase):
+    def fixture(self):
+        return {
+            "TeamIdentifier": ["ABCDE12345"],
+            "ApplicationIdentifierPrefix": ["ABCDE12345"],
+            "Platform": ["iOS"],
+            "ProvisionedDevices": ["test-device"],
+            "ExpirationDate": dt.datetime(2030, 1, 1),
+            "Entitlements": {
+                "application-identifier": "ABCDE12345.com.bananamarketplace.app.staging",
+                "com.apple.developer.team-identifier": "ABCDE12345",
+                "get-task-allow": False,
+            },
+        }
+
+    def test_valid_ad_hoc_profile(self):
+        self.assertTrue(verify_signing(self.fixture(), dt.datetime(2026, 12, 17, tzinfo=dt.timezone.utc)))
+
+    def test_rejects_wrong_identity_expiry_and_unsafe_profile(self):
+        mutations = [
+            lambda p: p.update(TeamIdentifier=["OTHER12345"]),
+            lambda p: p["Entitlements"].update({"application-identifier": "ABCDE12345.*"}),
+            lambda p: p["Entitlements"].update({"application-identifier": "ABCDE12345.com.bananamarketplace.app"}),
+            lambda p: p["Entitlements"].update({"get-task-allow": True}),
+            lambda p: p.update(ProvisionedDevices=[]),
+            lambda p: p.update(ProvisionsAllDevices=True),
+            lambda p: p.update(Platform=["tvOS"]),
+            lambda p: p.update(ExpirationDate=dt.datetime(2020, 1, 1)),
+        ]
+        for mutate in mutations:
+            profile = self.fixture()
+            mutate(profile)
+            with self.assertRaises(ValueError):
+                verify_signing(profile, dt.datetime(2026, 12, 17, tzinfo=dt.timezone.utc))
 
 
 if __name__ == "__main__":

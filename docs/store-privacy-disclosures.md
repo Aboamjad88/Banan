@@ -19,6 +19,7 @@ The app is operated by Harun Warsame as an individual. The first launch market i
 | Messages | Buyer and seller conversations, reported message copies | Emails or Text Messages | Other in-app messages |
 | Saved listings, blocked accounts | Personal preferences and safety | Other User Content or Other Data | App activity and user-generated content as applicable |
 | Reports, deletion requests and moderation decisions | Safety and account management | Other User Content, User ID | Other user-generated content, User IDs |
+| Phone number and CAPTCHA data (optional staging feature) | Phone identifier for SMS authentication, plus hCaptcha device/network processing for abuse prevention when enabled | Phone Number, and review any provider-collected diagnostics or identifiers | Phone number and review provider-collected device identifiers or diagnostics; verify sharing, purpose and retention |
 | Age eligibility assertion and accepted notice versions/timestamp | Age self-attestation and Terms/Privacy acceptance; signup metadata and a separate Banana-Test database acceptance record | Other Data, User ID | Other user-generated content or other relevant data type; verify console definitions |
 
 Source review found no device-location, camera, microphone or analytics SDK call in the current mobile app. The app selects photos using the photo library. Recheck the final dependency inventory, permissions and network traffic because SDK and platform behavior may change. Public seller names and cities are entered by users. Confirm whether each data type is linked to the account and which fields are optional.
@@ -81,3 +82,7 @@ Source review found no device-location, camera, microphone or analytics SDK call
 - https://developer.apple.com/app-store/app-privacy-details/
 - https://support.google.com/googleplay/android-developer/answer/10787469
 - https://support.google.com/googleplay/android-developer/answer/10144311
+
+## Optional phone authentication
+
+The phone flow remains disabled by default. Before activation, verify the SMS and hCaptcha provider contracts, data locations, retention, Play Data safety and Apple privacy answers. The staging manifest includes Phone Number when the flag is enabled. Test the actual native binary and network traffic. Do not declare a provider or retention period as verified until reviewed.

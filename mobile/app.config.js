@@ -1,25 +1,44 @@
 // The build client receives the URL before the remote worker sets EAS_BUILD_PROFILE.
 const iosPrivacyManifest = require('./config/ios-privacy-manifest.json');
+const { authorizePlayInternal } = require('./config/play-internal-authorization.cjs');
+const { validPhoneCaptchaConfig } = require('./config/phone-captcha-config.cjs');
 const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
   const staging = process.env.EXPO_PUBLIC_SUPABASE_URL === testUrl;
+  if (profile === 'play-internal' || process.env.BANANA_PLAY_INTERNAL_TARGET === 'true') {
+    if (!staging || profile === 'production') throw new Error('Play internal builds require Banana-Test');
+    authorizePlayInternal(process.env, __dirname);
+  }
   if (process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' && (!staging || profile === 'production')) {
     throw new Error('Phone authentication is currently allowed only in Banana-Test builds');
   }
-  if (staging || profile === 'preview' || profile === 'simulator') {
+  if (process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' &&
+      !validPhoneCaptchaConfig(process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY, process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN)) {
+    throw new Error('Phone authentication requires a registered CAPTCHA site key and HTTPS origin');
+  }
+  if (staging || profile === 'preview' || profile === 'simulator' || profile === 'play-internal') {
     if (!staging || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '')) {
       throw new Error('A Banana-Test URL and publishable key are required for preview builds');
     }
   }
   if (!staging) return config;
   if (profile === 'production') throw new Error('Production cannot target Banana-Test');
+  const privacy = structuredClone(iosPrivacyManifest);
+  if (process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true') {
+    privacy.NSPrivacyCollectedDataTypes.push({
+      NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypePhoneNumber',
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: false,
+      NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+    });
+  }
   return {
     ...config,
     name: 'Banana Test',
     scheme: 'bananamarket-test',
     android: { ...config.android, package: 'com.bananamarketplace.app.staging' },
-    ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging', privacyManifests: iosPrivacyManifest },
+    ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging', privacyManifests: privacy },
   };
 };
