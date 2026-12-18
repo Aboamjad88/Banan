@@ -20,7 +20,7 @@ Review current EAS quota, signing credentials and Play Console status before
 authorizing a build. The build worker must receive the exact approved SHA and
 attestation through a separately reviewed, limited-scope handoff. Do not add
 these values to shared preview variables or bypass existing APK build gates.
-The current manual APK workflow remains unchanged.
+The worker also rejects non-Android builds. The current manual APK workflow remains unchanged.
 
 Google Play internal testing requires an owner-controlled Play Console account,
 a separate staging app entry and an approved signed AAB. Check that the
@@ -42,8 +42,7 @@ eligibility and any fees before authorizing a build.
 On a Mac, decode an existing profile locally with
 `security cms -D -i profile.mobileprovision -o profile.plist`, then run
 `python3 mobile/scripts/verify_ios_signing_inputs.py profile.plist` from the
-repository root. The script checks metadata only. Verify the certificate and
-actual signed archive with Xcode separately. Keep profiles, private keys and
+repository root. The script checks metadata only. The optional `--certificate-sha256` argument checks the intended distribution certificate against the profile. Verify the actual signed archive with Xcode separately. Keep profiles, private keys and
 device identifiers out of Git and support messages. Simulator builds require
 no device provisioning. No signing credentials were created here.
 

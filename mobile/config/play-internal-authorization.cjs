@@ -11,6 +11,7 @@ function verifyAuthorization(env, actualSha, clean) {
 
 function authorizePlayInternal(env, directory) {
   if (env.EAS_BUILD === 'true') {
+    if (env.EAS_BUILD_PLATFORM !== 'android') throw new Error('Play internal builds are Android only');
     verifyAuthorization(env, env.EAS_BUILD_GIT_COMMIT_HASH, true);
     return;
   }

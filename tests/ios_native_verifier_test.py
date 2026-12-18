@@ -1,4 +1,5 @@
 import datetime as dt
+import hashlib
 import json
 import plistlib
 import struct
@@ -133,6 +134,7 @@ class SigningInputsTests(unittest.TestCase):
             "TeamIdentifier": ["ABCDE12345"],
             "ApplicationIdentifierPrefix": ["ABCDE12345"],
             "Platform": ["iOS"],
+            "DeveloperCertificates": [b"test-certificate"],
             "ProvisionedDevices": ["test-device"],
             "ExpirationDate": dt.datetime(2030, 1, 1),
             "Entitlements": {
@@ -145,6 +147,13 @@ class SigningInputsTests(unittest.TestCase):
     def test_valid_ad_hoc_profile(self):
         self.assertTrue(verify_signing(self.fixture(), dt.datetime(2026, 12, 17, tzinfo=dt.timezone.utc)))
 
+    def test_certificate_fingerprint(self):
+        profile = self.fixture()
+        expected = hashlib.sha256(b"test-certificate").hexdigest()
+        self.assertTrue(verify_signing(profile, certificate_sha256=expected))
+        with self.assertRaises(ValueError):
+            verify_signing(profile, certificate_sha256="0" * 64)
+
     def test_rejects_wrong_identity_expiry_and_unsafe_profile(self):
         mutations = [
             lambda p: p.update(TeamIdentifier=["OTHER12345"]),
@@ -154,6 +163,7 @@ class SigningInputsTests(unittest.TestCase):
             lambda p: p.update(ProvisionedDevices=[]),
             lambda p: p.update(ProvisionsAllDevices=True),
             lambda p: p.update(Platform=["tvOS"]),
+            lambda p: p.update(DeveloperCertificates=[]),
             lambda p: p.update(ExpirationDate=dt.datetime(2020, 1, 1)),
         ]
         for mutate in mutations:

@@ -29,6 +29,7 @@ test('Play profile requires the Banana-Test URL and publishable key', () => {
   try {
     process.env.EAS_BUILD_PROFILE = 'play-internal';
     process.env.EAS_BUILD = 'true';
+    process.env.EAS_BUILD_PLATFORM = 'android';
     process.env.EAS_BUILD_GIT_COMMIT_HASH = 'a'.repeat(40);
     process.env.BANANA_PLAY_INTERNAL_APPROVED_SHA = 'a'.repeat(40);
     process.env.BANANA_PLAY_INTERNAL_ZERO_COST_CONFIRMED = 'true';
@@ -52,4 +53,13 @@ test('Play build authorization rejects missing cost confirmation, wrong SHA and 
     [{ ...env, BANANA_PLAY_INTERNAL_ZERO_COST_CONFIRMED: '' }, sha, true],
     [env, 'b'.repeat(40), true], [env, sha, false], [env, undefined, true],
   ]) assert.throws(() => verifyAuthorization(settings, actual, clean), /exact approved SHA/);
+});
+
+test('Play profile rejects iOS build workers even with matching authorization', () => {
+  const { authorizePlayInternal } = require('../mobile/config/play-internal-authorization.cjs');
+  const sha = 'a'.repeat(40);
+  assert.throws(() => authorizePlayInternal({
+    EAS_BUILD: 'true', EAS_BUILD_PLATFORM: 'ios', EAS_BUILD_GIT_COMMIT_HASH: sha,
+    BANANA_PLAY_INTERNAL_APPROVED_SHA: sha, BANANA_PLAY_INTERNAL_ZERO_COST_CONFIRMED: 'true',
+  }, '.'), /Android only/);
 });
