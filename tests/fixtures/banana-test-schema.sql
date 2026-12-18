@@ -7,7 +7,8 @@ create role supabase_storage_admin;
 create role banana_stage_runner;
 create schema auth;
 create schema storage;
-create table auth.users (id uuid primary key);
+-- Existing regression fixtures represent users who supplied the signup declaration.
+create table auth.users (id uuid primary key, raw_user_meta_data jsonb default '{"minimum_age_confirmed":true,"legal_capacity_confirmed":true,"terms_version_accepted":"2026-12-15","privacy_notice_version_acknowledged":"2026-12-15"}'::jsonb);
 create function auth.uid() returns uuid language sql stable as
 $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 -- Storage sets this operation for each API request. The fixture uses a local GUC.

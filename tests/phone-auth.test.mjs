@@ -101,8 +101,10 @@ test('phone signup sends the same age and policy self-attestation as email signu
   assert.equal(sent.options.data.terms_version_accepted, '2026-12-15');
   assert.equal(sent.options.data.privacy_notice_version_acknowledged, '2026-12-15');
   assert.ok(Number.isFinite(Date.parse(sent.options.data.minimum_age_confirmed_at)));
+  assert.equal(sent.options.data.minimum_age_confirmed, true);
+  assert.equal(sent.options.data.legal_capacity_confirmed, true);
   assert.deepEqual(Object.keys(sent.options.data).sort(), [
-    'minimum_age_confirmed_at', 'privacy_notice_version_acknowledged', 'terms_version_accepted',
+    'legal_capacity_confirmed', 'minimum_age_confirmed', 'minimum_age_confirmed_at', 'privacy_notice_version_acknowledged', 'terms_version_accepted',
   ]);
 });
 

@@ -855,7 +855,7 @@ document.addEventListener('submit',function(ev){
     var up=S.authMode==='up';
     if(up&&!document.getElementById('ageAndTerms').checked)S.err.legal=t('legalRequired');
     if(S.err.email||S.err.pass||S.err.legal){render();document.getElementById('aEmail').value=em;return}
-    var signupData={minimum_age_confirmed_at:new Date().toISOString(),terms_version_accepted:'2026-12-15',privacy_notice_version_acknowledged:'2026-12-15'};
+    var signupData={minimum_age_confirmed:true,legal_capacity_confirmed:true,minimum_age_confirmed_at:new Date().toISOString(),terms_version_accepted:'2026-12-15',privacy_notice_version_acknowledged:'2026-12-15'};
     (up?SB.auth.signUp({email:em,password:pw,options:{emailRedirectTo:SITE_URL,data:signupData}}):SB.auth.signInWithPassword({email:em,password:pw})).then(function(r){
       if(r.error){S.err={pass:t('authFail')};render();document.getElementById('aEmail').value=em;return}
       if(!r.data.session){S.reg=t('checkMail');S.authMode='in';render();return}

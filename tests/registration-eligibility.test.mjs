@@ -12,6 +12,8 @@ test('registration records only the self-attestation and notice versions, not bi
   const acceptedAt = new Date('2026-12-15T12:30:00.000Z');
   assert.deepEqual(registrationAcceptance(true, acceptedAt), {
     minimum_age_confirmed_at: '2026-12-15T12:30:00.000Z',
+    minimum_age_confirmed: true,
+    legal_capacity_confirmed: true,
     terms_version_accepted: TERMS_VERSION,
     privacy_notice_version_acknowledged: PRIVACY_NOTICE_VERSION,
   });
@@ -33,6 +35,7 @@ test('mobile and web signup require the age and Terms/Privacy attestation', () =
   assert.match(web, /if\(up&&!document\.getElementById\('ageAndTerms'\)\.checked\)/);
   assert.match(web, /terms_version_accepted:'2026-12-15'/);
   assert.match(web, /minimum_age_confirmed_at:new Date\(\)\.toISOString\(\)/);
+  assert.match(web, /minimum_age_confirmed:true,legal_capacity_confirmed:true/);
   assert.match(terms, /at least 18 years old and legally able to accept these terms/i);
   assert.match(terms, /higher age or additional consent/i);
   assert.match(privacy, /owner-approved product minimum is 18/i);

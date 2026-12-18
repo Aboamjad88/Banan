@@ -14,8 +14,8 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
       await db.exec(readFileSync(join(migrations, name), 'utf8'));
     }
     // Simulate a phone-only Auth identity with attacker-controlled signup metadata.
-    await db.exec('alter table auth.users add column email text, add column phone text, add column raw_user_meta_data jsonb');
-    await q("insert into auth.users(id,phone,raw_user_meta_data) values ($1,'252610000000','{\"age_confirmed\":true}')", [member]);
+    await db.exec('alter table auth.users add column email text, add column phone text');
+    await q("insert into auth.users(id,phone) values ($1,'252610000000')", [member]);
     await db.exec(`set role authenticated; set request.jwt.claim.sub = '${member}'`);
     assert.deepEqual(await q('select public.banana_account_eligibility_accepted() as accepted'), [{ accepted: false }]);
     await assert.rejects(q("select public.banana_accept_marketplace_rules('2026-12')"), /account eligibility/);
