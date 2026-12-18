@@ -5,9 +5,10 @@ declare
   member_id uuid := gen_random_uuid(); moderator_id uuid := gen_random_uuid(); requested timestamptz;
 begin
   begin
-    insert into auth.users (id,email) values
-      (member_id,member_id::text || '@banana-release-test.invalid'),
-      (moderator_id,moderator_id::text || '@banana-release-test.invalid');
+    insert into auth.users (id,email,raw_user_meta_data)
+    select id,id::text || '@banana-release-test.invalid',
+      '{"minimum_age_confirmed":true,"legal_capacity_confirmed":true,"terms_version_accepted":"2026-12-15","privacy_notice_version_acknowledged":"2026-12-15"}'::jsonb
+    from unnest(array[member_id,moderator_id]) as id;
     insert into banana_private.moderators (user_id) values (moderator_id);
     execute 'set local role authenticated';
     perform set_config('request.jwt.claim.sub',member_id::text,true);
