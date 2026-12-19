@@ -35,3 +35,18 @@ test('inbox renders only the server-authorized sender and timestamp, clears rows
   assert.match(source, /const hide = useCallback\(\(\) => \{\s+setItems\(\[\]\)/);
   assert.match(source, /current && started === version && isPrivateViewCurrent\(gate.current, epoch\)/);
 });
+
+test('native chat keeps the composer in the keyboard-adjusted layout below the real navigation header', () => {
+  const source = readFileSync(new URL('../mobile/src/app/chat/[id].jsx', import.meta.url), 'utf8');
+  assert.match(source, /import \{ useHeaderHeight \} from 'expo-router\/react-navigation'/);
+  assert.match(source, /const headerHeight = useHeaderHeight\(\)/);
+  assert.match(source, /<KeyboardAvoidingView style=\{styles.content\} behavior=\{Platform.OS === 'ios' \? 'padding' : undefined\}\s+keyboardVerticalOffset=\{Platform.OS === 'ios' \? headerHeight : 0\}>/);
+  assert.match(source, /paddingBottom: keyboardVisible \? 0 : Math.max\(8, insets.bottom\)/);
+  assert.match(source, /keyboardWillShow/);
+  assert.match(source, /keyboardWillHide/);
+  assert.match(source, /show.remove\(\); hide.remove\(\)/);
+  assert.match(source, /style=\{styles.messageList\}/);
+  assert.match(source, /messageList: \{ flex: 1, minHeight: 0 \}/);
+  assert.match(source, /keyboardDismissMode=\{Platform.OS === 'ios' \? 'interactive' : 'on-drag'\}/);
+  assert.match(source, /<TextInput accessibilityLabel="Message"[\s\S]*accessibilityLabel="Send message"[\s\S]*<\/KeyboardAvoidingView>/);
+});
