@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
 import { backend } from '../backend';
 import { useSession } from '../useSession';
@@ -63,15 +63,22 @@ function Threads({ userId }) {
 
   return <FlatList data={items} keyExtractor={item => item.id} contentContainerStyle={styles.content}
     refreshing={false} onRefresh={() => setRequest(value => value + 1)}
-    ListEmptyComponent={<Pressable onPress={() => setRequest(value => value + 1)}><Text>{status}</Text></Pressable>}
+    ListHeaderComponent={<Text style={styles.heading}>Messages</Text>}
+    ListEmptyComponent={<Pressable style={styles.card} onPress={() => setRequest(value => value + 1)}><Text>{status}</Text></Pressable>}
     renderItem={({ item }) => <Link href={{ pathname: '/chat/[id]', params: { id: item.id } }} asChild>
-      <Pressable style={styles.card}><Text style={styles.title}>{item.title}</Text>
-        <Text numberOfLines={1}>{item.last_text || 'Open conversation'}</Text></Pressable>
+      <Pressable style={[styles.card, styles.thread]}><View style={styles.avatar}><Text accessible={false} style={styles.avatarText}>✉</Text></View><View style={styles.threadText}><Text style={styles.title}>{item.title}</Text>
+        <Text style={styles.preview} numberOfLines={1}>{item.last_text || 'Open conversation'}</Text></View><Text accessible={false} style={styles.preview}>›</Text></Pressable>
     </Link>} />;
 }
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, backgroundColor: '#fffcf0', padding: 16, gap: 10 },
-  card: { padding: 14, backgroundColor: 'white', borderRadius: 8 },
+  heading: { fontSize: 26, fontWeight: '800', color: '#302405', marginBottom: 4 },
+  card: { padding: 14, backgroundColor: 'white', borderRadius: 14, borderWidth: 1, borderColor: '#e5d99e', marginBottom: 8 },
+  thread: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  threadText: { flex: 1, minWidth: 0 },
+  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff0a1', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#513b10', fontSize: 20 },
+  preview: { color: '#6c5b2c' },
   title: { fontWeight: '700', marginBottom: 4 },
 });
