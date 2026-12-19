@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Button, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BananaButton as Button } from '../../BananaButton';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
 
@@ -203,12 +204,12 @@ function ListingDetails({ id, userId }) {
             <Image key={url} source={{ uri: url }} style={styles.photo}
               resizeMode="contain" accessible accessibilityLabel={`Listing photo ${index + 1}`} />
           ))}
-          {saved !== null && <Button title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
-          {canReport && <Button title="Message seller" disabled={busy} onPress={openChat} />}
+          {saved !== null && <Button selected={saved} title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
+          {canReport && <Button variant="primary" title="Message seller" disabled={busy} onPress={openChat} />}
           {owner && <>
             <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />
             {!busy && <Link href={{ pathname: '/sell', params: { id } }}>Edit listing</Link>}
-            <Button title="Remove listing" onPress={removeListing} disabled={busy} />
+            <Button variant="danger" title="Remove listing" onPress={removeListing} disabled={busy} />
           </>}
           {canReport && !reported && (
             <View style={styles.report}>
@@ -235,9 +236,9 @@ function ListingDetails({ id, userId }) {
 
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 12, backgroundColor: '#fffcf0', flexGrow: 1 },
-  heading: { fontSize: 26, fontWeight: '700' },
-  price: { fontSize: 19, fontWeight: '600' },
-  report: { gap: 6, marginTop: 16 },
+  heading: { fontSize: 26, fontWeight: '800', color: '#302405' },
+  price: { fontSize: 24, fontWeight: '800', color: '#302405' },
+  report: { gap: 8, marginTop: 16, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#e5d99e', backgroundColor: '#fff' },
   input: { borderWidth: 1, borderColor: '#a48d48', borderRadius: 8, padding: 10 },
   photo: { width: '100%', aspectRatio: 1, backgroundColor: '#f4ebd0', borderRadius: 12 },
 });
