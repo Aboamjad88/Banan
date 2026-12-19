@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Linking from 'expo-linking';
-import { Link } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
+import { mayShowModeratorLink } from '../moderatorAccess';
 import { backend, backendUrl, cities } from '../backend';
 import { useSession } from '../useSession';
 import { registrationAcceptance } from '../registrationEligibility';
@@ -129,7 +130,7 @@ export default function Account() {
           <Text>{session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
           <SellerProfile key={session.user.id} userId={session.user.id} />
           <Link href="/my-listings" style={styles.link}>My listings</Link>
-          <Link href="/moderation" style={styles.link}>Moderator dashboard</Link>
+          <ModeratorLink key={session.user.id} />
           <Link href="/blocked" style={styles.link}>Blocked accounts</Link>
           <Link href="/rules" style={styles.link}>Marketplace rules</Link>
           <Button title="Sign out" disabled={busy} onPress={() => authenticate('signOut')} />
@@ -150,7 +151,7 @@ export default function Account() {
             <Pressable style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: legalAccepted }}
               onPress={() => setLegalAccepted(value => !value)} disabled={busy}>
               <Text style={styles.check}>{legalAccepted ? '☑' : '☐'}</Text>
-              <Text>I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.</Text>
+              <Text style={styles.consentText}>I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.</Text>
             </Pressable>
             <View style={styles.legalLinks}>
               <Link href="/terms" style={styles.link}>Terms of Service</Link>
@@ -173,6 +174,35 @@ export default function Account() {
       {status ? <Text accessibilityRole="alert">{status}</Text> : null}
     </ScrollView>
   );
+}
+
+// Check the existing server-authorized queue; never trust profile metadata or
+// expose report content in the account screen. The dashboard retains its own checks.
+function ModeratorLink() {
+  const [allowed, setAllowed] = useState(false);
+  useFocusEffect(useCallback(() => {
+    const client = backend;
+    if (!client) return;
+    let generation = 0;
+    let focused = true;
+    const update = (/** @type {string|null} */ state) => {
+      const version = ++generation;
+      setAllowed(false);
+      if (state !== 'active') return;
+      void mayShowModeratorLink(client).then(result => {
+        if (focused && version === generation) setAllowed(result);
+      });
+    };
+    update(AppState.currentState);
+    const listener = AppState.addEventListener('change', update);
+    return () => {
+      focused = false;
+      generation++;
+      listener.remove();
+      setAllowed(false);
+    };
+  }, []));
+  return allowed ? <Link href="/moderation" style={styles.link}>Moderator dashboard</Link> : null;
 }
 
 /** @param {{userId: string}} props */
@@ -244,7 +274,8 @@ const styles = StyleSheet.create({
   profile: { gap: 8 },
   cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   consent: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  consentText: { flex: 1, flexShrink: 1, minWidth: 0 },
   check: { fontSize: 22, lineHeight: 26 },
-  legalLinks: { flexDirection: 'row', gap: 20 },
+  legalLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
   link: { fontWeight: '700', textDecorationLine: 'underline' },
 });
