@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Button, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BananaButton as Button } from '../BananaButton';
 import * as Linking from 'expo-linking';
 import { Link, useFocusEffect } from 'expo-router';
 import { mayShowModeratorLink } from '../moderatorAccess';
@@ -126,15 +127,16 @@ export default function Account() {
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {!backend ? <Text>Connect a staging Supabase project to sign in.</Text> : signedIn && session ? (
-        <View style={styles.content}>
-          <Text>{session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
+        <View style={styles.accountBody}>
+          <Text style={styles.heading}>My account</Text>
+          <Text style={styles.muted}>{session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
           <SellerProfile key={session.user.id} userId={session.user.id} />
           <Link href="/my-listings" style={styles.link}>My listings</Link>
           <ModeratorLink key={session.user.id} />
           <Link href="/blocked" style={styles.link}>Blocked accounts</Link>
           <Link href="/rules" style={styles.link}>Marketplace rules</Link>
           <Button title="Sign out" disabled={busy} onPress={() => authenticate('signOut')} />
-          <Button title="Request account deletion" disabled={busy} onPress={requestDeletion} />
+          <Button variant="danger" title="Request account deletion" disabled={busy} onPress={requestDeletion} />
         </View>
       ) : phoneAvailable && phoneMode && !changing ? (
         <PhoneAuth key={phoneMode} auth={backend.auth} enabled={phoneAvailable} intent={phoneMode}
@@ -142,6 +144,7 @@ export default function Account() {
           onVerified={() => { setPhoneMode(null); setMode('signIn'); setLegalAccepted(false); setStatus('Signed in.'); }} />
       ) : (
         <>
+          <Text style={styles.heading}>{changing ? "New password" : mode === "signUp" ? "Join Banana" : mode === "reset" ? "Reset password" : "Welcome to Banana"}</Text>
           {!changing && <TextInput style={styles.input} accessibilityLabel="Email" placeholder="Email"
             autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} editable={!busy} />}
           {mode !== 'reset' && <TextInput style={styles.input} accessibilityLabel="Password" placeholder="Password"
@@ -158,7 +161,7 @@ export default function Account() {
               <Link href="/privacy" style={styles.link}>Privacy Policy</Link>
             </View>
           </>}
-          <Button title={label} disabled={busy || (!changing && !email.trim()) || (mode !== 'reset' && !password) || (mode === 'signUp' && !legalAccepted)}
+          <Button variant="primary" title={label} disabled={busy || (!changing && !email.trim()) || (mode !== 'reset' && !password) || (mode === 'signUp' && !legalAccepted)}
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
             {mode === 'signIn' && <Button title="Create an account" disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
@@ -252,17 +255,17 @@ function SellerProfile({ userId }) {
   }
 
   return <View style={styles.profile}>
-    <Text style={styles.link}>Public seller profile</Text>
+    <Text style={styles.sectionTitle}>Public seller profile</Text>
     {state === 'loading' ? <Text>Loading profile…</Text> : state === 'error' ?
       <Button title="Could not load profile. Retry" onPress={() => { setState('loading'); setRequest(value => value + 1); }} /> : <>
         <TextInput style={styles.input} accessibilityLabel="Public seller name" placeholder="Display name"
           value={name} onChangeText={setName} maxLength={60} editable={state === 'ready'} />
         <Text>City</Text>
         <View style={styles.cities}>
-          {cities.map(value => <Button key={value} title={value === city ? value + ' ✓' : value}
+          {cities.map(value => <Button key={value} selected={value === city} title={value === city ? value + ' ✓' : value}
             onPress={() => setCity(value)} disabled={state !== 'ready'} />)}
         </View>
-        <Button title="Save seller profile" onPress={save} disabled={state !== 'ready' || name.trim().length < 2} />
+        <Button variant="primary" title="Save seller profile" onPress={save} disabled={state !== 'ready' || name.trim().length < 2} />
       </>}
     {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
   </View>;
@@ -271,11 +274,15 @@ function SellerProfile({ userId }) {
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 14, backgroundColor: '#fffcf0', flexGrow: 1 },
   input: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#a48d48', backgroundColor: 'white' },
-  profile: { gap: 8 },
+  accountBody: { gap: 14 },
+  heading: { fontSize: 26, fontWeight: '800', color: '#302405' },
+  muted: { color: '#6c5b2c', fontSize: 14 },
+  sectionTitle: { fontWeight: '800', fontSize: 18, color: '#302405' },
+  profile: { gap: 12, backgroundColor: '#fff', borderColor: '#e5d99e', borderWidth: 1, borderRadius: 16, padding: 14 },
   cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   consent: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   consentText: { flex: 1, flexShrink: 1, minWidth: 0 },
   check: { fontSize: 22, lineHeight: 26 },
   legalLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
-  link: { fontWeight: '700', textDecorationLine: 'underline' },
+  link: { color: '#513b10', fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 8 },
 });
