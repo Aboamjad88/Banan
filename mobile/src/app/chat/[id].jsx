@@ -1,7 +1,8 @@
 import { randomUUID } from 'expo-crypto';
-import { useCallback, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { backend } from '../../backend';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
@@ -24,6 +25,13 @@ export default function Chat() {
 /** @param {{id: string, userId: string}} props */
 function Thread({ id, userId }) {
   const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const [keyboardVisible, setKeyboardVisible] = useState(Keyboard.isVisible);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const [items, setItems] = useState(/** @type {import('../../messagePages').MessageRow[]} */ ([]));
   const [older, setOlder] = useState(/** @type {import('../../messagePages').MessageRow[]} */ ([]));
   const [cursor, setCursor] = useState(/** @type {import('../../messagePages').MessageCursor|null} */ (null));
@@ -224,7 +232,9 @@ function Thread({ id, userId }) {
     ]);
   }
 
-  return <KeyboardAvoidingView style={[styles.content, { paddingBottom: Math.max(8, insets.bottom) }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+  return <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
+    <View style={[styles.content, { paddingBottom: keyboardVisible ? 0 : Math.max(8, insets.bottom) }]}>
     {peer ? <View style={styles.toolbar}>
       <View style={styles.toolbarInfo}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={20} tintColor="#513b10" /><Text style={styles.toolbarText}>Marketplace chat</Text></View>
       <Pressable accessibilityRole="button" disabled={busy} onPress={block} style={styles.block}><Text style={styles.blockText}>Block user</Text></Pressable>
@@ -233,7 +243,8 @@ function Thread({ id, userId }) {
       {notice.includes('retry') && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)} style={styles.block}><Text style={styles.blockText}>Retry</Text></Pressable>}
     </View> : null}
     <FlatList inverted data={newestFirst(older, items)} keyExtractor={item => item.id} refreshing={false}
-      contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled"
+      style={styles.messageList} contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       ListFooterComponent={cursor ? <Button title={loadingOlder ? 'Loading older messages…' : 'Load older messages'}
         disabled={loadingOlder} onPress={() => { void loadOlder(); }} /> : undefined}
       ListEmptyComponent={peer && !notice ? <View style={styles.empty}><Text style={styles.noticeText}>{archived ? 'No messages in this conversation.' : 'Start the conversation with a message.'}</Text></View> : undefined}
@@ -253,6 +264,7 @@ function Thread({ id, userId }) {
         <SymbolView name={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} size={23} tintColor="#302405" />
       </Pressable>
     </View> : null}
+    </View>
   </KeyboardAvoidingView>;
 }
 
@@ -265,6 +277,7 @@ const styles = StyleSheet.create({
   blockText: { color: '#9d2e2b', fontWeight: '600', fontSize: 13 },
   notice: { backgroundColor: '#fff0bc', padding: 12, marginHorizontal: 14, marginTop: 8, borderRadius: 10, gap: 4 },
   noticeText: { color: '#624d17', lineHeight: 20, textAlign: 'center' },
+  messageList: { flex: 1, minHeight: 0 },
   messages: { paddingHorizontal: 16, paddingVertical: 10 },
   empty: { paddingVertical: 24 },
   bubble: { backgroundColor: 'white', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 7, marginVertical: 5, borderRadius: 16, borderBottomLeftRadius: 4, alignSelf: 'flex-start', maxWidth: '88%', borderWidth: 1, borderColor: '#ece3c2' },
