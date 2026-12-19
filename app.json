@@ -9,7 +9,7 @@
     ],
     "ios": {
       "bundleIdentifier": "com.bananamarketplace.app.staging",
-      "buildNumber": "4"
+      "buildNumber": "5"
     },
     "extra": {
       "eas": {

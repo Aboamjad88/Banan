@@ -1,6 +1,0 @@
-# Local staging dashboard configuration
-/admin-config.js
-
-# Python verifier artifacts
-__pycache__/
-*.py[cod]
