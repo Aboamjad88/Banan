@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ListingBadge } from '../../ListingBadge';
 import { BananaButton as Button } from '../../BananaButton';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
@@ -32,13 +33,19 @@ function ListingDetails({ id, userId }) {
   const [reported, setReported] = useState(false);
   const [saved, setSaved] = useState(/** @type {boolean | null} */ (null));
   const [photosUnavailable, setPhotosUnavailable] = useState(false);
+  const [photosLoading, setPhotosLoading] = useState(true);
   const [request, setRequest] = useState(0);
   const focus = useRef(0);
   const requestInFlight = useRef(false);
 
   useFocusEffect(useCallback(() => {
     const current = ++focus.current;
-    if (request) setStatus('loading');
+    setStatus('loading');
+    if (request) setNotice('');
+    setListing(null);
+    setPhotosLoading(true);
+    setPhotosUnavailable(false);
+    setSaved(null);
     const client = backend;
     async function load() {
       if (!client || !id) {
@@ -56,7 +63,7 @@ function ListingDetails({ id, userId }) {
           return;
         }
         const listingData = item.data;
-        setListing(previous => ({ ...listingData, urls: previous?.urls || [] }));
+        setListing({ ...listingData, urls: [] });
         setStatus('ready');
 
         const photos = (async () => {
@@ -70,6 +77,7 @@ function ListingDetails({ id, userId }) {
         const [photoResult, favoriteResult] = await Promise.allSettled([photos, favorite]);
         if (current !== focus.current) return;
         const urls = photoResult.status === 'fulfilled' ? photoResult.value.urls : [];
+        setPhotosLoading(false);
         setPhotosUnavailable(photoResult.status === 'rejected' || urls.length !== photoResult.value.count);
         setListing(previous => previous ? { ...previous, urls } : null);
         if (favoriteResult.status === 'fulfilled' && favoriteResult.value && !favoriteResult.value.error) {
@@ -191,24 +199,26 @@ function ListingDetails({ id, userId }) {
       {status === 'loading' && <ActivityIndicator accessibilityLabel="Loading listing" />}
       {status === 'unavailable' && <Text>This listing is unavailable.</Text>}
       {status === 'error' && <Button title="Could not load listing. Retry" onPress={() => setRequest(value => value + 1)} />}
-      {listing && (
+      {status === 'ready' && listing && (
         <>
-          <Text style={styles.heading}>{listing.title}</Text>
-          <Text style={styles.price}>{priceLabel(listing.price)}{listing.sold ? ' · Sold' : ''}</Text>
+          {photosLoading ? <ActivityIndicator accessibilityLabel="Loading photos" /> : listing.urls.length
+            ? <PhotoGallery key={JSON.stringify(listing.urls)} urls={listing.urls} />
+            : !photosUnavailable && <View style={styles.noPhoto}><Text style={styles.meta}>No photo</Text></View>}
+          {photosUnavailable && <Button title="Could not load photos. Retry" onPress={() => setRequest(value => value + 1)} />}
+          <View style={styles.summary}>
+            <Text style={styles.price}>{priceLabel(listing.price)}</Text>
+            <Text style={styles.heading}>{listing.title}</Text>
+            {(owner || listing.sold) && <ListingBadge listing={listing} />}
+            <Text style={styles.meta}>{listing.city} · {listing.category}</Text>
+          </View>
           {owner && listing.banana_review_state !== 'approved' &&
             <Text>{listing.banana_review_state === 'pending' ? 'Waiting for listing review' : 'This listing was declined. Edit it to send it back for review.'}</Text>}
-          <Text>{listing.city} · {listing.category}</Text>
-          {listing.description ? <Text>{listing.description}</Text> : null}
-          {photosUnavailable && <Button title="Could not load photos. Retry" onPress={() => setRequest(value => value + 1)} />}
-          {listing.urls.map((url, index) => (
-            <Image key={url} source={{ uri: url }} style={styles.photo}
-              resizeMode="contain" accessible accessibilityLabel={`Listing photo ${index + 1}`} />
-          ))}
+          {listing.description ? <View style={styles.summary}><Text style={styles.section}>Description</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
           {saved !== null && <Button selected={saved} title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
           {canReport && <Button variant="primary" title="Message seller" disabled={busy} onPress={openChat} />}
           {owner && <>
             <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />
-            {!busy && <Link href={{ pathname: '/sell', params: { id } }}>Edit listing</Link>}
+            {!busy && <Link href={{ pathname: '/sell', params: { id } }} asChild><Pressable accessibilityRole="link" style={styles.edit}><Text style={styles.section}>Edit listing</Text></Pressable></Link>}
             <Button variant="danger" title="Remove listing" onPress={removeListing} disabled={busy} />
           </>}
           {canReport && !reported && (
@@ -234,11 +244,53 @@ function ListingDetails({ id, userId }) {
   );
 }
 
+/** @param {{urls: string[]}} props */
+function PhotoGallery({ urls }) {
+  const [width, setWidth] = useState(0);
+  const [selected, setSelected] = useState(0);
+  const scroll = useRef(/** @type {import('react').ComponentRef<typeof ScrollView>|null} */ (null));
+  const [failed, setFailed] = useState(/** @type {string[]} */ ([]));
+  /** @param {number} index */
+  function goTo(index) {
+    const next = Math.max(0, Math.min(urls.length - 1, index));
+    scroll.current?.scrollTo({ x: next * width, animated: true });
+    setSelected(next);
+  }
+  return <View style={styles.gallery} onLayout={event => {
+    const next = event.nativeEvent.layout.width;
+    if (width !== next) { setSelected(0); setWidth(next); scroll.current?.scrollTo({ x: 0, animated: false }); }
+  }}>
+    {width > 0 && <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
+      onMomentumScrollEnd={event => setSelected(Math.max(0, Math.min(urls.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}>
+      {urls.map((url, index) => <View key={url} style={[styles.photo, { width, height: Math.min(width, 380) }]}>
+        {failed.includes(url) ? <Text style={styles.meta}>Photo unavailable</Text> :
+          <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="contain"
+            onError={() => setFailed(previous => previous.includes(url) ? previous : [...previous, url])}
+            accessible accessibilityLabel={`Listing photo ${index + 1} of ${urls.length}`} />}
+      </View>)}
+    </ScrollView>}
+    {urls.length > 1 && <View style={styles.galleryControls}>
+      <Button title="Previous" disabled={selected === 0} onPress={() => goTo(selected - 1)} />
+      <Text accessibilityLiveRegion="polite" style={styles.meta}>{selected + 1} / {urls.length}</Text>
+      <Button title="Next" disabled={selected === urls.length - 1} onPress={() => goTo(selected + 1)} />
+    </View>}
+  </View>;
+}
+
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 12, backgroundColor: '#fffcf0', flexGrow: 1 },
   heading: { fontSize: 26, fontWeight: '800', color: '#302405' },
   price: { fontSize: 24, fontWeight: '800', color: '#302405' },
   report: { gap: 8, marginTop: 16, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#e5d99e', backgroundColor: '#fff' },
   input: { borderWidth: 1, borderColor: '#a48d48', borderRadius: 8, padding: 10 },
-  photo: { width: '100%', aspectRatio: 1, backgroundColor: '#f4ebd0', borderRadius: 12 },
+  gallery: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden' },
+  photo: { backgroundColor: '#f4ebd0', alignItems: 'center', justifyContent: 'center' },
+  photoImage: { width: '100%', height: '100%' },
+  noPhoto: { minHeight: 160, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff1c0', borderRadius: 14 },
+  galleryControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: 8, flexWrap: 'wrap' },
+  summary: { backgroundColor: '#fff', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#e4d79b', gap: 8 },
+  section: { fontWeight: '700', color: '#302405', fontSize: 16 },
+  meta: { color: '#6b5730', fontSize: 14 },
+  description: { color: '#302405', fontSize: 16, lineHeight: 23 },
+  edit: { padding: 12, minHeight: 44, alignItems: 'center', borderRadius: 14, borderWidth: 1, borderColor: '#e4d79b', backgroundColor: '#fff' },
 });

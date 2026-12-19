@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
-import { backend, listingFields, priceLabel } from '../backend';
+import { backend, backendUrl, listingFields, priceLabel } from '../backend';
+import { signListingPhotos } from '../listingApi';
+import { ListingBadge } from '../ListingBadge';
 import { useSession } from '../useSession';
 
 export default function MyListings() {
@@ -11,45 +13,101 @@ export default function MyListings() {
 
 /** @param {{userId: string}} props */
 function Listings({ userId }) {
-  const [items, setItems] = useState(/** @type {import('../backend').Listing[]} */ ([]));
-  const [status, setStatus] = useState('Loading…');
+  const [items, setItems] = useState(/** @type {(import('../backend').Listing & {thumbnail?: string})[]} */ ([]));
+  const [status, setStatus] = useState('loading');
   const [page, setPage] = useState(0);
+  const [request, setRequest] = useState(0);
 
   useFocusEffect(useCallback(() => {
-    if (!backend) return;
+    const client = backend;
+    if (!client) { setStatus('error'); return; }
     let current = true;
-    setStatus(page ? 'Loading older listings…' : 'Loading listings…');
-    backend.from('listings').select(listingFields).eq('seller_id', userId).eq('banana_published', true)
-      .order('created_at', { ascending: false }).order('id').range(page * 50, page * 50 + 49)
-      .then(({ data, error }) => {
+    setStatus(request ? 'refreshing' : 'loading');
+    setItems([]);
+    const load = async () => {
+      let loaded = /** @type {import('../backend').Listing[]} */ ([]);
+      try {
+        const { data, error } = await client.from('listings').select(listingFields).eq('seller_id', userId).eq('banana_published', true)
+          .order('created_at', { ascending: false }).order('id').range(page * 50, page * 50 + 49);
         if (!current) return;
-        if (error) setStatus('Could not load your listings. Reopen this screen to try again.');
-        else {
-          setItems(data);
-          setStatus(data.length ? '' : 'No listings on this page.');
-        }
-      });
+        if (error) throw error;
+        loaded = data;
+        setItems(loaded);
+        setStatus('ready');
+      } catch {
+        if (current) setStatus('error');
+        return;
+      }
+      if (!loaded.length) return;
+      try {
+        const photos = await client.from('listing_photos').select('listing_id,path')
+          .in('listing_id', loaded.map(item => item.id)).eq('position', 0);
+        if (!current || photos.error) return;
+        const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
+        if (!current) return;
+        const thumbnails = new Map(photos.data.map(photo => [photo.listing_id, urls.get(photo.path)]));
+        setItems(loaded.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
+      } catch {
+        // Keep owner listings usable even if private thumbnails are unavailable.
+      }
+    };
+    void load();
     return () => { current = false; };
-  }, [page, userId]));
+  }, [page, userId, request]));
 
-  return <FlatList contentContainerStyle={styles.content} data={items} keyExtractor={item => item.id}
+  return <FlatList contentContainerStyle={styles.content} data={status === 'ready' ? items : []} keyExtractor={item => item.id}
+    refreshing={status === 'refreshing' || status === 'loading'} onRefresh={() => setRequest(value => value + 1)}
     ListHeaderComponent={<>
-      <Link href="/sell" style={styles.link}>Post a listing</Link>
-      {status ? <Text accessibilityRole="alert">{status}</Text> : null}
+      <Link href="/sell" asChild><Pressable style={styles.primary} accessibilityRole="link"><Text style={styles.primaryText}>+ Post a listing</Text></Pressable></Link>
+      {(status === 'loading' || status === 'refreshing') && <ActivityIndicator accessibilityLabel="Loading your listings" />}
+      {status === 'error' && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)}><Text style={styles.link}>Could not load your listings. Tap to retry.</Text></Pressable>}
+      {status === 'ready' && !items.length && <Text style={styles.meta}>{page ? 'No older listings.' : 'You have not posted any listings yet.'}</Text>}
     </>}
-    ListFooterComponent={<>
+    ListFooterComponent={<View style={styles.pagination}>
       {page > 0 && <Text style={styles.link} onPress={() => setPage(value => value - 1)} accessibilityRole="button">Newer listings</Text>}
-      {items.length === 50 && !status && <Text style={styles.link} onPress={() => setPage(value => value + 1)} accessibilityRole="button">Older listings</Text>}
-    </>}
-    renderItem={({ item }) => <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
-      <Pressable style={styles.card}><Text style={styles.link}>{item.title}</Text>
-        <Text>{priceLabel(item.price)} · {item.city}{item.sold ? ' · Sold' : ''}</Text>
-        {item.banana_review_state !== 'approved' && <Text>{item.banana_review_state === 'pending' ? 'Waiting for review' : 'Declined'}</Text>}</Pressable>
-    </Link>} />;
+      {items.length === 50 && status === 'ready' && <Text style={styles.link} onPress={() => setPage(value => value + 1)} accessibilityRole="button">Older listings</Text>}
+    </View>}
+    renderItem={({ item }) => <View style={styles.card}>
+      <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
+        <Pressable style={styles.row} accessibilityRole="link">
+          <Thumbnail key={item.thumbnail || item.id} uri={item.thumbnail} />
+          <View style={styles.info}>
+            <ListingBadge listing={item} />
+            <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
+            <Text style={styles.price}>{priceLabel(item.price)}</Text>
+            <Text style={styles.meta}>{item.city} · {item.category}</Text>
+          </View>
+          <Text style={styles.chevron} accessible={false}>›</Text>
+        </Pressable>
+      </Link>
+      <Link href={{ pathname: '/sell', params: { id: item.id } }} asChild>
+        <Pressable accessibilityRole="link" style={styles.edit}><Text style={styles.link}>Edit listing</Text></Pressable>
+      </Link>
+    </View>} />;
+}
+
+/** @param {{uri?: string}} props */
+function Thumbnail({ uri }) {
+  const [failed, setFailed] = useState(false);
+  return uri && !failed ? <Image source={{ uri, cache: 'reload' }} style={styles.thumb} onError={() => setFailed(true)} accessible={false} />
+    : <View style={[styles.thumb, styles.placeholder]}><Text style={styles.placeholderText}>No photo</Text></View>;
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 10, backgroundColor: '#fffcf0', flexGrow: 1 },
-  card: { borderRadius: 8, padding: 12, backgroundColor: 'white' },
-  link: { fontWeight: '700', paddingVertical: 6 },
+  content: { padding: 16, gap: 12, backgroundColor: '#fffcf0', flexGrow: 1 },
+  primary: { backgroundColor: '#ffd321', borderRadius: 14, padding: 14, alignItems: 'center', marginBottom: 12 },
+  primaryText: { fontWeight: '800', color: '#302405', fontSize: 16 },
+  card: { borderRadius: 14, borderWidth: 1, borderColor: '#e4d79b', backgroundColor: 'white', overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 12 },
+  info: { flex: 1, gap: 5 },
+  thumb: { width: 88, height: 88, borderRadius: 10, backgroundColor: '#fff1c0' },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  placeholderText: { color: '#6b5730', fontSize: 11, fontWeight: '600' },
+  title: { fontWeight: '700', fontSize: 16, color: '#302405' },
+  price: { fontWeight: '800', fontSize: 17, color: '#302405' },
+  meta: { color: '#6b5730', fontSize: 13 },
+  chevron: { color: '#795f13', fontSize: 28 },
+  edit: { borderTopWidth: 1, borderColor: '#eee6c8', minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  link: { fontWeight: '700', color: '#624d17', paddingVertical: 6 },
+  pagination: { gap: 12, flexDirection: 'row', flexWrap: 'wrap' },
 });
