@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { backend } from '../backend';
+import { messageTime } from '../chatPresentation';
 import { useSession } from '../useSession';
 import { usePrivateView } from '../usePrivateView';
 import { isPrivateViewCurrent } from '../privateViewGate';
@@ -15,7 +16,7 @@ export default function Inbox() {
 
 /** @param {{userId: string}} props */
 function Threads({ userId }) {
-  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null}[]} */ ([]));
+  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
   const [request, setRequest] = useState(0);
   const hide = useCallback(() => {
@@ -39,7 +40,7 @@ function Threads({ userId }) {
         const chats = await client.rpc('banana_inbox', { p_limit: 100 });
         if (!current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chats.error) throw chats.error;
-        const rows = /** @type {{id: string, listing_id: string | null, last_text: string | null}[]} */ (chats.data ?? []);
+        const rows = /** @type {{id: string, listing_id: string | null, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ (chats.data ?? []);
         const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
         const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
         const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
@@ -62,23 +63,45 @@ function Threads({ userId }) {
     return () => { current = false; void client.removeChannel(channel); };
   }, [request, userId, gate]));
 
+  const loading = status === 'Loading conversations…' || status === 'Refreshing conversations…';
   return <FlatList data={items} keyExtractor={item => item.id} contentContainerStyle={styles.content}
-    refreshing={false} onRefresh={() => setRequest(value => value + 1)}
-    ListHeaderComponent={<Text style={styles.heading}>Messages</Text>}
-    ListEmptyComponent={<Pressable style={styles.card} onPress={() => setRequest(value => value + 1)}><Text>{status}</Text></Pressable>}
+    refreshing={loading} onRefresh={() => setRequest(value => value + 1)}
+    ListEmptyComponent={<View style={styles.empty}>
+      {loading ? <ActivityIndicator accessibilityLabel="Loading messages" /> : status === 'No conversations yet.' ? <>
+        <View style={styles.emptyIcon}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={38} tintColor="#513b10" /></View>
+        <Text style={styles.heading}>No messages yet</Text>
+        <Text style={styles.emptyText}>Open a listing and message the seller to start a conversation.</Text>
+        <Link href="/" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.browseText}>Browse listings</Text></Pressable></Link>
+      </> : status === 'Conversations hidden.' ? <Text style={styles.emptyText}>{status}</Text> :
+        <Pressable accessibilityRole="button" style={styles.browse} onPress={() => setRequest(value => value + 1)}><Text style={styles.browseText}>{status}</Text></Pressable>}
+    </View>}
     renderItem={({ item }) => <Link href={{ pathname: '/chat/[id]', params: { id: item.id } }} asChild>
-      <Pressable style={[styles.card, styles.thread]}><View style={styles.avatar}><SymbolView name={{ ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' }} size={22} tintColor="#513b10" /></View><View style={styles.threadText}><Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.preview} numberOfLines={1}>{item.last_text || 'Open conversation'}</Text></View><SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#6c5b2c" /></Pressable>
+      <Pressable accessibilityRole="link" style={({ pressed }) => [styles.card, styles.thread, pressed && styles.pressed]}>
+        <View style={styles.avatar}><SymbolView name={{ ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' }} size={22} tintColor="#513b10" /></View>
+        <View style={styles.threadText}>
+          <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
+          <Text style={styles.preview} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
+          {!!messageTime(item.last_at) && <Text style={styles.time}>{messageTime(item.last_at)}</Text>}
+        </View>
+        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#6c5b2c" />
+      </Pressable>
     </Link>} />;
 }
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, backgroundColor: '#fffcf0', padding: 16, gap: 10 },
-  heading: { fontSize: 26, fontWeight: '800', color: '#302405', marginBottom: 4 },
+  heading: { fontSize: 22, fontWeight: '800', color: '#302405', textAlign: 'center' },
+  empty: { alignItems: 'center', gap: 14, paddingVertical: 42, paddingHorizontal: 14 },
+  emptyIcon: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#fff0a1', alignItems: 'center', justifyContent: 'center' },
+  emptyText: { color: '#6c5b2c', textAlign: 'center', lineHeight: 22, fontSize: 15 },
+  browse: { backgroundColor: '#ffd321', borderRadius: 14, padding: 14, minHeight: 44 },
+  browseText: { color: '#302405', fontWeight: '700', textAlign: 'center' },
+  pressed: { opacity: 0.75 },
+  time: { color: '#6c5b2c', fontSize: 12, marginTop: 4 },
   card: { padding: 14, backgroundColor: 'white', borderRadius: 14, borderWidth: 1, borderColor: '#e5d99e', marginBottom: 8 },
   thread: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   threadText: { flex: 1, minWidth: 0 },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff0a1', alignItems: 'center', justifyContent: 'center' },
   preview: { color: '#6c5b2c' },
-  title: { fontWeight: '700', marginBottom: 4 },
+  title: { fontWeight: '700', marginBottom: 4, fontSize: 16, color: '#302405' },
 });
