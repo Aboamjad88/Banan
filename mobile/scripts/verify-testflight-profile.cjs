@@ -5,12 +5,13 @@ const { verify: verifyPreview } = require('./verify-preview-profile.cjs');
 
 function verifyTestFlight(config) {
   verifyPreview(config);
+  assert.equal(config.cli?.appVersionSource, 'remote', 'TestFlight requires remote build-number management');
   const profile = config.build['ios-testflight'];
   assert.deepEqual(profile, {
     extends: 'preview',
     distribution: 'store',
     channel: 'banana-test-testflight',
-    autoIncrement: false,
+    autoIncrement: true,
     env: { BANANA_TESTFLIGHT_TARGET: 'true' },
   }, 'TestFlight must use only the reviewed isolated store profile');
   assert.notEqual(config.build.preview.ios?.simulator, true);

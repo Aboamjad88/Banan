@@ -9,5 +9,9 @@
     "target": "es2022",
     "skipLibCheck": true
   },
-  "include": ["src/**/*.js", "src/**/*.jsx"]
+  "include": [
+    "src/**/*.js",
+    "src/**/*.jsx",
+    "src/**/*.d.ts"
+  ]
 }

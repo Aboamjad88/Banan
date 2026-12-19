@@ -51,7 +51,7 @@
       "extends": "preview",
       "distribution": "store",
       "channel": "banana-test-testflight",
-      "autoIncrement": false,
+      "autoIncrement": true,
       "env": {
         "BANANA_TESTFLIGHT_TARGET": "true"
       }

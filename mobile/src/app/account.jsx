@@ -193,7 +193,7 @@ function ModeratorLink() {
         if (focused && version === generation) setAllowed(result);
       });
     };
-    update(AppState.currentState);
+    update(AppState.currentState ?? null);
     const listener = AppState.addEventListener('change', update);
     return () => {
       focused = false;

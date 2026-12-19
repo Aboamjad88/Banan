@@ -15,6 +15,8 @@ test('TestFlight uses store signing, separate staging environment and no automat
     c => { c.build['ios-testflight'].distribution = 'internal'; },
     c => { c.build['ios-testflight'].channel = 'production'; },
     c => { c.build['ios-testflight'].autoSubmit = true; },
+    c => { c.build['ios-testflight'].autoIncrement = false; },
+    c => { c.cli.appVersionSource = 'local'; },
     c => { c.build['ios-testflight'].environment = 'production'; },
     c => { c.build['ios-testflight'].env = {}; },
     c => { c.build.preview.ios.simulator = true; },

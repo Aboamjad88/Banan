@@ -62,7 +62,7 @@ physical-device installation.
 The owner has created the staging Apple app record **Banana Marketplace Beta**
 and registered `com.bananamarketplace.app.staging`. The `ios-testflight` EAS
 profile uses App Store signing with the isolated preview environment and a
-separate TestFlight update channel. It does not auto-submit or auto-increment.
+separate TestFlight update channel. It does not auto-submit. The TestFlight-only profile increments the remote iOS build number on each approved build; verify the resulting number is higher than the last uploaded build before submission.
 Never use `production` or `play-internal` to configure these iOS credentials.
 
 Run `node mobile/scripts/verify-testflight-profile.cjs` from the repository root.

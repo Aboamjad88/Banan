@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import bananaLogo from '../../assets/banana-marketplace-icon.png';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl, categories, cities, listingFields, priceLabel } from '../backend';
@@ -78,7 +79,7 @@ export default function Marketplace() {
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <Image source={require('../../assets/banana-marketplace-icon.png')} style={styles.logo} accessible={false} />
+          <Image source={bananaLogo} style={styles.logo} accessible={false} />
           <Text style={styles.brand}>Banana</Text>
           <Text style={styles.country}>for Somalia</Text>
         </View>
