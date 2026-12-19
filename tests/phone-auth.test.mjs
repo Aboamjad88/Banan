@@ -128,7 +128,9 @@ test('SMS verification rejects disabled or malformed requests before contacting 
 
 test('SMS OTP is tied to the requested canonical phone and requires a resulting session', async () => {
   let sent;
-  const auth = { verifyOtp: async value => { sent = value; return { data: { session: { user: { id: 'test-user' } } }, error: null }; } };
+  const user = { id: 'test-user', phone: phone.slice(1) };
+  const session = { user, access_token: 'test-access', refresh_token: 'test-refresh' };
+  const auth = { verifyOtp: async value => { sent = value; return { data: { session, user }, error: null }; } };
   await verifyPhoneCode({ enabled: true, auth, challengePhone: phone, token: '012345' });
   assert.deepEqual(sent, { phone, token: '012345', type: 'sms' });
   for (const response of [{ data: { session: null }, error: null },
@@ -210,4 +212,43 @@ test('CAPTCHA bridge rejects malformed messages and untrusted navigation', async
   assert.equal(allowCaptchaNavigation('https://hcaptcha.com/', origin, true), false);
   assert.throws(() => captchaDocument('bad'));
   assert.match(captchaDocument(siteKey), /js.hcaptcha.com/);
+});
+
+
+test('SMS request fails closed on malformed or thrown Auth responses without leaking details', async () => {
+  const base = { enabled: true, phone, intent: 'signIn', accepted: false };
+  for (const response of [undefined, null, {}, { error: undefined }, { error: false }]) {
+    await assert.rejects(requestPhoneCode({ ...base, auth: { signInWithOtp: async () => response } }),
+      { message: 'Could not request code' });
+  }
+  await assert.rejects(requestPhoneCode({ ...base, auth: { signInWithOtp: async () => {
+    throw new Error('private provider details: ' + phone);
+  } } }), { message: 'Could not request code' });
+});
+
+test('SMS verification accepts only a complete session for the requested phone and matching Auth user', async () => {
+  const user = { id: 'test-user', phone: phone.slice(1) };
+  const session = { user, access_token: 'test-access', refresh_token: 'test-refresh' };
+  const base = { enabled: true, challengePhone: phone, token: '012345' };
+  for (const response of [
+    undefined, null, {}, { data: { session, user } },
+    { error: null, data: { session: {}, user } },
+    { error: null, data: { session, user: null } },
+    { error: null, data: { session: { ...session, access_token: '' }, user } },
+    { error: null, data: { session: { ...session, refresh_token: '' }, user } },
+    { error: null, data: { session, user: { ...user, id: 'different' } } },
+    { error: null, data: { session, user: { ...user, phone: '16045550100' } } },
+    { error: null, data: { session: { ...session, user: { ...user, phone: '16045550100' } }, user } },
+    { error: null, data: { session: { ...session, user: { ...user, phone: undefined } }, user: { ...user, phone: undefined } } },
+  ]) {
+    await assert.rejects(verifyPhoneCode({ ...base, auth: { verifyOtp: async () => response } }),
+      { message: 'Could not verify code' });
+  }
+  const internationalUser = { ...user, phone };
+  await verifyPhoneCode({ ...base, auth: { verifyOtp: async () => ({
+    error: null, data: { session: { ...session, user: internationalUser }, user: internationalUser },
+  }) } });
+  await assert.rejects(verifyPhoneCode({ ...base, auth: { verifyOtp: async () => {
+    throw new Error('private phone and OTP details');
+  } } }), { message: 'Could not verify code' });
 });

@@ -71,16 +71,22 @@ export async function requestPhoneCode({ enabled, auth, phone, intent, accepted,
     throw new Error('Captcha verification required');
   }
   if (!throttle.reserve(canonical, Date.now())) throw new Error('Please wait before requesting another code');
-  const { error } = await auth.signInWithOtp({
-    phone: canonical,
-    options: {
-      shouldCreateUser: creating,
-      channel: 'sms',
-      captchaToken: captchaToken.trim(),
-      ...(acceptance ? { data: acceptance } : {}),
-    },
-  });
-  if (error) throw new Error('Could not request code');
+  try {
+    const response = await auth.signInWithOtp({
+      phone: canonical,
+      options: {
+        shouldCreateUser: creating,
+        channel: 'sms',
+        captchaToken: captchaToken.trim(),
+        ...(acceptance ? { data: acceptance } : {}),
+      },
+    });
+    // Only an explicit successful Auth response may advance the SMS flow.
+    if (response?.error !== null) throw new Error();
+  } catch {
+    // Transport errors can contain provider details or the phone identifier.
+    throw new Error('Could not request code');
+  }
   return canonical;
 }
 
@@ -92,10 +98,23 @@ export async function requestPhoneCode({ enabled, auth, phone, intent, accepted,
 export async function verifyPhoneCode({ enabled, auth, challengePhone, token }) {
   if (!enabled || !challengePhone || normalizePhoneNumber(challengePhone) !== challengePhone ||
       !validPhoneCode(token)) throw new Error('Invalid verification request');
-  const { data, error } = await auth.verifyOtp({
-    phone: challengePhone,
-    token: token.trim(),
-    type: 'sms',
-  });
-  if (error || !data.session) throw new Error('Could not verify code');
+  try {
+    const response = await auth.verifyOtp({
+      phone: challengePhone,
+      token: token.trim(),
+      type: 'sms',
+    });
+    const session = response?.data?.session;
+    const user = response?.data?.user;
+    if (response?.error !== null || !session || !user ||
+        typeof session.access_token !== 'string' || !session.access_token.trim() ||
+        typeof session.refresh_token !== 'string' || !session.refresh_token.trim() ||
+        typeof user.id !== 'string' || !user.id || session.user?.id !== user.id ||
+        ![challengePhone, challengePhone.slice(1)].includes(user.phone ?? '') ||
+        session.user?.phone !== user.phone) throw new Error();
+  } catch {
+    // Never return raw provider/transport errors containing OTP or phone details.
+    throw new Error('Could not verify code');
+  }
 }
+
