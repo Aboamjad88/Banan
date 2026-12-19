@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BananaButton as Button } from '../BananaButton';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -153,18 +154,23 @@ function ListingForm({ seller, id }) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {ready && <>
+        <Text style={styles.heading}>{id ? "Edit your listing" : "Create a listing"}</Text>
+        <Text style={styles.label}>Item name</Text>
         <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={80} editable={!busy} />
+        <Text style={styles.label}>Price (USD)</Text>
         <TextInput style={styles.input} accessibilityLabel="Price in US dollars" placeholder="Price in US dollars" keyboardType="decimal-pad" value={price} onChangeText={setPrice} editable={!busy} />
-        <TextInput style={styles.input} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={400} multiline editable={!busy} />
-        <Text>City</Text>
+        <Text style={styles.label}>Description</Text>
+        <TextInput style={[styles.input, styles.description]} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={400} multiline editable={!busy} />
+        <Text style={styles.label}>City</Text>
         <View style={styles.choices}>
-          {cities.map(name => <Button key={name} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={busy} />)}
+          {cities.map(name => <Button key={name} selected={name === city} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={busy} />)}
         </View>
-        <Text>Category</Text>
+        <Text style={styles.label}>Category</Text>
         <View style={styles.choices}>
-          {categories.map(name => <Button key={name} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={busy} />)}
+          {categories.map(name => <Button key={name} selected={name === category} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={busy} />)}
         </View>
         {!id && <>
+          <Text style={styles.label}>Item photos (up to 4)</Text>
           <View style={styles.choices}>
             {photos.map((photo, index) => <View key={photo.uri + index}>
               <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={`Photo ${index + 1}`} />
@@ -173,7 +179,7 @@ function ListingForm({ seller, id }) {
           </View>
           <Button title={`Add photos (${photos.length}/4)`} onPress={pickPhotos} disabled={busy || photos.length >= 4} />
         </>}
-        <Button title={id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
+        <Button variant="primary" title={id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
       </>}
       {status ? <Text accessibilityRole="alert">{status}</Text> : null}
       {needsProfile ? <Link href="/account" style={styles.link}>Open account settings</Link> : null}
@@ -185,6 +191,9 @@ const styles = StyleSheet.create({
   content: { gap: 12, backgroundColor: '#fffcf0', flexGrow: 1, padding: 18 },
   link: { padding: 18, textDecorationLine: 'underline' },
   input: { borderWidth: 1, borderColor: '#a48d48', backgroundColor: '#fff', padding: 12, borderRadius: 8 },
+  heading: { fontSize: 26, fontWeight: '800', color: '#302405', marginBottom: 4 },
+  label: { fontSize: 15, fontWeight: '700', color: '#513b10' },
+  description: { minHeight: 96, textAlignVertical: 'top' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   photo: { width: 104, height: 104, borderRadius: 8 },
 });
