@@ -8,10 +8,12 @@ import { backend, backendUrl, categories, cities, listingFields, priceLabel } fr
 import { signListingPhotos } from '../listingApi';
 
 import { listingPage, pageRange } from '../marketplacePage';
+import { browseGrid, GRID_PADDING, GRID_GAP } from '../browseGrid';
 
 export default function Marketplace() {
   const { fontScale, width } = useWindowDimensions();
-  const columns = width >= 320 && fontScale < 1.6 ? 2 : 1;
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const { columns, cardWidth } = browseGrid(measuredWidth || width, fontScale);
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
   const [category, setCategory] = useState('');
@@ -117,7 +119,7 @@ export default function Marketplace() {
           </Pressable>
         </ScrollView>
       </View>
-      <View style={styles.results}>
+      <View style={styles.results} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
         {status === 'loading' && <ActivityIndicator accessibilityLabel="Loading listings" />}
         {status === 'configuration' && <Text>Connect a staging Supabase project to load listings.</Text>}
         {status === 'error' && (
@@ -138,8 +140,8 @@ export default function Marketplace() {
             </View>}
             renderItem={({ item }) => (
               <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
-                <Pressable style={[styles.card, columns > 1 ? styles.halfCard : styles.fullCard]} accessibilityRole="link">
-                  <ListingPhoto thumbnail={item.thumbnail} />
+                <Pressable style={[styles.card, { width: cardWidth }]} accessibilityRole="link">
+                  <ListingPhoto thumbnail={item.thumbnail} size={cardWidth} />
                   <View style={styles.description}>
                     <Text style={styles.price}>{priceLabel(item.price)}</Text>
                     <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
@@ -169,37 +171,36 @@ export default function Marketplace() {
   );
 }
 
-/** @param {{thumbnail?: string}} props */
-function ListingPhoto({ thumbnail }) {
+/** @param {{thumbnail?: string, size: number}} props */
+function ListingPhoto({ thumbnail, size }) {
   const [failedUrl, setFailedUrl] = useState('');
   return thumbnail && thumbnail !== failedUrl
-    ? <Image source={{ uri: thumbnail }} style={styles.thumbnail} resizeMode="cover" accessible={false}
+    ? <Image source={{ uri: thumbnail }} style={[styles.thumbnail, { height: size }]} resizeMode="cover" accessible={false}
         onError={() => setFailedUrl(thumbnail)} />
-    : <View style={styles.placeholder}><Text style={styles.placeholderText}>No photo</Text></View>;
+    : <View style={[styles.placeholder, { height: size }]}><Text style={styles.placeholderIcon}>▧</Text><Text style={styles.placeholderText}>No photo</Text></View>;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#fffbed' },
-  header: { backgroundColor: '#ffd321', borderBottomLeftRadius: 22, borderBottomRightRadius: 22, padding: 16, gap: 12 },
+  header: { backgroundColor: '#ffd321', borderBottomLeftRadius: 22, borderBottomRightRadius: 22, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 9 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: { width: 38, height: 38, borderRadius: 9 },
-  brand: { color: '#302405', fontWeight: '900', fontSize: 28, flexShrink: 1 },
+  logo: { width: 30, height: 30, borderRadius: 9 },
+  brand: { color: '#302405', fontWeight: '900', fontSize: 25, flexShrink: 1 },
   country: { marginLeft: 'auto', color: '#513b10', flexShrink: 1, textAlign: 'right' },
-  input: { borderWidth: 2, borderColor: '#342800', borderRadius: 16, padding: 14, backgroundColor: '#fffbed', color: '#302405', fontSize: 16 },
-  filterArea: { paddingTop: 12, gap: 10 },
+  input: { borderWidth: 2, borderColor: '#342800', borderRadius: 16, padding: 11, backgroundColor: '#fffbed', color: '#302405', fontSize: 16 },
+  filterArea: { paddingTop: 10, gap: 8, flexShrink: 0 },
   filters: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 2 },
-  filter: { backgroundColor: '#fff2ae', borderRadius: 22, borderWidth: 1, borderColor: '#e8d98c', paddingHorizontal: 14, paddingVertical: 9 },
+  filter: { backgroundColor: '#fff2ae', borderRadius: 22, borderWidth: 1, borderColor: '#e8d98c', paddingHorizontal: 12, paddingVertical: 8 },
   selected: { backgroundColor: '#ffdb35', borderColor: '#493600' },
   filterText: { color: '#302405', fontWeight: '600' },
-  results: { flex: 1, paddingTop: 8 },
-  listContent: { paddingHorizontal: 14, paddingBottom: 14 },
-  gridRow: { gap: 10, alignItems: 'flex-start' },
+  results: { flex: 1, minWidth: 0, paddingTop: 4 },
+  listContent: { paddingHorizontal: GRID_PADDING, paddingBottom: 14 },
+  gridRow: { gap: GRID_GAP, alignItems: 'flex-start' },
   count: { color: '#6c5b2c', paddingVertical: 8 },
-  card: { backgroundColor: 'white', borderRadius: 14, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#e5d99e' },
-  halfCard: { flexBasis: '48%', flexGrow: 0, flexShrink: 1 },
-  fullCard: { width: '100%' },
-  thumbnail: { width: '100%', aspectRatio: 1, backgroundColor: '#fff3bf' },
-  placeholder: { width: '100%', aspectRatio: 1, backgroundColor: '#ffe57a', alignItems: 'center', justifyContent: 'center' },
+  card: { flexGrow: 0, flexShrink: 0, backgroundColor: 'white', borderRadius: 14, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#e5d99e' },
+  thumbnail: { width: '100%', backgroundColor: '#fff3bf' },
+  placeholder: { width: '100%', backgroundColor: '#ffe57a', alignItems: 'center', justifyContent: 'center' },
+  placeholderIcon: { fontSize: 30, color: '#735a19', marginBottom: 4 },
   placeholderText: { color: '#513b10', fontWeight: '600' },
   description: { padding: 10, gap: 5 },
   price: { color: '#302405', fontSize: 19, fontWeight: '900' },
