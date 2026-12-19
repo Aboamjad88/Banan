@@ -26,3 +26,21 @@ test('native cards and photo placeholders use explicit measured dimensions', () 
   assert.match(source, /styles.placeholder, \{ height: size \}/);
   assert.doesNotMatch(source, /flexBasis: '48%'/);
 });
+
+test('fixed card wrapper owns sizing and the favorite action is separate from opening details', () => {
+  const source = readFileSync(new URL('../mobile/src/app/index.jsx', import.meta.url), 'utf8');
+  assert.match(source, /<View style=\{\[styles.card, \{ width: cardWidth \}\]\}>\s*<Pressable/);
+  assert.match(source, /<\/Pressable>\s*<FavoriteButton/);
+  assert.match(source, /query.delete\(\).eq\('user_id', userId\).eq\('listing_id', listingId\)/);
+  assert.match(source, /query.insert\(\{ user_id: userId, listing_id: listingId \}\)/);
+  assert.match(source, /if \(!userId\) \{ router.push\('\/account'\); return; \}/);
+});
+
+test('account displays compact profile and selling starts with removable photos', () => {
+  const account = readFileSync(new URL('../mobile/src/app/account.jsx', import.meta.url), 'utf8');
+  const sell = readFileSync(new URL('../mobile/src/app/sell.jsx', import.meta.url), 'utf8');
+  assert.match(account, /!editing \? <>/);
+  assert.match(account, /title="Edit seller profile"/);
+  assert.match(sell, /accessibilityLabel=\{\x60Remove photo \$\{index \+ 1\}\x60\}/);
+  assert.ok(sell.indexOf('Photos ({photos.length}/4)') < sell.indexOf('placeholder="Title"'));
+});

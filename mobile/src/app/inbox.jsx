@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { backend } from '../backend';
 import { useSession } from '../useSession';
 import { usePrivateView } from '../usePrivateView';
@@ -66,8 +67,8 @@ function Threads({ userId }) {
     ListHeaderComponent={<Text style={styles.heading}>Messages</Text>}
     ListEmptyComponent={<Pressable style={styles.card} onPress={() => setRequest(value => value + 1)}><Text>{status}</Text></Pressable>}
     renderItem={({ item }) => <Link href={{ pathname: '/chat/[id]', params: { id: item.id } }} asChild>
-      <Pressable style={[styles.card, styles.thread]}><View style={styles.avatar}><Text accessible={false} style={styles.avatarText}>✉</Text></View><View style={styles.threadText}><Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.preview} numberOfLines={1}>{item.last_text || 'Open conversation'}</Text></View><Text accessible={false} style={styles.preview}>›</Text></Pressable>
+      <Pressable style={[styles.card, styles.thread]}><View style={styles.avatar}><SymbolView name={{ ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' }} size={22} tintColor="#513b10" /></View><View style={styles.threadText}><Text style={styles.title}>{item.title}</Text>
+        <Text style={styles.preview} numberOfLines={1}>{item.last_text || 'Open conversation'}</Text></View><SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#6c5b2c" /></Pressable>
     </Link>} />;
 }
 
@@ -78,7 +79,6 @@ const styles = StyleSheet.create({
   thread: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   threadText: { flex: 1, minWidth: 0 },
   avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff0a1', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#513b10', fontSize: 20 },
   preview: { color: '#6c5b2c' },
   title: { fontWeight: '700', marginBottom: 4 },
 });

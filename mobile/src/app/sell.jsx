@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import { BananaButton as Button } from '../BananaButton';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -155,6 +156,23 @@ function ListingForm({ seller, id }) {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {ready && <>
         <Text style={styles.heading}>{id ? "Edit your listing" : "Create a listing"}</Text>
+        {!id && <View style={styles.photoSection}>
+          <Text style={styles.label}>Photos ({photos.length}/4)</Text>
+          <Text style={styles.hint}>Add at least one clear photo. The first is your cover.</Text>
+          <View style={styles.choices}>
+            {photos.map((photo, index) => <View style={styles.photoSlot} key={photo.uri + index}>
+              <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={`Photo ${index + 1}`} />
+              <Pressable style={styles.removePhoto} accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`}
+                disabled={busy} onPress={() => setPhotos(p => p.filter((_photo, i) => i !== index))}>
+                <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor="#302405" />
+              </Pressable>
+            </View>)}
+            {photos.length < 4 && <Pressable style={styles.addPhoto} accessibilityRole="button" accessibilityLabel="Add photos" disabled={busy} onPress={pickPhotos}>
+              <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} size={28} tintColor="#513b10" />
+              <Text style={styles.label}>Add photos</Text>
+            </Pressable>}
+          </View>
+        </View>}
         <Text style={styles.label}>Item name</Text>
         <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={80} editable={!busy} />
         <Text style={styles.label}>Price (USD)</Text>
@@ -169,16 +187,6 @@ function ListingForm({ seller, id }) {
         <View style={styles.choices}>
           {categories.map(name => <Button key={name} selected={name === category} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={busy} />)}
         </View>
-        {!id && <>
-          <Text style={styles.label}>Item photos (up to 4)</Text>
-          <View style={styles.choices}>
-            {photos.map((photo, index) => <View key={photo.uri + index}>
-              <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={`Photo ${index + 1}`} />
-              <Button title={`Remove photo ${index + 1}`} disabled={busy} onPress={() => setPhotos(p => p.filter((_photo, i) => i !== index))} />
-            </View>)}
-          </View>
-          <Button title={`Add photos (${photos.length}/4)`} onPress={pickPhotos} disabled={busy || photos.length >= 4} />
-        </>}
         <Button variant="primary" title={id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
       </>}
       {status ? <Text accessibilityRole="alert">{status}</Text> : null}
@@ -195,5 +203,10 @@ const styles = StyleSheet.create({
   label: { fontSize: 15, fontWeight: '700', color: '#513b10' },
   description: { minHeight: 96, textAlignVertical: 'top' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  photo: { width: 104, height: 104, borderRadius: 8 },
+  photoSection: { backgroundColor: 'white', borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: '#e5d99e' },
+  hint: { color: '#6c5b2c', fontSize: 14 },
+  photoSlot: { width: 104, height: 112, position: 'relative' },
+  photo: { width: 104, height: 112, borderRadius: 12 },
+  addPhoto: { width: 104, minHeight: 112, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#a48d48', backgroundColor: '#fff8d9', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 6 },
+  removePhoto: { position: 'absolute', top: 3, right: 3, width: 44, height: 44, borderRadius: 22, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
 });

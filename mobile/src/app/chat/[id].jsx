@@ -1,8 +1,9 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Button, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend } from '../../backend';
+import { BananaButton as Button } from '../../BananaButton';
 import { sendChatMessage } from '../../chatApi';
 import { fetchMessagePage, refreshMessageHistory } from '../../messagePages';
 import { useSession } from '../../useSession';
@@ -233,16 +234,16 @@ function Thread({ id, userId }) {
     {archived ? <Text>This listing was removed. You can still read the conversation.</Text> : peer ? <View style={styles.compose}>
       <TextInput accessibilityLabel="Message" placeholder="Message" style={styles.input}
         value={text} onChangeText={setText} editable={!busy} maxLength={1000} multiline />
-      <Button title="Send" onPress={send} disabled={busy || !text.trim()} />
+      <Button variant="primary" title="Send" onPress={send} disabled={busy || !text.trim()} />
     </View> : null}
   </KeyboardAvoidingView>;
 }
 
 const styles = StyleSheet.create({
   content: { flex: 1, padding: 16, backgroundColor: '#fffcf0' },
-  bubble: { backgroundColor: 'white', padding: 10, marginVertical: 4, borderRadius: 8, alignSelf: 'flex-start', maxWidth: '85%' },
+  bubble: { backgroundColor: 'white', padding: 12, marginVertical: 5, borderRadius: 16, borderBottomLeftRadius: 4, alignSelf: 'flex-start', maxWidth: '85%' },
   report: { marginTop: 8, textDecorationLine: 'underline', color: '#513b10' },
-  own: { backgroundColor: '#fff3bf', alignSelf: 'flex-end' },
-  compose: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: { flex: 1, minHeight: 44, backgroundColor: 'white', borderColor: '#a48d48', borderWidth: 1, borderRadius: 8, padding: 8 },
+  own: { backgroundColor: '#ffdf63', alignSelf: 'flex-end', borderBottomLeftRadius: 16, borderBottomRightRadius: 4 },
+  compose: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: 1, borderColor: '#e5d99e' },
+  input: { flex: 1, minHeight: 44, backgroundColor: 'white', borderColor: '#a48d48', borderWidth: 1, borderRadius: 20, padding: 12, maxHeight: 120 },
 });

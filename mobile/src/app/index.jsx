@@ -1,16 +1,19 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import bananaLogo from '../../assets/banana-marketplace-icon.png';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { backend, backendUrl, categories, cities, listingFields, priceLabel } from '../backend';
 
 import { signListingPhotos } from '../listingApi';
 
 import { listingPage, pageRange } from '../marketplacePage';
 import { browseGrid, GRID_PADDING, GRID_GAP } from '../browseGrid';
+import { SymbolView } from 'expo-symbols';
+import { useSession } from '../useSession';
 
 export default function Marketplace() {
+  const userId = useSession()?.user.id;
   const { fontScale, width } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const { columns, cardWidth } = browseGrid(measuredWidth || width, fontScale);
@@ -139,8 +142,8 @@ export default function Marketplace() {
               {hasOlder && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(page + 1)}>Older</Text>}
             </View>}
             renderItem={({ item }) => (
-              <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
-                <Pressable style={[styles.card, { width: cardWidth }]} accessibilityRole="link">
+              <View style={[styles.card, { width: cardWidth }]}>
+                <Pressable style={styles.cardBody} accessibilityRole="link" onPress={() => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}>
                   <ListingPhoto thumbnail={item.thumbnail} size={cardWidth} />
                   <View style={styles.description}>
                     <Text style={styles.price}>{priceLabel(item.price)}</Text>
@@ -148,27 +151,86 @@ export default function Marketplace() {
                     <Text style={styles.meta}>{item.city}{item.sold ? ' · Sold' : ''}</Text>
                   </View>
                 </Pressable>
-              </Link>
+                <FavoriteButton key={(userId || 'visitor') + '/' + item.id} userId={userId} listingId={item.id} />
+              </View>
             )}
           />
         )}
       </View>
       <View style={styles.nav}>
         <View style={styles.navItem} accessibilityRole="tab" accessibilityState={{ selected: true }}>
-          <Text style={[styles.navIcon, styles.navSelected]}>⌂</Text><Text style={styles.navLabel}>Browse</Text>
+          <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: "house.fill", android: "home", web: "home" }} tintColor="#302405" size={23} /></View><Text style={styles.navLabel}>Browse</Text>
         </View>
         <Link href="/sell" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <Text style={[styles.navIcon, styles.navSelected]}>+</Text><Text style={styles.navLabel}>Sell</Text>
+          <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: "plus", android: "add", web: "add" }} tintColor="#302405" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
         </Pressable></Link>
         <Link href="/inbox" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <Text style={styles.navIcon}>▤</Text><Text style={styles.navLabel}>Messages</Text>
+          <View style={styles.navIcon}><SymbolView name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }} tintColor="#302405" size={23} /></View><Text style={styles.navLabel}>Messages</Text>
         </Pressable></Link>
         <Link href="/account" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <Text style={styles.navIcon}>◉</Text><Text style={styles.navLabel}>Me</Text>
+          <View style={styles.navIcon}><SymbolView name={{ ios: "person.crop.circle", android: "account_circle", web: "account_circle" }} tintColor="#302405" size={23} /></View><Text style={styles.navLabel}>Me</Text>
         </Pressable></Link>
       </View>
     </SafeAreaView>
   );
+}
+
+/** @param {{userId?: string, listingId: string}} props */
+function FavoriteButton({ userId, listingId }) {
+  const [saved, setSaved] = useState(/** @type {boolean|null} */ (null));
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const active = useRef(false);
+  const generation = useRef(0);
+  const loadSaved = useCallback(async () => {
+    const client = backend;
+    const epoch = ++generation.current;
+    setSaved(null);
+    if (!client || !userId) return;
+    try {
+      const { data, error } = await client.from('favorites').select('listing_id')
+        .eq('user_id', userId).eq('listing_id', listingId).maybeSingle();
+      if (!error && epoch === generation.current && active.current) setSaved(Boolean(data));
+    } catch { /* The listing detail remains available. */ }
+  }, [userId, listingId]);
+
+  useFocusEffect(useCallback(() => {
+    active.current = true;
+    setBusy(pending.current);
+    void loadSaved();
+    return () => { active.current = false; generation.current++; };
+  }, [loadSaved]));
+
+  async function toggle() {
+    if (!userId) { router.push('/account'); return; }
+    const client = backend;
+    if (!client || pending.current || saved === null) return;
+    const epoch = generation.current;
+    pending.current = true;
+    setBusy(true);
+    try {
+      const query = client.from('favorites');
+      const { error } = saved
+        ? await query.delete().eq('user_id', userId).eq('listing_id', listingId)
+        : await query.insert({ user_id: userId, listing_id: listingId });
+      if (error && (saved || error.code !== '23505')) throw error;
+      if (epoch === generation.current) setSaved(!saved);
+    } catch {
+      if (epoch === generation.current) Alert.alert('Could not update saved listing', 'Please try again.');
+    } finally {
+      pending.current = false;
+      if (active.current) {
+        setBusy(false);
+        if (epoch !== generation.current) void loadSaved();
+      }
+    }
+  }
+  return <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save listing'}
+    accessibilityState={{ selected: saved === true, disabled: busy || Boolean(userId && saved === null) }}
+    disabled={busy || Boolean(userId && saved === null)} style={styles.favorite} onPress={toggle}>
+    <SymbolView name={saved ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' } : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
+      size={21} tintColor={saved ? '#a12828' : '#302405'} />
+  </Pressable>;
 }
 
 /** @param {{thumbnail?: string, size: number}} props */
@@ -177,7 +239,7 @@ function ListingPhoto({ thumbnail, size }) {
   return thumbnail && thumbnail !== failedUrl
     ? <Image source={{ uri: thumbnail }} style={[styles.thumbnail, { height: size }]} resizeMode="cover" accessible={false}
         onError={() => setFailedUrl(thumbnail)} />
-    : <View style={[styles.placeholder, { height: size }]}><Text style={styles.placeholderIcon}>▧</Text><Text style={styles.placeholderText}>No photo</Text></View>;
+    : <View style={[styles.placeholder, { height: size }]}><SymbolView name={{ ios: "photo", android: "image", web: "image" }} size={30} tintColor="#8b7948" /><Text style={styles.placeholderText}>No photo</Text></View>;
 }
 
 const styles = StyleSheet.create({
@@ -195,21 +257,22 @@ const styles = StyleSheet.create({
   filterText: { color: '#302405', fontWeight: '600' },
   results: { flex: 1, minWidth: 0, paddingTop: 4 },
   listContent: { paddingHorizontal: GRID_PADDING, paddingBottom: 14 },
-  gridRow: { gap: GRID_GAP, alignItems: 'flex-start' },
+  gridRow: { gap: GRID_GAP, alignItems: 'stretch' },
   count: { color: '#6c5b2c', paddingVertical: 8 },
-  card: { flexGrow: 0, flexShrink: 0, backgroundColor: 'white', borderRadius: 14, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#e5d99e' },
+  card: { flexGrow: 0, flexShrink: 0, minWidth: 0, backgroundColor: 'white', borderRadius: 14, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#e5d99e' },
+  cardBody: { flex: 1, minWidth: 0 },
+  favorite: { position: 'absolute', top: 8, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#fff', borderWidth: 1, borderColor: '#eadfb3' },
   thumbnail: { width: '100%', backgroundColor: '#fff3bf' },
-  placeholder: { width: '100%', backgroundColor: '#ffe57a', alignItems: 'center', justifyContent: 'center' },
-  placeholderIcon: { fontSize: 30, color: '#735a19', marginBottom: 4 },
+  placeholder: { width: '100%', backgroundColor: '#fff2bf', alignItems: 'center', justifyContent: 'center' },
   placeholderText: { color: '#513b10', fontWeight: '600' },
-  description: { padding: 10, gap: 5 },
+  description: { padding: 10, gap: 4, flex: 1, minWidth: 0 },
   price: { color: '#302405', fontSize: 19, fontWeight: '900' },
-  title: { color: '#302405', fontSize: 15, fontWeight: '600' },
+  title: { color: '#302405', fontSize: 15, fontWeight: '600', flexGrow: 1 },
   meta: { color: '#6c5b2c', fontSize: 13 },
   link: { color: '#684d00', fontWeight: '700', padding: 10 },
   nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: '#d9c77d', backgroundColor: 'white', paddingVertical: 8, paddingHorizontal: 4 },
   navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48 },
-  navIcon: { fontSize: 22, lineHeight: 28, fontWeight: '700', color: '#302405', textAlign: 'center', minWidth: 46, borderRadius: 14, overflow: 'hidden' },
+  navIcon: { width: 46, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
   navSelected: { backgroundColor: '#ffd321' },
   navLabel: { fontWeight: '600', fontSize: 13, color: '#513b10', textAlign: 'center' },
 });

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import { BananaButton as Button } from '../BananaButton';
 import * as Linking from 'expo-linking';
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { mayShowModeratorLink } from '../moderatorAccess';
 import { backend, backendUrl, cities } from '../backend';
 import { useSession } from '../useSession';
@@ -131,10 +132,13 @@ export default function Account() {
           <Text style={styles.heading}>My account</Text>
           <Text style={styles.muted}>{session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
           <SellerProfile key={session.user.id} userId={session.user.id} />
-          <Link href="/my-listings" style={styles.link}>My listings</Link>
-          <ModeratorLink key={session.user.id} />
-          <Link href="/blocked" style={styles.link}>Blocked accounts</Link>
-          <Link href="/rules" style={styles.link}>Marketplace rules</Link>
+          <View style={styles.menu}>
+            <AccountRow title="My listings" icon={{ ios: "tag", android: "sell", web: "sell" }} onPress={() => router.push("/my-listings")} />
+            <AccountRow title="Saved listings" icon={{ ios: "heart", android: "favorite_border", web: "favorite_border" }} onPress={() => router.push("/saved")} />
+            <ModeratorLink key={session.user.id} />
+            <AccountRow title="Blocked accounts" icon={{ ios: "hand.raised", android: "block", web: "block" }} onPress={() => router.push("/blocked")} />
+            <AccountRow title="Marketplace rules" icon={{ ios: "doc.text", android: "description", web: "description" }} onPress={() => router.push("/rules")} />
+          </View>
           <Button title="Sign out" disabled={busy} onPress={() => authenticate('signOut')} />
           <Button variant="danger" title="Request account deletion" disabled={busy} onPress={requestDeletion} />
         </View>
@@ -205,11 +209,21 @@ function ModeratorLink() {
       setAllowed(false);
     };
   }, []));
-  return allowed ? <Link href="/moderation" style={styles.link}>Moderator dashboard</Link> : null;
+  return allowed ? <Link href="/moderation" style={styles.menuLink}>Moderator dashboard</Link> : null;
+}
+
+/** @param {{title: string, icon: import('react').ComponentProps<typeof SymbolView>['name'], onPress: () => void}} props */
+function AccountRow({ title, icon, onPress }) {
+  return <Pressable style={styles.menuRow} accessibilityRole="link" onPress={onPress}>
+    <SymbolView name={icon} size={22} tintColor="#513b10" />
+    <Text style={styles.menuText}>{title}</Text>
+    <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#806e3d" />
+  </Pressable>;
 }
 
 /** @param {{userId: string}} props */
 function SellerProfile({ userId }) {
+  const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [city, setCity] = useState('Bosaso');
   const [state, setState] = useState('loading');
@@ -228,6 +242,9 @@ function SellerProfile({ userId }) {
         if (data) {
           setName(data.name);
           setCity(cities.includes(data.city) ? data.city : 'Bosaso');
+          setEditing(false);
+        } else {
+          setEditing(true);
         }
         setState('ready');
       }, () => { if (active) setState('error'); });
@@ -245,6 +262,8 @@ function SellerProfile({ userId }) {
       const { data, error } = await client.from('profiles')
         .upsert({ id: userId, name: displayName, city }, { onConflict: 'id' }).select('id').single();
       if (error || data?.id !== userId) throw error || new Error('Profile save not confirmed');
+      setName(displayName);
+      setEditing(false);
       setNotice('Seller profile saved.');
     } catch {
       setNotice('Could not save your seller profile. Try again.');
@@ -255,9 +274,15 @@ function SellerProfile({ userId }) {
   }
 
   return <View style={styles.profile}>
-    <Text style={styles.sectionTitle}>Public seller profile</Text>
     {state === 'loading' ? <Text>Loading profile…</Text> : state === 'error' ?
-      <Button title="Could not load profile. Retry" onPress={() => { setState('loading'); setRequest(value => value + 1); }} /> : <>
+      <Button title="Could not load profile. Retry" onPress={() => { setState('loading'); setRequest(value => value + 1); }} /> : !editing ? <>
+        <View style={styles.profileHeader}>
+          <View style={styles.avatar}><Text style={styles.initial}>{name.trim().slice(0, 1).toUpperCase() || '?'}</Text></View>
+          <View style={styles.profileCopy}><Text style={styles.sectionTitle}>{name}</Text><Text style={styles.muted}>{city} · Seller profile</Text></View>
+        </View>
+        <Button title="Edit seller profile" onPress={() => { setEditing(true); setNotice(''); }} />
+      </> : <>
+        <Text style={styles.sectionTitle}>Public seller profile</Text>
         <TextInput style={styles.input} accessibilityLabel="Public seller name" placeholder="Display name"
           value={name} onChangeText={setName} maxLength={60} editable={state === 'ready'} />
         <Text>City</Text>
@@ -274,7 +299,15 @@ function SellerProfile({ userId }) {
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 14, backgroundColor: '#fffcf0', flexGrow: 1 },
   input: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#a48d48', backgroundColor: 'white' },
-  accountBody: { gap: 14 },
+  accountBody: { gap: 12 },
+  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#ffd321', alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 26, fontWeight: '800', color: '#302405' },
+  profileCopy: { flex: 1, minWidth: 0, gap: 4 },
+  menu: { borderRadius: 16, borderWidth: 1, borderColor: '#e5d99e', backgroundColor: 'white', paddingHorizontal: 14 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 12 },
+  menuText: { flex: 1, color: '#302405', fontSize: 16, fontWeight: '600' },
+  menuLink: { color: '#513b10', fontWeight: '700', paddingVertical: 14, minHeight: 48 },
   heading: { fontSize: 26, fontWeight: '800', color: '#302405' },
   muted: { color: '#6c5b2c', fontSize: 14 },
   sectionTitle: { fontWeight: '800', fontSize: 18, color: '#302405' },
