@@ -164,11 +164,11 @@ function ListingForm({ seller, id }) {
               <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={`Photo ${index + 1}`} />
               <Pressable style={styles.removePhoto} accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`}
                 disabled={busy} onPress={() => setPhotos(p => p.filter((_photo, i) => i !== index))}>
-                <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor="#302405" />
+                <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor="#173b2b" />
               </Pressable>
             </View>)}
             {photos.length < 4 && <Pressable style={styles.addPhoto} accessibilityRole="button" accessibilityLabel="Add photos" disabled={busy} onPress={pickPhotos}>
-              <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} size={28} tintColor="#513b10" />
+              <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} size={28} tintColor="#184b35" />
               <Text style={styles.label}>Add photos</Text>
             </Pressable>}
           </View>
@@ -196,17 +196,17 @@ function ListingForm({ seller, id }) {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12, backgroundColor: '#fffcf0', flexGrow: 1, padding: 18 },
+  content: { gap: 12, backgroundColor: '#f7f8f5', flexGrow: 1, padding: 18 },
   link: { padding: 18, textDecorationLine: 'underline' },
-  input: { borderWidth: 1, borderColor: '#a48d48', backgroundColor: '#fff', padding: 12, borderRadius: 8 },
-  heading: { fontSize: 26, fontWeight: '800', color: '#302405', marginBottom: 4 },
-  label: { fontSize: 15, fontWeight: '700', color: '#513b10' },
+  input: { borderWidth: 1, borderColor: '#bac9be', backgroundColor: '#fff', padding: 12, borderRadius: 8 },
+  heading: { fontSize: 26, fontWeight: '800', color: '#173b2b', marginBottom: 4 },
+  label: { fontSize: 15, fontWeight: '700', color: '#184b35' },
   description: { minHeight: 96, textAlignVertical: 'top' },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  photoSection: { backgroundColor: 'white', borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: '#e5d99e' },
-  hint: { color: '#6c5b2c', fontSize: 14 },
+  photoSection: { backgroundColor: 'white', borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: '#dce3dd' },
+  hint: { color: '#5b665d', fontSize: 14 },
   photoSlot: { width: 104, height: 112, position: 'relative' },
   photo: { width: 104, height: 112, borderRadius: 12 },
-  addPhoto: { width: 104, minHeight: 112, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#a48d48', backgroundColor: '#fff8d9', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 6 },
+  addPhoto: { width: 104, minHeight: 112, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#bac9be', backgroundColor: '#fff9e4', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 6 },
   removePhoto: { position: 'absolute', top: 3, right: 3, width: 44, height: 44, borderRadius: 22, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
 });
