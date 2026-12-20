@@ -63,6 +63,6 @@ function BlockedAccounts({ userId }) {
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12, padding: 16, flexGrow: 1, backgroundColor: '#fffcf0' },
+  content: { gap: 12, padding: 16, flexGrow: 1, backgroundColor: '#f7f8f5' },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: 8, padding: 10, backgroundColor: 'white' },
 });
