@@ -69,3 +69,21 @@ test('opening a conversation initializes keyboard visibility without losing its 
     assert.equal(runInNewContext(initialization, { Keyboard, useState })[0], visible);
   }
 });
+
+test('inbox row owns its pressed styles and directly opens the selected chat', () => {
+  const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
+  const row = source.slice(source.indexOf('renderItem='));
+  assert.match(row, /<Pressable accessibilityRole="link" onPress=\{\(\) => router.push\(\{ pathname: '\/chat\/\[id\]', params: \{ id: item.id \} \}\)\}/);
+  assert.match(row, /style=\{\(\{ pressed \}\) => \[styles.card, styles.thread, pressed && styles.pressed\]\}/);
+  assert.doesNotMatch(row, /<Link/);
+  assert.match(row, /thread: \{ flexDirection: 'row'/);
+  assert.match(source, /if \(!valid\(\)\) return;\s+const covers/);
+});
+
+test('conversation metadata is optional, gate-checked, and cleared on access loss', () => {
+  const source = readFileSync(new URL('../mobile/src/app/chat/[id].jsx', import.meta.url), 'utf8');
+  assert.match(source, /setPeer\(''\);\s+setContext\(\{\}\)/);
+  assert.match(source, /if \(isCurrent\(\)\) setContext\(\{ \.\.\.info, thumbnail:/);
+  assert.match(source, /client.from\('profiles'\).select\('name'\).eq\('id', peerId\)/);
+  assert.match(source, /if \(!isCurrent\(\) \|\| photos.error\) return;/);
+});
