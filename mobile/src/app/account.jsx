@@ -215,7 +215,7 @@ function ModeratorLink() {
 /** @param {{title: string, icon: import('react').ComponentProps<typeof SymbolView>['name'], onPress: () => void}} props */
 function AccountRow({ title, icon, onPress }) {
   return <Pressable style={styles.menuRow} accessibilityRole="link" onPress={onPress}>
-    <SymbolView name={icon} size={22} tintColor="#513b10" />
+    <SymbolView name={icon} size={22} tintColor="#184b35" />
     <Text style={styles.menuText}>{title}</Text>
     <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#806e3d" />
   </Pressable>;
@@ -297,25 +297,25 @@ function SellerProfile({ userId }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, gap: 14, backgroundColor: '#fffcf0', flexGrow: 1 },
-  input: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#a48d48', backgroundColor: 'white' },
+  content: { padding: 18, gap: 14, backgroundColor: '#f7f8f5', flexGrow: 1 },
+  input: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#bac9be', backgroundColor: 'white' },
   accountBody: { gap: 12 },
   profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#ffd321', alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 26, fontWeight: '800', color: '#302405' },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#ffd21f', alignItems: 'center', justifyContent: 'center' },
+  initial: { fontSize: 26, fontWeight: '800', color: '#173b2b' },
   profileCopy: { flex: 1, minWidth: 0, gap: 4 },
-  menu: { borderRadius: 16, borderWidth: 1, borderColor: '#e5d99e', backgroundColor: 'white', paddingHorizontal: 14 },
+  menu: { borderRadius: 16, borderWidth: 1, borderColor: '#dce3dd', backgroundColor: 'white', paddingHorizontal: 14 },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 12 },
-  menuText: { flex: 1, color: '#302405', fontSize: 16, fontWeight: '600' },
-  menuLink: { color: '#513b10', fontWeight: '700', paddingVertical: 14, minHeight: 48 },
-  heading: { fontSize: 26, fontWeight: '800', color: '#302405' },
-  muted: { color: '#6c5b2c', fontSize: 14 },
-  sectionTitle: { fontWeight: '800', fontSize: 18, color: '#302405' },
-  profile: { gap: 12, backgroundColor: '#fff', borderColor: '#e5d99e', borderWidth: 1, borderRadius: 16, padding: 14 },
+  menuText: { flex: 1, color: '#173b2b', fontSize: 16, fontWeight: '600' },
+  menuLink: { color: '#184b35', fontWeight: '700', paddingVertical: 14, minHeight: 48 },
+  heading: { fontSize: 26, fontWeight: '800', color: '#173b2b' },
+  muted: { color: '#5b665d', fontSize: 14 },
+  sectionTitle: { fontWeight: '800', fontSize: 18, color: '#173b2b' },
+  profile: { gap: 12, backgroundColor: '#fff', borderColor: '#dce3dd', borderWidth: 1, borderRadius: 16, padding: 14 },
   cities: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   consent: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   consentText: { flex: 1, flexShrink: 1, minWidth: 0 },
   check: { fontSize: 22, lineHeight: 26 },
   legalLinks: { flexDirection: 'row', flexWrap: 'wrap', gap: 20 },
-  link: { color: '#513b10', fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 8 },
+  link: { color: '#184b35', fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 8 },
 });
