@@ -1,8 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { backend } from '../backend';
 import { useSession } from '../useSession';
+import { usePrivateView } from '../usePrivateView';
+import { isPrivateViewCurrent } from '../privateViewGate';
+import { blockedNames, listBlockedIds, unblockOwnedAccount } from '../blockedApi';
 
 export default function Blocked() {
   const userId = useSession()?.user.id;
@@ -14,55 +17,68 @@ function BlockedAccounts({ userId }) {
   const [items, setItems] = useState(/** @type {{id: string, name: string}[]} */ ([]));
   const [status, setStatus] = useState('Loading…');
   const [busy, setBusy] = useState(false);
+  const [request, setRequest] = useState(0);
+  const mutation = useRef(false);
+  const generation = useRef(0);
+  const hide = useCallback(() => { setItems([]); setStatus('Loading…'); }, []);
+  const reload = useCallback(() => { generation.current += 1; setRequest(generation.current); }, []);
+  const gate = usePrivateView(hide, reload);
 
   useFocusEffect(useCallback(() => {
     const client = backend;
-    if (!client) return;
+    if (!client || !gate.current.active) return;
+    const epoch = gate.current.version;
     let current = true;
+    const valid = () => current && request === generation.current && isPrivateViewCurrent(gate.current, epoch);
+    setItems([]);
+    setStatus('Loading blocked accounts…');
     const load = async () => {
       try {
-        const blocks = await client.from('banana_user_blocks').select('blocked_id').eq('blocker_id', userId);
-        if (blocks.error) throw blocks.error;
-        const ids = blocks.data.map(block => block.blocked_id);
-        const profiles = ids.length ? await client.from('profiles').select('id,name').in('id', ids) : null;
-        if (profiles?.error) throw profiles.error;
-        const names = new Map((profiles?.data || []).map(profile => [profile.id, profile.name]));
-        if (current) {
-          setItems(ids.map(id => ({ id, name: names.get(id) || 'Marketplace user' })));
-          setStatus(ids.length ? '' : 'No blocked accounts.');
-        }
+        const ids = await listBlockedIds(client, userId, valid);
+        if (!valid()) return;
+        setItems(ids.map(id => ({ id, name: 'Marketplace user' })));
+        setStatus(ids.length ? '' : 'No blocked accounts.');
+        const names = await blockedNames(client, ids, valid);
+        if (valid()) setItems(previous => previous.map(item => ({ ...item, name: names.get(item.id) || item.name })));
       } catch {
-        if (current) setStatus('Could not load blocked accounts.');
+        if (valid()) setStatus('Could not load blocked accounts.');
       }
     };
     void load();
     return () => { current = false; };
-  }, [userId]));
+  }, [gate, userId, request]));
 
   /** @param {string} id */
   async function unblock(id) {
-    if (!backend || busy) return;
+    const client = backend;
+    if (!client || mutation.current || !gate.current.active) return;
+    const epoch = gate.current.version;
+    mutation.current = true;
     setBusy(true);
     try {
-      const { error } = await backend.from('banana_user_blocks').delete().eq('blocker_id', userId).eq('blocked_id', id);
-      if (error) throw error;
-      setItems(previous => previous.filter(item => item.id !== id));
-      setStatus(items.length === 1 ? 'No blocked accounts.' : '');
+      await unblockOwnedAccount(client, userId, id);
+      if (isPrivateViewCurrent(gate.current, epoch)) {
+        setItems(previous => previous.filter(item => item.id !== id));
+        reload();
+      } else if (gate.current.active) reload();
     } catch {
-      setStatus('Could not unblock this account.');
+      if (isPrivateViewCurrent(gate.current, epoch)) setStatus('Could not confirm unblock. Refresh to check.');
     } finally {
+      mutation.current = false;
       setBusy(false);
     }
   }
 
   return <ScrollView contentContainerStyle={styles.content}>
     {status ? <Text accessibilityRole="alert">{status}</Text> : null}
-    {items.map(item => <View style={styles.row} key={item.id}><Text>{item.name}</Text>
-      <Button title="Unblock" onPress={() => unblock(item.id)} disabled={busy} /></View>)}
+    <Button title="Refresh blocked accounts" onPress={reload} disabled={busy} color="#184b35" />
+    {items.map(item => <View style={styles.row} key={item.id}><Text style={styles.name}>{item.name}</Text>
+      <Button title="Unblock" accessibilityLabel={'Unblock ' + item.name} onPress={() => unblock(item.id)} disabled={busy} color="#184b35" /></View>)}
   </ScrollView>;
 }
 
 const styles = StyleSheet.create({
   content: { gap: 12, padding: 16, flexGrow: 1, backgroundColor: '#f7f8f5' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: 8, padding: 10, backgroundColor: 'white' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: 12, padding: 12, backgroundColor: 'white' },
+  name: { flex: 1, color: '#173b2b', fontWeight: '600' },
 });
