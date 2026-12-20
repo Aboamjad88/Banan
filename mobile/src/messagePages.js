@@ -26,6 +26,8 @@ export async function fetchMessagePage(client, chatId, before = null) {
   if (error) throw error;
   if (!Array.isArray(data) || data.length > messagePageSize + 1 ||
       data.some(row => !row || typeof row.id !== 'string' || !uuid.test(row.id) ||
+        (row.sender_id !== null && (typeof row.sender_id !== 'string' || !uuid.test(row.sender_id))) ||
+        typeof row.body !== 'string' ||
         typeof row.created_at !== 'string' || !timestamp.test(row.created_at) || !Number.isFinite(Date.parse(row.created_at))) ||
       new Set(data.map(row => row.id)).size !== data.length) {
     throw new Error('Invalid message page');
@@ -48,11 +50,18 @@ export async function fetchMessagePage(client, chatId, before = null) {
 export async function refreshMessageHistory(client, chatId, depth, isCurrent) {
   if (!Number.isSafeInteger(depth) || depth < 1) throw new Error('Invalid history depth');
   const pages = /** @type {Awaited<ReturnType<typeof fetchMessagePage>>[]} */ ([]);
+  const seen = new Set();
   let cursor = /** @type {MessageCursor|null} */ (null);
   do {
     if (!isCurrent()) return null;
     const page = await fetchMessagePage(client, chatId, cursor);
     if (!isCurrent()) return null;
+    // A repeated ID across pages indicates inconsistent history, not a second
+    // message. Reject before returning any partial private conversation.
+    for (const row of page.items) {
+      if (seen.has(row.id)) throw new Error('Invalid message history');
+      seen.add(row.id);
+    }
     pages.push(page);
     cursor = page.next;
   } while (cursor && pages.length < depth);

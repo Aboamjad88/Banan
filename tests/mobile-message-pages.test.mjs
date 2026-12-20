@@ -115,3 +115,19 @@ test('refresh fails closed on a denied page or invalid depth', async () => {
   await assert.rejects(refreshMessageHistory(mock(null, denied), chat, 1, () => true), e => e === denied);
   await assert.rejects(refreshMessageHistory(mock([]), chat, 0, () => true), /Invalid history depth/);
 });
+
+test('malformed message content and sender identity fail before rendering', async () => {
+  for (const invalid of [
+    { body: null }, { body: { text: 'unexpected object' } }, { body: 42 },
+    { sender_id: undefined }, { sender_id: 'not-an-account-id' },
+  ]) {
+    await assert.rejects(fetchMessagePage(mock([{ ...row(1), ...invalid }]), chat), /Invalid message page/);
+  }
+  const valid = { ...row(1), sender_id: id(50) };
+  assert.deepEqual((await fetchMessagePage(mock([valid, row(2)]), chat)).items, [row(2), valid]);
+});
+
+test('a repeated page cannot return duplicated private conversation history', async () => {
+  const rows = Array.from({ length: 101 }, (_, i) => row(101 - i));
+  await assert.rejects(refreshMessageHistory(mock(rows), chat, 2, () => true), /Invalid message history/);
+});
