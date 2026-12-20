@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { messageTime, newestFirst } from '../mobile/src/chatPresentation.js';
 
 test('newest-first display retains all messages and does not mutate chronological history', () => {
@@ -49,4 +50,22 @@ test('native chat keeps the composer in the keyboard-adjusted layout below the r
   assert.match(source, /messageList: \{ flex: 1, minHeight: 0 \}/);
   assert.match(source, /keyboardDismissMode=\{Platform.OS === 'ios' \? 'interactive' : 'on-drag'\}/);
   assert.match(source, /<TextInput accessibilityLabel="Message"[\s\S]*accessibilityLabel="Send message"[\s\S]*<\/KeyboardAvoidingView>/);
+});
+
+test('opening a conversation initializes keyboard visibility without losing its method receiver', () => {
+  const source = readFileSync(new URL('../mobile/src/app/chat/[id].jsx', import.meta.url), 'utf8');
+  const initialization = source.match(/const \[keyboardVisible, setKeyboardVisible\] = (useState\([^\n]+\));/)?.[1];
+  assert.ok(initialization, 'Keyboard visibility initializer must be present');
+  const Keyboard = {
+    visible: false,
+    isVisible() {
+      assert.equal(this, Keyboard, 'Keyboard.isVisible must retain its instance');
+      return this.visible;
+    },
+  };
+  const useState = initialize => [initialize(), () => {}];
+  for (const visible of [false, true]) {
+    Keyboard.visible = visible;
+    assert.equal(runInNewContext(initialization, { Keyboard, useState })[0], visible);
+  }
 });
