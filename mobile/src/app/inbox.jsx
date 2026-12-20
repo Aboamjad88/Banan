@@ -85,13 +85,25 @@ function Threads({ userId }) {
         if (chats.error) throw chats.error;
         const rows = /** @type {{id: string, listing_id: string | null, buyer_id: string, seller_id: string, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ (chats.data ?? []);
         const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
-        const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
-        const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
-        const threads = rows.map(chat => ({ ...chat, title: (chat.listing_id && names.get(chat.listing_id)) || (chat.listing_id ? 'Listing conversation' : 'Removed listing') }));
+        const threads = rows.map(chat => ({ ...chat, title: chat.listing_id ? 'Listing conversation' : 'Removed listing' }));
         const valid = () => current && started === version && isPrivateViewCurrent(gate.current, epoch);
         if (!valid()) return;
         setItems(threads);
         setStatus(rows.length ? '' : 'No conversations yet.');
+        // Show authorized conversations before requesting optional listing details.
+        /** @type {Map<string, string>} */
+        let names = new Map();
+        try {
+          const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
+          if (!valid()) return;
+          if (!listings?.error) {
+            names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
+            setItems(previous => previous.map(thread => ({
+              ...thread, title: names.get(rows.find(row => row.id === thread.id)?.listing_id ?? '') || thread.title,
+            })));
+          }
+        } catch { /* Listing lookup failure must not hide authorized conversations. */ }
+        if (!valid()) return;
         // Public names are optional and are only read for authorized conversation peers.
         try {
           const peerIds = [...new Set(rows.map(chat => chat.buyer_id === userId ? chat.seller_id : chat.buyer_id).filter(Boolean))];
@@ -127,6 +139,8 @@ function Threads({ userId }) {
     const channel = client.channel('native-inbox:' + userId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chats' }, () => { void load(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats' }, () => { void load(); })
+      // Realtime is only a refresh signal; message previews always come from banana_inbox.
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { void load(); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
     return () => { current = false; void client.removeChannel(channel); };
   }, [request, userId, gate]));

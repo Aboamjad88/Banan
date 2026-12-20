@@ -108,3 +108,15 @@ test('redesigned inbox keeps search private and navigation available', () => {
   assert.match(source, /router.dismissTo\('\/'\)/);
   assert.match(source, /<InboxNav \/>/);
 });
+
+test('inbox refreshes on new messages using the authorized RPC, never the event payload', () => {
+  const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
+  assert.match(source, /\.on\('postgres_changes', \{ event: 'INSERT', schema: 'public', table: 'messages' \}, \(\) => \{ void load\(\); \}\)/);
+  assert.match(source, /client.rpc\('banana_inbox', \{ p_limit: 100 \}\)/);
+});
+
+test('inbox publishes authorized rows before optional lookup and guards subsequent updates', () => {
+  const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
+  assert.ok(source.indexOf('setItems(threads)') < source.indexOf("client.from('listings')"));
+  assert.match(source, /try \{\s+const listings = [\s\S]*?if \(!valid\(\)\) return;[\s\S]*?\} catch \{ \/\* Listing lookup failure must not hide authorized conversations/);
+});
