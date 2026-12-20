@@ -20,7 +20,7 @@ export default function Layout() {
       <Stack.Screen name="index" options={{ title: 'Banana Marketplace', headerShown: false }} />
       <Stack.Screen name="listings/[id]" options={{ title: 'Listing' }} />
       <Stack.Screen name="sell" options={{ title: 'Sell' }} />
-      <Stack.Screen name="inbox" options={{ title: 'Messages' }} />
+      <Stack.Screen name="inbox" options={{ title: 'Messages', headerShown: false }} />
       <Stack.Screen name="chat/[id]" options={{ title: 'Conversation' }} />
       <Stack.Screen name="saved" options={{ title: 'Saved listings' }} />
       <Stack.Screen name="my-listings" options={{ title: "My listings" }} />

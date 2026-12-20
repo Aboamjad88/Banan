@@ -17,3 +17,21 @@ export function messageTime(value, now = new Date()) {
 export function newestFirst(older, recent) {
   return [...older, ...recent].reverse();
 }
+
+/** Filter only already-authorized local inbox rows, without mutating their order.
+ * @template {{title: string, peerName?: string, last_text: string|null}} T
+ * @param {T[]} items
+ * @param {string} query
+ */
+export function filterInboxThreads(items, query) {
+  const term = query.trim().toLocaleLowerCase();
+  if (!term) return items;
+  return items.filter(item => [item.title, item.peerName, item.last_text].some(
+    value => value?.toLocaleLowerCase().includes(term)
+  ));
+}
+
+/** @param {string} name */
+export function peerInitial(name) {
+  return Array.from(name.trim())[0]?.toLocaleUpperCase() || '?';
+}

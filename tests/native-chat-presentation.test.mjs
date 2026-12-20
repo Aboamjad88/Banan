@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { messageTime, newestFirst } from '../mobile/src/chatPresentation.js';
+import { filterInboxThreads, messageTime, newestFirst, peerInitial } from '../mobile/src/chatPresentation.js';
 
 test('newest-first display retains all messages and does not mutate chronological history', () => {
   const older = Object.freeze(['a', 'b']);
@@ -86,4 +86,25 @@ test('conversation metadata is optional, gate-checked, and cleared on access los
   assert.match(source, /if \(isCurrent\(\)\) setContext\(\{ \.\.\.info, thumbnail:/);
   assert.match(source, /client.from\('profiles'\).select\('name'\).eq\('id', peerId\)/);
   assert.match(source, /if \(!isCurrent\(\) \|\| photos.error\) return;/);
+});
+
+test('inbox search matches seller, listing, and preview without mutating server order', () => {
+  const rows = Object.freeze([
+    Object.freeze({title: 'Phone', peerName: 'Deeqo', last_text: 'Hello'}),
+    Object.freeze({title: 'Sofa', last_text: null}),
+  ]);
+  assert.equal(filterInboxThreads(rows, ' '), rows);
+  for (const term of [' PHONE ', 'deeqo', 'hello']) assert.deepEqual(filterInboxThreads(rows, term), [rows[0]]);
+  assert.deepEqual(filterInboxThreads(rows, 'missing'), []);
+  assert.deepEqual(filterInboxThreads(rows, 'sofa'), [rows[1]]);
+  assert.equal(peerInitial('  Deeqo'), 'D');
+  assert.equal(peerInitial(''), '?');
+});
+test('redesigned inbox keeps search private and navigation available', () => {
+  const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
+  assert.match(source, /setItems\(\[\]\);\s+setQuery\(''\)/);
+  assert.match(source, /filterInboxThreads\(items, query\)/);
+  assert.match(source, /client.from\('profiles'\).select\('id,name'\).in\('id', peerIds\)/);
+  assert.match(source, /router.dismissTo\('\/'\)/);
+  assert.match(source, /<InboxNav \/>/);
 });

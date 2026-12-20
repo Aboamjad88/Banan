@@ -1,27 +1,69 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { backend, backendUrl } from '../backend';
 import { signListingPhotos } from '../listingApi';
-import { messageTime } from '../chatPresentation';
+import { filterInboxThreads, messageTime, peerInitial } from '../chatPresentation';
 import { useSession } from '../useSession';
 import { usePrivateView } from '../usePrivateView';
 import { isPrivateViewCurrent } from '../privateViewGate';
 
 export default function Inbox() {
   const userId = useSession()?.user.id;
-  if (!userId || !backend) return <Link href="/account" style={styles.content}>Sign in to view messages</Link>;
+  if (!userId || !backend) return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
+    <InboxHeader />
+    <View style={styles.content}><View style={styles.empty}>
+      <Text style={styles.heading}>Sign in to view messages</Text>
+      <Link href="/account" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.browseText}>Sign in</Text></Pressable></Link>
+    </View></View>
+    <InboxNav />
+  </SafeAreaView>;
   return <Threads key={userId} userId={userId} />;
+}
+
+/** @param {{query?: string, onChange?: (value: string) => void}} props */
+function InboxHeader({ query = '', onChange }) {
+  return <View style={styles.header}>
+    <Text accessibilityRole="header" style={styles.headerTitle}>Messages</Text>
+    {onChange ? <View style={styles.search}>
+      <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={21} tintColor="#184b35" />
+      <TextInput accessibilityLabel="Search conversations" placeholder="Search conversations" placeholderTextColor="#66736a"
+        value={query} onChangeText={onChange} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
+      {query ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => onChange('')} hitSlop={10}>
+        <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} tintColor="#66736a" size={22} />
+      </Pressable> : null}
+    </View> : null}
+  </View>;
+}
+
+function InboxNav() {
+  return <View style={styles.nav}>
+    <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.dismissTo('/'); }}>
+      <View style={styles.navIcon}><SymbolView name={{ ios: 'house.fill', android: 'home', web: 'home' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Browse</Text>
+    </Pressable>
+    <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.replace('/sell'); }}>
+      <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
+    </Pressable>
+    <View style={styles.navItem} accessibilityRole="tab" accessibilityState={{ selected: true }}>
+      <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} tintColor="#ffffff" size={23} /></View><Text style={styles.navLabel}>Messages</Text>
+    </View>
+    <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.replace('/account'); }}>
+      <View style={styles.navIcon}><SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Me</Text>
+    </Pressable>
+  </View>;
 }
 
 /** @param {{userId: string}} props */
 function Threads({ userId }) {
-  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string}[]} */ ([]));
+  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string, peerName?: string}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
   const [request, setRequest] = useState(0);
+  const [query, setQuery] = useState('');
   const hide = useCallback(() => {
     setItems([]);
+    setQuery('');
     setStatus('Conversations hidden.');
   }, []);
   const resume = useCallback(() => setRequest(value => value + 1), []);
@@ -41,7 +83,7 @@ function Threads({ userId }) {
         const chats = await client.rpc('banana_inbox', { p_limit: 100 });
         if (!current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chats.error) throw chats.error;
-        const rows = /** @type {{id: string, listing_id: string | null, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ (chats.data ?? []);
+        const rows = /** @type {{id: string, listing_id: string | null, buyer_id: string, seller_id: string, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ (chats.data ?? []);
         const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
         const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
         const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
@@ -50,6 +92,18 @@ function Threads({ userId }) {
         if (!valid()) return;
         setItems(threads);
         setStatus(rows.length ? '' : 'No conversations yet.');
+        // Public names are optional and are only read for authorized conversation peers.
+        try {
+          const peerIds = [...new Set(rows.map(chat => chat.buyer_id === userId ? chat.seller_id : chat.buyer_id).filter(Boolean))];
+          const profiles = peerIds.length ? await client.from('profiles').select('id,name').in('id', peerIds) : null;
+          if (!valid()) return;
+          const peerNames = new Map((profiles?.data || []).map(profile => [profile.id, profile.name]));
+          setItems(previous => previous.map(thread => {
+            const chat = rows.find(row => row.id === thread.id);
+            const peer = chat && (chat.buyer_id === userId ? chat.seller_id : chat.buyer_id);
+            return { ...thread, peerName: peer ? peerNames.get(peer) || undefined : undefined };
+          }));
+        } catch { /* A missing public name never blocks a thread. */ }
         // Covers are optional and must never delay or prevent opening a conversation.
         try {
           const visibleIds = [...names.keys()];
@@ -60,7 +114,7 @@ function Threads({ userId }) {
           const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
           if (!valid()) return;
           const covers = new Map(photos.data.map(photo => [photo.listing_id, urls.get(photo.path)]));
-          setItems(threads.map(thread => ({ ...thread, thumbnail: covers.get(thread.listing_id) })));
+          setItems(previous => previous.map(thread => ({ ...thread, thumbnail: covers.get(rows.find(row => row.id === thread.id)?.listing_id ?? '') })));
         } catch { /* Keep the conversation list usable without covers. */ }
       } catch {
         if (current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
@@ -78,10 +132,13 @@ function Threads({ userId }) {
   }, [request, userId, gate]));
 
   const loading = status === 'Loading conversations…' || status === 'Refreshing conversations…';
-  return <FlatList data={items} keyExtractor={item => item.id} contentContainerStyle={styles.content}
-    refreshing={loading} onRefresh={() => setRequest(value => value + 1)}
+  const visible = filterInboxThreads(items, query);
+  return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
+    <InboxHeader query={query} onChange={setQuery} />
+    <FlatList style={styles.list} data={visible} keyExtractor={item => item.id} contentContainerStyle={styles.content}
+    keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" refreshing={loading} onRefresh={() => setRequest(value => value + 1)}
     ListEmptyComponent={<View style={styles.empty}>
-      {loading ? <ActivityIndicator accessibilityLabel="Loading messages" /> : status === 'No conversations yet.' ? <>
+      {query.trim() && items.length ? <><Text style={styles.heading}>No matching conversations</Text><Text style={styles.emptyText}>Try another search.</Text><Pressable accessibilityRole="button" style={styles.browse} onPress={() => setQuery('')}><Text style={styles.browseText}>Clear search</Text></Pressable></> : loading ? <ActivityIndicator accessibilityLabel="Loading messages" /> : status === 'No conversations yet.' ? <>
         <View style={styles.emptyIcon}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={38} tintColor="#184b35" /></View>
         <Text style={styles.heading}>No messages yet</Text>
         <Text style={styles.emptyText}>Open a listing and message the seller to start a conversation.</Text>
@@ -93,23 +150,43 @@ function Threads({ userId }) {
       <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: item.id } })}
         style={({ pressed }) => [styles.card, styles.thread, pressed && styles.pressed]}>
         <View style={styles.avatar}>
-          <SymbolView name={{ ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' }} size={22} tintColor="#184b35" />
-          {item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={styles.cover} accessible={false}
-            onError={() => setItems(previous => previous.map(thread => thread.id === item.id && thread.thumbnail === item.thumbnail ? { ...thread, thumbnail: undefined } : thread))} /> : null}
+          {item.peerName ? <Text style={styles.initial}>{peerInitial(item.peerName)}</Text> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} size={24} tintColor="#184b35" />}
         </View>
         <View style={styles.threadText}>
-          <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
+          <Text style={styles.title} numberOfLines={1}>{item.peerName || item.title}</Text>
+          <View style={styles.listingRow}>
+          {item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={styles.cover} accessible={false}
+            onError={() => setItems(previous => previous.map(thread => thread.id === item.id && thread.thumbnail === item.thumbnail ? { ...thread, thumbnail: undefined } : thread))} /> : null}
+          {item.peerName ? <Text style={styles.listingTitle} numberOfLines={1}>{item.title}</Text> : null}
+          </View>
           <Text style={styles.preview} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
         </View>
         <View style={styles.trailing}>
           {!!messageTime(item.last_at) && <Text style={styles.time}>{messageTime(item.last_at)}</Text>}
         <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#5b665d" />
         </View>
-      </Pressable>} />;
+      </Pressable>} />
+    <InboxNav />
+  </SafeAreaView>;
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, backgroundColor: '#f7f8f5', padding: 16, gap: 10 },
+  screen: { flex: 1, backgroundColor: '#ffffff' },
+  header: { backgroundColor: '#ffd21f', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 18, gap: 12, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
+  headerTitle: { fontSize: 30, fontWeight: '800', color: '#173b2b' },
+  search: { flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: '#fff', paddingHorizontal: 14, borderRadius: 14, minHeight: 48 },
+  searchInput: { flex: 1, minWidth: 0, color: '#173b2b', fontSize: 16, paddingVertical: 12 },
+  list: { flex: 1, minHeight: 0 },
+  content: { flexGrow: 1, backgroundColor: '#fff', padding: 16, gap: 10 },
+  nav: { flexDirection: 'row', paddingVertical: 8, borderTopWidth: 1, borderColor: '#dce3dd', backgroundColor: '#fff' },
+  navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48 },
+  navIcon: { width: 46, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
+  navSelected: { backgroundColor: '#184b35' },
+  sellIcon: { backgroundColor: '#ffd21f' },
+  navLabel: { color: '#173b2b', fontWeight: '600', fontSize: 13 },
+  initial: { fontSize: 22, fontWeight: '800', color: '#184b35' },
+  listingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 3 },
+  listingTitle: { flex: 1, color: '#66736a', fontSize: 13, fontWeight: '500' },
   heading: { fontSize: 22, fontWeight: '800', color: '#173b2b', textAlign: 'center' },
   empty: { alignItems: 'center', gap: 14, paddingVertical: 42, paddingHorizontal: 14 },
   emptyIcon: { width: 76, height: 76, borderRadius: 38, backgroundColor: '#fff2ae', alignItems: 'center', justifyContent: 'center' },
@@ -122,8 +199,8 @@ const styles = StyleSheet.create({
   card: { padding: 14, backgroundColor: 'white', borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', marginBottom: 8 },
   thread: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   threadText: { flex: 1, minWidth: 0 },
-  cover: { position: 'absolute', width: '100%', height: '100%' },
-  avatar: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden', backgroundColor: '#fff2ae', alignItems: 'center', justifyContent: 'center' },
+  cover: { width: 22, height: 22, borderRadius: 5 },
+  avatar: { width: 52, height: 52, borderRadius: 26, overflow: 'hidden', backgroundColor: '#fff2ae', alignItems: 'center', justifyContent: 'center' },
   preview: { color: '#5b665d' },
   title: { fontWeight: '700', marginBottom: 4, fontSize: 16, color: '#173b2b' },
 });
