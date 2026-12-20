@@ -8,7 +8,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { randomUUID } from 'expo-crypto';
 import { decode } from 'base64-arraybuffer';
 import { backend, categories, cities, listingFields } from '../backend';
-import { postListing, updateOwnedListing } from '../listingApi';
+import { checkListingPublication, ListingPublicationUnconfirmed, postListing, updateOwnedListing } from '../listingApi';
 import { useSession } from '../useSession';
 
 export default function Sell() {
@@ -32,6 +32,8 @@ function ListingForm({ seller, id }) {
   const [needsProfile, setNeedsProfile] = useState(false);
   const [ready, setReady] = useState(!id);
   const [busy, setBusy] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState('');
+  const unconfirmedId = useRef('');
   const pending = useRef(false);
   const active = useRef(false);
 
@@ -85,6 +87,31 @@ function ListingForm({ seller, id }) {
 
   async function save() {
     if (!backend || !ready || pending.current) return;
+    // Never create another listing while an earlier publication is unresolved.
+    if (unconfirmedId.current) {
+      const previousId = unconfirmedId.current;
+      pending.current = true;
+      setBusy(true);
+      try {
+        const outcome = await checkListingPublication(backend, seller, previousId);
+        if (!active.current) return;
+        if (outcome === 'published') {
+          router.replace({ pathname: '/listings/[id]', params: { id: previousId } });
+        } else if (outcome === 'missing') {
+          unconfirmedId.current = '';
+          setUnconfirmed('');
+          setStatus('Your earlier listing was not posted. You can try posting again.');
+        } else {
+          setStatus('Your previous draft is still being cleaned up. Check again later or go to My listings.');
+        }
+      } catch {
+        if (active.current) setStatus('Still unable to confirm your listing. Check your connection and try again.');
+      } finally {
+        pending.current = false;
+        if (active.current) setBusy(false);
+      }
+      return;
+    }
     if (title.trim().length > 80 || description.trim().length > 400) {
       setStatus('Use up to 80 characters for the title and 400 for the description.');
       return;
@@ -99,6 +126,7 @@ function ListingForm({ seller, id }) {
     setStatus('');
     setNeedsProfile(false);
     const input = { title: title.trim(), price: Number(price), description: description.trim(), city, category };
+    let attemptId = '';
     try {
       if (!id) {
         const { data, error } = await backend.from('profiles').select('id').eq('id', seller).maybeSingle();
@@ -142,16 +170,22 @@ function ListingForm({ seller, id }) {
         }
       }
       if (!active.current) return;
-      const listingId = await postListing(backend, seller, randomUUID(), input, imageBytes);
+      attemptId = randomUUID();
+      const listingId = await postListing(backend, seller, attemptId, input, imageBytes);
       if (active.current) router.replace({ pathname: '/listings/[id]', params: { id: listingId } });
-    } catch {
-      if (active.current) setStatus('Could not confirm the save. Check your connection and listings before retrying.');
+    } catch (error) {
+      if (active.current && error instanceof ListingPublicationUnconfirmed && attemptId) {
+        unconfirmedId.current = attemptId;
+        setUnconfirmed(attemptId);
+        setStatus('We could not confirm whether your listing was posted. Check its status before trying again.');
+      } else if (active.current) setStatus('Could not confirm the save. Check your connection and listings before retrying.');
     } finally {
       pending.current = false;
       if (active.current) setBusy(false);
     }
   }
 
+  const formLocked = busy || Boolean(unconfirmed);
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {ready && <>
@@ -163,31 +197,32 @@ function ListingForm({ seller, id }) {
             {photos.map((photo, index) => <View style={styles.photoSlot} key={photo.uri + index}>
               <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={`Photo ${index + 1}`} />
               <Pressable style={styles.removePhoto} accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`}
-                disabled={busy} onPress={() => setPhotos(p => p.filter((_photo, i) => i !== index))}>
+                disabled={formLocked} onPress={() => setPhotos(p => p.filter((_photo, i) => i !== index))}>
                 <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor="#173b2b" />
               </Pressable>
             </View>)}
-            {photos.length < 4 && <Pressable style={styles.addPhoto} accessibilityRole="button" accessibilityLabel="Add photos" disabled={busy} onPress={pickPhotos}>
+            {photos.length < 4 && <Pressable style={styles.addPhoto} accessibilityRole="button" accessibilityLabel="Add photos" disabled={formLocked} onPress={pickPhotos}>
               <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} size={28} tintColor="#184b35" />
               <Text style={styles.label}>Add photos</Text>
             </Pressable>}
           </View>
         </View>}
         <Text style={styles.label}>Item name</Text>
-        <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={80} editable={!busy} />
+        <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={80} editable={!formLocked} />
         <Text style={styles.label}>Price (USD)</Text>
-        <TextInput style={styles.input} accessibilityLabel="Price in US dollars" placeholder="Price in US dollars" keyboardType="decimal-pad" value={price} onChangeText={setPrice} editable={!busy} />
+        <TextInput style={styles.input} accessibilityLabel="Price in US dollars" placeholder="Price in US dollars" keyboardType="decimal-pad" value={price} onChangeText={setPrice} editable={!formLocked} />
         <Text style={styles.label}>Description</Text>
-        <TextInput style={[styles.input, styles.description]} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={400} multiline editable={!busy} />
+        <TextInput style={[styles.input, styles.description]} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={400} multiline editable={!formLocked} />
         <Text style={styles.label}>City</Text>
         <View style={styles.choices}>
-          {cities.map(name => <Button key={name} selected={name === city} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={busy} />)}
+          {cities.map(name => <Button key={name} selected={name === city} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={formLocked} />)}
         </View>
         <Text style={styles.label}>Category</Text>
         <View style={styles.choices}>
-          {categories.map(name => <Button key={name} selected={name === category} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={busy} />)}
+          {categories.map(name => <Button key={name} selected={name === category} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={formLocked} />)}
         </View>
-        <Button variant="primary" title={id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
+        <Button variant="primary" title={unconfirmed ? 'Check listing status' : id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
+        {unconfirmed ? <Link href="/my-listings" style={styles.link}>Go to My listings</Link> : null}
       </>}
       {status ? <Text accessibilityRole="alert">{status}</Text> : null}
       {needsProfile ? <Link href="/account" style={styles.link}>Open account settings</Link> : null}

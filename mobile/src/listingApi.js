@@ -53,6 +53,25 @@ export async function signListingPhotos(client, paths, projectUrl) {
   return urls;
 }
 
+export class ListingPublicationUnconfirmed extends Error {
+  constructor() { super('Listing publication could not be confirmed'); }
+}
+
+/** @param {Client} client @param {string} userId @param {string} id */
+export async function checkListingPublication(client, userId, id) {
+  if (![userId, id].every(value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value))) {
+    throw new Error('Invalid listing identity');
+  }
+  const { data: auth, error: authError } = await client.auth.getUser();
+  if (authError || auth?.user?.id !== userId) throw authError || new Error('Listing seller does not match authenticated user');
+  const { data, error } = await client.from('listings').select('id,banana_published')
+    .eq('id', id).eq('seller_id', userId).maybeSingle();
+  if (error) throw error;
+  if (data === null) return 'missing';
+  if (data?.id !== id || typeof data.banana_published !== 'boolean') throw new Error('Invalid publication response');
+  return data.banana_published ? 'published' : 'draft';
+}
+
 /** @param {Client} client @param {string} userId @param {string} id @param {ListingInput} input @param {ArrayBuffer[]} photos */
 export async function postListing(client, userId, id, input, photos) {
   // Listing IDs become Storage object-key segments. Reject separators, traversal,
@@ -127,12 +146,15 @@ export async function postListing(client, userId, id, input, photos) {
     // The SQL filter leaves it alone and returns the owner's visible status below.
     try {
       await client.from('listings').delete().eq('id', id).eq('seller_id', userId).eq('banana_published', false);
-      const status = await client.from('listings').select('id').eq('id', id)
-        .eq('seller_id', userId).eq('banana_published', true).maybeSingle();
-      if (!status.error && status.data?.id === id) return id;
     } catch {
       // Draft expiry handles cleanup if the connection is still unavailable.
     }
+    // Even if cleanup failed, separately check whether publication succeeded.
+    let status;
+    try { status = await checkListingPublication(client, userId, id); }
+    catch { throw new ListingPublicationUnconfirmed(); }
+    if (status === 'published') return id;
+    if (status === 'draft') throw new ListingPublicationUnconfirmed();
     throw error;
   }
   return id;
