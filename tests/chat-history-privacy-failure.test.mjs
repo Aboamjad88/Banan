@@ -14,7 +14,7 @@ assert.ok(hideSource && olderSource, 'Chat privacy callbacks must be present');
 function harness(fetchMessagePage) {
   const state = {
     items: ['recent'], older: ['older'], cursor: { id: 'cursor' },
-    peer: 'peer', archived: false, text: 'draft', notice: '', loadingOlder: false,
+    peer: 'peer', context: { name: 'Private peer', thumbnail: 'private-cover' }, archived: false, text: 'draft', notice: '', loadingOlder: false,
   };
   const context = {
     backend: {}, id: 'chat', cursor: state.cursor, loadingOlder: false,
@@ -37,6 +37,7 @@ function assertHidden({ state, context }) {
   assert.equal(state.older.length, 0);
   assert.equal(state.cursor, null);
   assert.equal(state.peer, '');
+  assert.equal(Object.keys(state.context).length, 0);
   assert.equal(state.text, '');
   assert.equal(state.loadingOlder, false);
   assert.equal(context.attempt.current, null);
@@ -98,4 +99,5 @@ test('an older-page response arriving after the view is hidden cannot restore me
   assert.equal(screen.state.older.length, 0);
   assert.equal(screen.state.cursor, null);
   assert.equal(screen.state.notice, 'Conversation hidden.');
+  assert.equal(Object.keys(screen.state.context).length, 0);
 });
