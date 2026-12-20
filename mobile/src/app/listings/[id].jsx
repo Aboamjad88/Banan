@@ -107,23 +107,29 @@ function ListingDetails({ id, userId }) {
   const canReport = Boolean(userId && listing?.seller_id && listing.seller_id !== 'seed' && listing.banana_review_state === 'approved' && !owner);
 
   async function markAvailability() {
-    if (!backend || !listing || !userId || !owner || busy) return;
+    if (!backend || !listing || !userId || !owner || busy || requestInFlight.current) return;
+    const current = focus.current;
+    requestInFlight.current = true;
     const sold = !listing.sold;
     setBusy(true);
     setNotice('');
     try {
       const updated = await updateOwnedListing(backend, listing.id, userId, { sold });
-      setListing(current => current && current.id === updated.id ? { ...current, sold: updated.sold } : current);
+      if (current === focus.current) {
+        setListing(previous => previous && previous.id === updated.id ? { ...previous, sold: updated.sold } : previous);
+        setNotice(updated.sold ? 'Listing marked sold.' : 'Listing marked available.');
+      }
     } catch {
-      setNotice('Could not update availability. Try again.');
+      if (current === focus.current) setNotice('Could not update availability. Try again.');
     } finally {
+      requestInFlight.current = false;
       setBusy(false);
     }
   }
 
   function removeListing() {
     const client = backend;
-    if (!client || !listing || !owner || busy) return;
+    if (!client || !listing || !owner || busy || requestInFlight.current) return;
     const current = focus.current;
     Alert.alert('Remove listing?', 'This listing will be removed from Banana Marketplace.', [
       { text: 'Cancel', style: 'cancel' },
@@ -145,18 +151,22 @@ function ListingDetails({ id, userId }) {
   }
 
   async function toggleSaved() {
-    if (!backend || !userId || saved === null || busy) return;
+    if (!backend || !userId || saved === null || busy || requestInFlight.current) return;
+    const current = focus.current;
+    requestInFlight.current = true;
     setBusy(true);
+    setNotice('');
     try {
       const query = backend.from('favorites');
       const { error } = saved
         ? await query.delete().eq('user_id', userId).eq('listing_id', id)
         : await query.insert({ user_id: userId, listing_id: id });
       if (error && (saved || error.code !== '23505')) throw error;
-      setSaved(!saved);
+      if (current === focus.current) setSaved(!saved);
     } catch {
-      setNotice('Could not update your saved listings. Try again.');
+      if (current === focus.current) setNotice('Could not update your saved listings. Try again.');
     } finally {
+      requestInFlight.current = false;
       setBusy(false);
     }
   }
@@ -179,7 +189,9 @@ function ListingDetails({ id, userId }) {
   }
 
   async function submitReport() {
-    if (!backend || !listing || !userId || !canReport || !reason || busy || reported) return;
+    if (!backend || !listing || !userId || !canReport || !reason || busy || reported || requestInFlight.current) return;
+    const current = focus.current;
+    requestInFlight.current = true;
     setBusy(true);
     setNotice('');
     try {
@@ -192,13 +204,16 @@ function ListingDetails({ id, userId }) {
         details: details.trim(),
       });
       if (error && error.code !== '23505') throw error;
-      setReported(true);
-      setReason('');
-      setDetails('');
-      setNotice(error ? 'You already reported this listing.' : 'Report sent.');
+      if (current === focus.current) {
+        setReported(true);
+        setReason('');
+        setDetails('');
+        setNotice(error ? 'You already reported this listing.' : 'Report sent.');
+      }
     } catch {
-      setNotice('Could not send the report. Try again.');
+      if (current === focus.current) setNotice('Could not send the report. Try again.');
     } finally {
+      requestInFlight.current = false;
       setBusy(false);
     }
   }
