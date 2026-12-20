@@ -14,6 +14,12 @@ import { useSession } from '../useSession';
 
 export default function Marketplace() {
   const userId = useSession()?.user.id;
+  // Do not carry listing results or signed photo URLs across an auth change.
+  return <MarketplaceFeed key={userId || 'visitor'} userId={userId} />;
+}
+
+/** @param {{userId?: string}} props */
+function MarketplaceFeed({ userId }) {
   const { fontScale, width } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const { columns, cardWidth } = browseGrid(measuredWidth || width, fontScale);
@@ -31,9 +37,12 @@ export default function Marketplace() {
     const client = backend;
     if (!client) return;
     let current = true;
-    if (request) setStatus('loading');
+    // Clear old cards immediately, not after the debounced search starts.
+    // A previously approved listing may have been hidden since the last visit.
+    setStatus(request ? 'refreshing' : 'loading');
+    setItems([]);
+    setHasOlder(false);
     const load = async () => {
-      setStatus('loading');
       const { start, end } = pageRange(page);
       let listings = client.from('listings').select(listingFields)
         .eq('banana_published', true).eq('banana_review_state', 'approved').eq('hidden', false)
@@ -126,7 +135,7 @@ export default function Marketplace() {
         </ScrollView>
       </View>
       <View style={styles.results} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
-        {status === 'loading' && <ActivityIndicator accessibilityLabel="Loading listings" />}
+        {(status === 'loading' || status === 'refreshing') && <ActivityIndicator accessibilityLabel={status === 'refreshing' ? 'Refreshing listings' : 'Loading listings'} />}
         {status === 'configuration' && <Text>Connect a staging Supabase project to load listings.</Text>}
         {status === 'error' && (
           <Pressable accessibilityRole="button" onPress={() => setRequest(count => count + 1)}>

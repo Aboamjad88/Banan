@@ -42,3 +42,13 @@ test('Banana browse keeps the approved slogan and yellow brand header', () => {
   assert.match(source, /<Text style=\{styles.tagline\}>Save Money\. Make Money\.<\/Text>/);
   assert.match(source, /header: \{ backgroundColor: '#ffd21f'/);
 });
+
+test('browse resets signed thumbnails and results when the authenticated account changes', () => {
+  const source = readFileSync(new URL('../mobile/src/app/index.jsx', import.meta.url), 'utf8');
+  assert.match(source, /<MarketplaceFeed key=\{userId \|\| 'visitor'\} userId=\{userId\}/);
+  const effect = source.slice(source.indexOf('useFocusEffect(useCallback'), source.indexOf('const load = async'));
+  assert.match(effect, /setStatus\(request \? 'refreshing' : 'loading'\)/);
+  assert.match(effect, /setItems\(\[\]\)/);
+  assert.match(effect, /setHasOlder\(false\)/);
+  assert.match(source, /current = false;\s*clearTimeout\(timer\)/);
+});
