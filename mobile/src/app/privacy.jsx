@@ -19,7 +19,7 @@ export default function Privacy() {
 }
 
 const styles = StyleSheet.create({
-  content: { backgroundColor: '#fffcf0', flexGrow: 1, gap: 14, padding: 18 },
+  content: { backgroundColor: '#f7f8f5', flexGrow: 1, gap: 14, padding: 18 },
   heading: { fontSize: 24, fontWeight: '700' },
   section: { fontSize: 18, fontWeight: '700' },
   notice: { color: '#704f00', fontWeight: '600' },
