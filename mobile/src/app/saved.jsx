@@ -60,7 +60,7 @@ function SavedListings({ userId }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 10, flexGrow: 1, backgroundColor: '#fffcf0' },
+  content: { padding: 16, gap: 10, flexGrow: 1, backgroundColor: '#f7f8f5' },
   card: { padding: 14, backgroundColor: 'white', borderRadius: 8 },
   title: { fontWeight: '700' },
 });
