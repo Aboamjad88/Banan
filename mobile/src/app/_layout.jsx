@@ -16,7 +16,7 @@ export default function Layout() {
     return () => { listener.remove(); void client.auth.stopAutoRefresh(); };
   }, []);
   return (
-    <Stack screenOptions={{ headerTintColor: '#513b10', headerStyle: { backgroundColor: '#fff3bf' } }}>
+    <Stack screenOptions={{ headerTintColor: '#184b35', headerStyle: { backgroundColor: '#ffffff' }, contentStyle: { backgroundColor: '#f7f8f5' } }}>
       <Stack.Screen name="index" options={{ title: 'Banana Marketplace', headerShown: false }} />
       <Stack.Screen name="listings/[id]" options={{ title: 'Listing' }} />
       <Stack.Screen name="sell" options={{ title: 'Sell' }} />
