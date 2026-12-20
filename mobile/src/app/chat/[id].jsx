@@ -1,9 +1,10 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { backend } from '../../backend';
+import { backend, backendUrl } from '../../backend';
+import { signListingPhotos } from '../../listingApi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { messageTime, newestFirst } from '../../chatPresentation';
@@ -42,6 +43,7 @@ function Thread({ id, userId }) {
   const [text, setText] = useState('');
   const [notice, setNotice] = useState('Loading conversation…');
   const [peer, setPeer] = useState('');
+  const [context, setContext] = useState(/** @type {{title?: string, name?: string, thumbnail?: string}} */ ({}));
   const [archived, setArchived] = useState(false);
   const [busy, setBusy] = useState(false);
   const [request, setRequest] = useState(0);
@@ -58,6 +60,7 @@ function Thread({ id, userId }) {
     setLoadingOlder(false);
     setItems([]);
     setPeer('');
+    setContext({});
     setArchived(false);
     setText('');
     setNotice('Conversation hidden.');
@@ -87,13 +90,33 @@ function Thread({ id, userId }) {
         if (chat.error || !chat.data) throw chat.error || new Error('Conversation unavailable');
         const messages = await refreshMessageHistory(client, id, historyDepth.current, isCurrent);
         if (messages && isCurrent()) {
-          setPeer(chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id);
+          const peerId = chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id;
+          setPeer(peerId);
           setArchived(chat.data.listing_id === null);
           historyDepth.current = messages.depth;
           setOlder(messages.older);
           setCursor(messages.next);
           setItems(messages.items);
           setNotice('');
+          setContext({});
+          // Public profile and cover are optional; all reads use the signed-in user's existing access.
+          const listingId = chat.data.listing_id;
+          void (async () => {
+            try {
+              const [profile, listing] = await Promise.all([
+                client.from('profiles').select('name').eq('id', peerId).maybeSingle(),
+                listingId ? client.from('listings').select('title').eq('id', listingId).maybeSingle() : null,
+              ]);
+              if (!isCurrent()) return;
+              const info = { name: profile.data?.name || undefined, title: listing?.data?.title || undefined };
+              setContext(info);
+              if (!listing?.data || !listingId) return;
+              const photos = await client.from('listing_photos').select('path').eq('listing_id', listingId).eq('position', 0);
+              if (!isCurrent() || photos.error) return;
+              const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
+              if (isCurrent()) setContext({ ...info, thumbnail: urls.get(photos.data[0]?.path) });
+            } catch { /* Message history works even without listing context. */ }
+          })();
         }
       } catch {
         if (current === generation.current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
@@ -103,6 +126,7 @@ function Thread({ id, userId }) {
           setCursor(null);
           setLoadingOlder(false);
           setPeer('');
+          setContext({});
           setArchived(false);
           setItems([]);
           setNotice('This conversation is unavailable. Pull down to retry.');
@@ -236,7 +260,17 @@ function Thread({ id, userId }) {
     keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
     <View style={[styles.content, { paddingBottom: keyboardVisible ? 0 : Math.max(8, insets.bottom) }]}>
     {peer ? <View style={styles.toolbar}>
-      <View style={styles.toolbarInfo}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={20} tintColor="#184b35" /><Text style={styles.toolbarText}>Marketplace chat</Text></View>
+      <View style={styles.toolbarInfo}>
+        <View style={styles.toolbarAvatar}>
+          <SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={20} tintColor="#184b35" />
+          {context.thumbnail ? <Image source={{ uri: context.thumbnail }} style={styles.cover} accessible={false}
+            onError={() => setContext(previous => previous.thumbnail === context.thumbnail ? { ...previous, thumbnail: undefined } : previous)} /> : null}
+        </View>
+        <View style={styles.toolbarLabels}>
+          <Text style={styles.toolbarText} numberOfLines={1}>{context.name || context.title || 'Marketplace chat'}</Text>
+          {context.name && context.title ? <Text numberOfLines={1} style={styles.toolbarSubtitle}>{context.title}</Text> : null}
+        </View>
+      </View>
       <Pressable accessibilityRole="button" disabled={busy} onPress={block} style={styles.block}><Text style={styles.blockText}>Block user</Text></Pressable>
     </View> : null}
     {notice ? <View style={styles.notice}><Text accessibilityRole="alert" style={styles.noticeText}>{notice}</Text>
@@ -272,6 +306,10 @@ const styles = StyleSheet.create({
   content: { flex: 1, backgroundColor: '#f7f8f5' },
   toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#dce3dd' },
   toolbarInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  toolbarAvatar: { width: 40, height: 40, borderRadius: 10, overflow: 'hidden', backgroundColor: '#fff2ae', alignItems: 'center', justifyContent: 'center' },
+  cover: { position: 'absolute', width: '100%', height: '100%' },
+  toolbarLabels: { flex: 1, minWidth: 0 },
+  toolbarSubtitle: { fontSize: 12, color: '#5b665d' },
   toolbarText: { color: '#173b2b', fontSize: 14, fontWeight: '700', flexShrink: 1 },
   block: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   blockText: { color: '#9d2e2b', fontWeight: '600', fontSize: 13 },
