@@ -1,3 +1,4 @@
+import { MeetupSafety } from '../MeetupSafety';
 import { useRef, useState } from 'react';
 import { Button, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link, router } from 'expo-router';
@@ -50,6 +51,7 @@ export default function Rules() {
     <Text>Post accurate information about items you have the right to sell. Use your own photos or photos you have permission to use.</Text>
     <Text>Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment, and sharing someone else’s private information without permission are prohibited.</Text>
     <Text>Use Report on a listing or message to contact moderators. You can block an account from its conversation.</Text>
+    <MeetupSafety initiallyExpanded />
     <Text>Listings can be held for review and removed when they break these rules.</Text>
     {userId ? <Button title="Accept and continue" onPress={accept} disabled={busy || !eligibilityAccepted} />
       : <Link href="/account">Sign in to accept the rules</Link>}

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MeetupSafety } from '../../MeetupSafety';
 import { ListingBadge } from '../../ListingBadge';
 import { BananaButton as Button } from '../../BananaButton';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -223,6 +224,7 @@ function ListingDetails({ id, userId }) {
             <Text>{listing.banana_review_state === 'pending' ? 'Waiting for listing review' : 'This listing was declined. Edit it to send it back for review.'}</Text>}
           {listing.description ? <View style={styles.summary}><Text style={styles.section}>Description</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
           {saved !== null && <Button selected={saved} title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
+          {!owner && !listing.sold && listing.banana_review_state === 'approved' && <MeetupSafety initiallyExpanded />}
           {canReport && <Button variant="primary" title="Message seller" disabled={busy} onPress={openChat} />}
           {owner && <>
             <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />

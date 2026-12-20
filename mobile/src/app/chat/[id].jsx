@@ -1,3 +1,4 @@
+import { MeetupSafety } from '../../MeetupSafety';
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -279,6 +280,7 @@ function Thread({ id, userId }) {
     <FlatList inverted data={newestFirst(older, items)} keyExtractor={item => item.id} refreshing={false}
       style={styles.messageList} contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+      ListHeaderComponent={peer && !archived && !keyboardVisible ? <MeetupSafety /> : undefined}
       ListFooterComponent={cursor ? <Button title={loadingOlder ? 'Loading older messages…' : 'Load older messages'}
         disabled={loadingOlder} onPress={() => { void loadOlder(); }} /> : undefined}
       ListEmptyComponent={peer && !notice ? <View style={styles.empty}><Text style={styles.noticeText}>{archived ? 'No messages in this conversation.' : 'Start the conversation with a message.'}</Text></View> : undefined}
