@@ -236,7 +236,7 @@ function Thread({ id, userId }) {
     keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
     <View style={[styles.content, { paddingBottom: keyboardVisible ? 0 : Math.max(8, insets.bottom) }]}>
     {peer ? <View style={styles.toolbar}>
-      <View style={styles.toolbarInfo}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={20} tintColor="#513b10" /><Text style={styles.toolbarText}>Marketplace chat</Text></View>
+      <View style={styles.toolbarInfo}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={20} tintColor="#184b35" /><Text style={styles.toolbarText}>Marketplace chat</Text></View>
       <Pressable accessibilityRole="button" disabled={busy} onPress={block} style={styles.block}><Text style={styles.blockText}>Block user</Text></Pressable>
     </View> : null}
     {notice ? <View style={styles.notice}><Text accessibilityRole="alert" style={styles.noticeText}>{notice}</Text>
@@ -257,11 +257,11 @@ function Thread({ id, userId }) {
         </View>
       </View>} />
     {archived ? <View style={styles.notice}><Text style={styles.noticeText}>This listing was removed. You can still read the conversation.</Text></View> : peer ? <View style={styles.compose}>
-      <TextInput accessibilityLabel="Message" placeholder="Write a message…" placeholderTextColor="#817452" style={styles.input}
+      <TextInput accessibilityLabel="Message" placeholder="Write a message…" placeholderTextColor="#657067" style={styles.input}
         value={text} onChangeText={setText} editable={!busy} maxLength={1000} multiline />
       <Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: busy || !text.trim() }} disabled={busy || !text.trim()}
         onPress={send} style={[styles.send, (busy || !text.trim()) && styles.disabled]}>
-        <SymbolView name={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} size={23} tintColor="#302405" />
+        <SymbolView name={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} size={23} tintColor="#173b2b" />
       </Pressable>
     </View> : null}
     </View>
@@ -269,26 +269,26 @@ function Thread({ id, userId }) {
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, backgroundColor: '#fffcf0' },
-  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#e5d99e' },
+  content: { flex: 1, backgroundColor: '#f7f8f5' },
+  toolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16, paddingVertical: 6, backgroundColor: '#fff', borderBottomWidth: 1, borderColor: '#dce3dd' },
   toolbarInfo: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
-  toolbarText: { color: '#302405', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  toolbarText: { color: '#173b2b', fontSize: 14, fontWeight: '700', flexShrink: 1 },
   block: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   blockText: { color: '#9d2e2b', fontWeight: '600', fontSize: 13 },
   notice: { backgroundColor: '#fff0bc', padding: 12, marginHorizontal: 14, marginTop: 8, borderRadius: 10, gap: 4 },
-  noticeText: { color: '#624d17', lineHeight: 20, textAlign: 'center' },
+  noticeText: { color: '#305840', lineHeight: 20, textAlign: 'center' },
   messageList: { flex: 1, minHeight: 0 },
   messages: { paddingHorizontal: 16, paddingVertical: 10 },
   empty: { paddingVertical: 24 },
-  bubble: { backgroundColor: 'white', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 7, marginVertical: 5, borderRadius: 16, borderBottomLeftRadius: 4, alignSelf: 'flex-start', maxWidth: '88%', borderWidth: 1, borderColor: '#ece3c2' },
-  body: { color: '#302405', fontSize: 16, lineHeight: 23 },
+  bubble: { backgroundColor: 'white', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 7, marginVertical: 5, borderRadius: 16, borderBottomLeftRadius: 4, alignSelf: 'flex-start', maxWidth: '88%', borderWidth: 1, borderColor: '#e1e7e1' },
+  body: { color: '#173b2b', fontSize: 16, lineHeight: 23 },
   messageMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', columnGap: 10 },
-  time: { color: '#6c5b2c', fontSize: 11 },
+  time: { color: '#5b665d', fontSize: 11 },
   report: { minHeight: 40, justifyContent: 'center' },
-  reportText: { color: '#6c5b2c', fontSize: 12, textDecorationLine: 'underline' },
+  reportText: { color: '#5b665d', fontSize: 12, textDecorationLine: 'underline' },
   own: { backgroundColor: '#ffe37d', alignSelf: 'flex-end', borderColor: '#e6c747', borderBottomLeftRadius: 16, borderBottomRightRadius: 4 },
-  compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderColor: '#e5d99e' },
-  input: { flex: 1, minHeight: 46, backgroundColor: '#fffcf0', color: '#302405', fontSize: 16, borderColor: '#e1d39b', borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 11, maxHeight: 120 },
-  send: { width: 46, height: 46, backgroundColor: '#ffd321', borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderColor: '#dce3dd' },
+  input: { flex: 1, minHeight: 46, backgroundColor: '#f7f8f5', color: '#173b2b', fontSize: 16, borderColor: '#dce3dd', borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 11, maxHeight: 120 },
+  send: { width: 46, height: 46, backgroundColor: '#ffd21f', borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
 });
