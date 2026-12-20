@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useFocusEffect } from 'expo-router';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { backend } from '../backend';
+import { backend, backendUrl } from '../backend';
+import { signListingPhotos } from '../listingApi';
 import { messageTime } from '../chatPresentation';
 import { useSession } from '../useSession';
 import { usePrivateView } from '../usePrivateView';
@@ -16,7 +17,7 @@ export default function Inbox() {
 
 /** @param {{userId: string}} props */
 function Threads({ userId }) {
-  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ ([]));
+  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
   const [request, setRequest] = useState(0);
   const hide = useCallback(() => {
@@ -44,10 +45,23 @@ function Threads({ userId }) {
         const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
         const listings = ids.length ? await client.from('listings').select('id,title').in('id', ids) : null;
         const names = new Map((listings?.data || []).map(listing => [listing.id, listing.title]));
-        if (current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
-          setItems(rows.map(chat => ({ ...chat, title: (chat.listing_id && names.get(chat.listing_id)) || (chat.listing_id ? 'Listing conversation' : 'Removed listing') })));
-          setStatus(rows.length ? '' : 'No conversations yet.');
-        }
+        const threads = rows.map(chat => ({ ...chat, title: (chat.listing_id && names.get(chat.listing_id)) || (chat.listing_id ? 'Listing conversation' : 'Removed listing') }));
+        const valid = () => current && started === version && isPrivateViewCurrent(gate.current, epoch);
+        if (!valid()) return;
+        setItems(threads);
+        setStatus(rows.length ? '' : 'No conversations yet.');
+        // Covers are optional and must never delay or prevent opening a conversation.
+        try {
+          const visibleIds = [...names.keys()];
+          if (!visibleIds.length) return;
+          const photos = await client.from('listing_photos').select('listing_id,path')
+            .in('listing_id', visibleIds).eq('position', 0);
+          if (!valid() || photos.error) return;
+          const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
+          if (!valid()) return;
+          const covers = new Map(photos.data.map(photo => [photo.listing_id, urls.get(photo.path)]));
+          setItems(threads.map(thread => ({ ...thread, thumbnail: covers.get(thread.listing_id) })));
+        } catch { /* Keep the conversation list usable without covers. */ }
       } catch {
         if (current && started === version && isPrivateViewCurrent(gate.current, epoch)) {
           setItems([]);
@@ -75,17 +89,23 @@ function Threads({ userId }) {
       </> : status === 'Conversations hidden.' ? <Text style={styles.emptyText}>{status}</Text> :
         <Pressable accessibilityRole="button" style={styles.browse} onPress={() => setRequest(value => value + 1)}><Text style={styles.browseText}>{status}</Text></Pressable>}
     </View>}
-    renderItem={({ item }) => <Link href={{ pathname: '/chat/[id]', params: { id: item.id } }} asChild>
-      <Pressable accessibilityRole="link" style={({ pressed }) => [styles.card, styles.thread, pressed && styles.pressed]}>
-        <View style={styles.avatar}><SymbolView name={{ ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' }} size={22} tintColor="#184b35" /></View>
+    renderItem={({ item }) =>
+      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: item.id } })}
+        style={({ pressed }) => [styles.card, styles.thread, pressed && styles.pressed]}>
+        <View style={styles.avatar}>
+          <SymbolView name={{ ios: 'bubble.left', android: 'chat_bubble', web: 'chat_bubble' }} size={22} tintColor="#184b35" />
+          {item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={styles.cover} accessible={false}
+            onError={() => setItems(previous => previous.map(thread => thread.id === item.id && thread.thumbnail === item.thumbnail ? { ...thread, thumbnail: undefined } : thread))} /> : null}
+        </View>
         <View style={styles.threadText}>
           <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
           <Text style={styles.preview} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
-          {!!messageTime(item.last_at) && <Text style={styles.time}>{messageTime(item.last_at)}</Text>}
         </View>
+        <View style={styles.trailing}>
+          {!!messageTime(item.last_at) && <Text style={styles.time}>{messageTime(item.last_at)}</Text>}
         <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#5b665d" />
-      </Pressable>
-    </Link>} />;
+        </View>
+      </Pressable>} />;
 }
 
 const styles = StyleSheet.create({
@@ -97,11 +117,13 @@ const styles = StyleSheet.create({
   browse: { backgroundColor: '#ffd21f', borderRadius: 14, padding: 14, minHeight: 44 },
   browseText: { color: '#173b2b', fontWeight: '700', textAlign: 'center' },
   pressed: { opacity: 0.75 },
-  time: { color: '#5b665d', fontSize: 12, marginTop: 4 },
+  time: { color: '#5b665d', fontSize: 11, textAlign: 'right' },
+  trailing: { alignItems: 'flex-end', gap: 6, maxWidth: '28%' },
   card: { padding: 14, backgroundColor: 'white', borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', marginBottom: 8 },
   thread: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   threadText: { flex: 1, minWidth: 0 },
-  avatar: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff2ae', alignItems: 'center', justifyContent: 'center' },
+  cover: { position: 'absolute', width: '100%', height: '100%' },
+  avatar: { width: 52, height: 52, borderRadius: 12, overflow: 'hidden', backgroundColor: '#fff2ae', alignItems: 'center', justifyContent: 'center' },
   preview: { color: '#5b665d' },
   title: { fontWeight: '700', marginBottom: 4, fontSize: 16, color: '#173b2b' },
 });
