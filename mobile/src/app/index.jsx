@@ -86,7 +86,7 @@ export default function Marketplace() {
         <View style={styles.brandRow}>
           <Image source={bananaLogo} style={styles.logo} accessible={false} />
           <Text style={styles.brand}>Banana</Text>
-          <Text style={styles.country}>for Somalia</Text>
+          <Text style={styles.tagline}>Save Money. Make Money.</Text>
         </View>
         <View style={styles.searchBox}>
         <SymbolView name={{ ios: "magnifyingglass", android: "search", web: "search" }} tintColor="#184b35" size={20} />
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 30, height: 30, borderRadius: 9 },
   brand: { color: '#173b2b', fontWeight: '800', fontSize: 27, flexShrink: 1 },
-  country: { marginLeft: 'auto', color: '#184b35', flexShrink: 1, textAlign: 'right' },
+  tagline: { marginLeft: 'auto', color: '#184b35', flex: 1, minWidth: 0, textAlign: 'right', fontWeight: '600', fontSize: 13 },
   searchBox: { flexDirection: 'row', alignItems: 'center', borderRadius: 13, backgroundColor: '#ffffff', paddingHorizontal: 13, gap: 9, minHeight: 48 },
   input: { flex: 1, minWidth: 0, color: '#173b2b', fontSize: 16, paddingVertical: 10 },
   filterArea: { paddingTop: 10, gap: 8, flexShrink: 0 },

@@ -36,3 +36,9 @@ test('account screen wraps the consent text and mounts the moderator link per ve
   assert.match(source, /<Text style=\{styles\.consentText\}>I confirm/);
   assert.match(source, /consentText: \{ flex: 1, flexShrink: 1/);
 });
+
+test('Banana browse keeps the approved slogan and yellow brand header', () => {
+  const source = readFileSync(new URL('../mobile/src/app/index.jsx', import.meta.url), 'utf8');
+  assert.match(source, /<Text style=\{styles.tagline\}>Save Money\. Make Money\.<\/Text>/);
+  assert.match(source, /header: \{ backgroundColor: '#ffd21f'/);
+});

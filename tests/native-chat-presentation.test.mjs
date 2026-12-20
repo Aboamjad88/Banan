@@ -73,7 +73,7 @@ test('opening a conversation initializes keyboard visibility without losing its 
 test('inbox row owns its pressed styles and directly opens the selected chat', () => {
   const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
   const row = source.slice(source.indexOf('renderItem='));
-  assert.match(row, /<Pressable accessibilityRole="link" onPress=\{\(\) => router.push\(\{ pathname: '\/chat\/\[id\]', params: \{ id: item.id \} \}\)\}/);
+  assert.match(row, /<Pressable accessibilityRole="link" onPress=\{\(\) => \{ Keyboard.dismiss\(\); router.push\(\{ pathname: '\/chat\/\[id\]', params: \{ id: item.id \} \}\); \}\}/);
   assert.match(row, /style=\{\(\{ pressed \}\) => \[styles.card, styles.thread, pressed && styles.pressed\]\}/);
   assert.doesNotMatch(row, /<Link/);
   assert.match(row, /thread: \{ flexDirection: 'row'/);

@@ -147,7 +147,7 @@ function Threads({ userId }) {
         <Pressable accessibilityRole="button" style={styles.browse} onPress={() => setRequest(value => value + 1)}><Text style={styles.browseText}>{status}</Text></Pressable>}
     </View>}
     renderItem={({ item }) =>
-      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: item.id } })}
+      <Pressable accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/chat/[id]', params: { id: item.id } }); }}
         style={({ pressed }) => [styles.card, styles.thread, pressed && styles.pressed]}>
         <View style={styles.avatar}>
           {item.peerName ? <Text style={styles.initial}>{peerInitial(item.peerName)}</Text> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} size={24} tintColor="#184b35" />}
