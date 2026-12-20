@@ -13,5 +13,25 @@ test('saved listings use the same public visibility restrictions as browsing', a
 
 test('saved listings clear stale results after a failed refresh', async () => {
   const source = await readFile(new URL('../mobile/src/app/saved.jsx', import.meta.url), 'utf8');
-  assert.match(source, /catch\s*\{\s*if \(current\)\s*\{\s*setListings\(\[\]\)/);
+  assert.match(source, /catch\s*\{\s*if \(valid\(\)\)\s*\{\s*setListings\(\[\]\)/);
+});
+
+test('saved listings page favorites before fetching only visible listing IDs', async () => {
+  const source = await readFile(new URL('../mobile/src/app/saved.jsx', import.meta.url), 'utf8');
+  assert.match(source, /\.eq\('user_id', userId\)\s*\.order\('listing_id'\)\.range\(start, end\)/);
+  assert.match(source, /const result = listingPage\(favorites.data\)/);
+  assert.match(source, /\.in\('id', ids\)/);
+  assert.match(source, /setHasOlder\(result.hasOlder\)/);
+  assert.match(source, /hasOlder && !refreshing/);
+  assert.match(source, /results = ids.flatMap/);
+});
+
+test('saved and owner screens invalidate private data and late photo responses when hidden', async () => {
+  for (const path of ['saved.jsx', 'my-listings.jsx']) {
+    const source = await readFile(new URL('../mobile/src/app/' + path, import.meta.url), 'utf8');
+    assert.match(source, /usePrivateView\(hide, reload\)/);
+    assert.match(source, /const valid = \(\) => current && isPrivateViewCurrent\(gate.current, epoch\)/);
+    assert.match(source, /const hide = useCallback\(\(\) => \{\s*set(?:Listings|Items)\(\[\]\)/);
+    assert.match(source, /if \(!gate.current.active\) return|if \(!client \|\| !gate.current.active\) return/);
+  }
 });

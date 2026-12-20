@@ -20,7 +20,7 @@ test('owner cards scope thumbnail lookup to loaded owner listing IDs and use sig
   assert.ok(source.includes(".eq('seller_id', userId).eq('banana_published', true)"));
   assert.ok(source.includes(".in('listing_id', loaded.map(item => item.id)).eq('position', 0)"));
   assert.match(source, /signListingPhotos\(client, photos.data.map/);
-  assert.match(source, /if \(!current\) return;\s+const thumbnails/);
+  assert.match(source, /if \(!valid\(\)\) return;\s+const thumbnails/);
 });
 test('detail carousel retains signed photo path and owner-only mutation guards', () => {
   const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');

@@ -5,6 +5,8 @@ import { backend, backendUrl, listingFields, priceLabel } from '../backend';
 import { signListingPhotos } from '../listingApi';
 import { ListingBadge } from '../ListingBadge';
 import { useSession } from '../useSession';
+import { usePrivateView } from '../usePrivateView';
+import { isPrivateViewCurrent } from '../privateViewGate';
 
 export default function MyListings() {
   const userId = useSession()?.user.id;
@@ -18,10 +20,17 @@ function Listings({ userId }) {
   const [page, setPage] = useState(0);
   const [request, setRequest] = useState(0);
 
+  const hide = useCallback(() => { setItems([]); setStatus('loading'); }, []);
+  const reload = useCallback(() => setRequest(value => value + 1), []);
+  const gate = usePrivateView(hide, reload);
+
   useFocusEffect(useCallback(() => {
     const client = backend;
     if (!client) { setStatus('error'); return; }
+    if (!gate.current.active) return;
     let current = true;
+    const epoch = gate.current.version;
+    const valid = () => current && isPrivateViewCurrent(gate.current, epoch);
     setStatus(request ? 'refreshing' : 'loading');
     setItems([]);
     const load = async () => {
@@ -29,22 +38,22 @@ function Listings({ userId }) {
       try {
         const { data, error } = await client.from('listings').select(listingFields).eq('seller_id', userId).eq('banana_published', true)
           .order('created_at', { ascending: false }).order('id').range(page * 50, page * 50 + 49);
-        if (!current) return;
+        if (!valid()) return;
         if (error) throw error;
         loaded = data;
         setItems(loaded);
         setStatus('ready');
       } catch {
-        if (current) setStatus('error');
+        if (valid()) setStatus('error');
         return;
       }
       if (!loaded.length) return;
       try {
         const photos = await client.from('listing_photos').select('listing_id,path')
           .in('listing_id', loaded.map(item => item.id)).eq('position', 0);
-        if (!current || photos.error) return;
+        if (!valid() || photos.error) return;
         const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
-        if (!current) return;
+        if (!valid()) return;
         const thumbnails = new Map(photos.data.map(photo => [photo.listing_id, urls.get(photo.path)]));
         setItems(loaded.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
       } catch {
@@ -53,10 +62,10 @@ function Listings({ userId }) {
     };
     void load();
     return () => { current = false; };
-  }, [page, userId, request]));
+  }, [gate, page, userId, request]));
 
   return <FlatList contentContainerStyle={styles.content} data={status === 'ready' ? items : []} keyExtractor={item => item.id}
-    refreshing={status === 'refreshing' || status === 'loading'} onRefresh={() => setRequest(value => value + 1)}
+    refreshing={status === 'refreshing' || status === 'loading'} onRefresh={reload}
     ListHeaderComponent={<>
       <Link href="/sell" asChild><Pressable style={styles.primary} accessibilityRole="link"><Text style={styles.primaryText}>+ Post a listing</Text></Pressable></Link>
       {(status === 'loading' || status === 'refreshing') && <ActivityIndicator accessibilityLabel="Loading your listings" />}
