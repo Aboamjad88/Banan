@@ -26,7 +26,7 @@ export default function Chat() {
 function Thread({ id, userId }) {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const [keyboardVisible, setKeyboardVisible] = useState(Keyboard.isVisible);
+  const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardVisible(true));
     const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardVisible(false));
