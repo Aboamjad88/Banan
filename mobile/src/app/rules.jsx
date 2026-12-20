@@ -58,7 +58,7 @@ export default function Rules() {
 }
 
 const styles = StyleSheet.create({
-  content: { backgroundColor: '#fffcf0', flexGrow: 1, gap: 16, padding: 18 },
+  content: { backgroundColor: '#f7f8f5', flexGrow: 1, gap: 16, padding: 18 },
   heading: { fontSize: 24, fontWeight: '700' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   consent: { alignItems: 'flex-start', flexDirection: 'row', gap: 10 },
