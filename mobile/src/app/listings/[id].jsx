@@ -7,6 +7,7 @@ import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
 
 import { deleteOwnedListing, signListingPhotos, updateOwnedListing } from '../../listingApi';
 import { useSession } from '../../useSession';
+import { observeListingExtra } from '../../listingExtras';
 
 const reportReasons = [
   ['scam', 'Scam'], ['inappropriate', 'Inappropriate content'],
@@ -74,14 +75,21 @@ function ListingDetails({ id, userId }) {
         })();
         const favorite = userId ? client.from('favorites').select('listing_id')
           .eq('user_id', userId).eq('listing_id', id).maybeSingle() : null;
-        const [photoResult, favoriteResult] = await Promise.allSettled([photos, favorite]);
-        if (current !== focus.current) return;
-        const urls = photoResult.status === 'fulfilled' ? photoResult.value.urls : [];
-        setPhotosLoading(false);
-        setPhotosUnavailable(photoResult.status === 'rejected' || urls.length !== photoResult.value.count);
-        setListing(previous => previous ? { ...previous, urls } : null);
-        if (favoriteResult.status === 'fulfilled' && favoriteResult.value && !favoriteResult.value.error) {
-          setSaved(Boolean(favoriteResult.value.data));
+        // These requests are independent: a slow favorites query must not hide
+        // photos, and slow photo signing must not delay the save button.
+        const isCurrent = () => current === focus.current;
+        void observeListingExtra(photos, isCurrent, ({ urls, count }) => {
+          setPhotosLoading(false);
+          setPhotosUnavailable(urls.length !== count);
+          setListing(previous => previous ? { ...previous, urls } : null);
+        }, () => {
+          setPhotosLoading(false);
+          setPhotosUnavailable(true);
+        });
+        if (favorite) {
+          void observeListingExtra(favorite, isCurrent, result => {
+            if (!result.error) setSaved(Boolean(result.data));
+          }, () => { /* Keep save unavailable when its state is unknown. */ });
         }
       } catch {
         if (current === focus.current) {
@@ -202,7 +210,7 @@ function ListingDetails({ id, userId }) {
       {status === 'ready' && listing && (
         <>
           {photosLoading ? <ActivityIndicator accessibilityLabel="Loading photos" /> : listing.urls.length
-            ? <PhotoGallery key={JSON.stringify(listing.urls)} urls={listing.urls} />
+            ? <PhotoGallery key={JSON.stringify(listing.urls)} urls={listing.urls} onRetry={() => setRequest(value => value + 1)} />
             : !photosUnavailable && <View style={styles.noPhoto}><Text style={styles.meta}>No photo</Text></View>}
           {photosUnavailable && <Button title="Could not load photos. Retry" onPress={() => setRequest(value => value + 1)} />}
           <View style={styles.summary}>
@@ -244,8 +252,8 @@ function ListingDetails({ id, userId }) {
   );
 }
 
-/** @param {{urls: string[]}} props */
-function PhotoGallery({ urls }) {
+/** @param {{urls: string[], onRetry: () => void}} props */
+function PhotoGallery({ urls, onRetry }) {
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(0);
   const scroll = useRef(/** @type {import('react').ComponentRef<typeof ScrollView>|null} */ (null));
@@ -263,7 +271,7 @@ function PhotoGallery({ urls }) {
     {width > 0 && <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
       onMomentumScrollEnd={event => setSelected(Math.max(0, Math.min(urls.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}>
       {urls.map((url, index) => <View key={url} style={[styles.photo, { width, height: Math.min(width, 380) }]}>
-        {failed.includes(url) ? <Text style={styles.meta}>Photo unavailable</Text> :
+        {failed.includes(url) ? <View style={styles.photoFailure}><Text style={styles.meta}>Photo unavailable</Text><Button title="Retry photos" onPress={onRetry} /></View> :
           <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="contain"
             onError={() => setFailed(previous => previous.includes(url) ? previous : [...previous, url])}
             accessible accessibilityLabel={`Listing photo ${index + 1} of ${urls.length}`} />}
@@ -286,6 +294,7 @@ const styles = StyleSheet.create({
   gallery: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden' },
   photo: { backgroundColor: '#edf1ed', alignItems: 'center', justifyContent: 'center' },
   photoImage: { width: '100%', height: '100%' },
+  photoFailure: { alignItems: 'center', gap: 8, padding: 12 },
   noPhoto: { minHeight: 160, alignItems: 'center', justifyContent: 'center', backgroundColor: '#edf1ed', borderRadius: 14 },
   galleryControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: 8, flexWrap: 'wrap' },
   summary: { backgroundColor: '#fff', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', gap: 8 },
