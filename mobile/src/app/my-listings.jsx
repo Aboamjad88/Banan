@@ -7,6 +7,10 @@ import { ListingBadge } from '../ListingBadge';
 import { useSession } from '../useSession';
 import { usePrivateView } from '../usePrivateView';
 import { isPrivateViewCurrent } from '../privateViewGate';
+import { listingPage, pageRange } from '../marketplacePage';
+import { BananaButton } from '../BananaButton';
+
+const ownerPageSize = 50;
 
 export default function MyListings() {
   const userId = useSession()?.user.id;
@@ -18,9 +22,10 @@ function Listings({ userId }) {
   const [items, setItems] = useState(/** @type {(import('../backend').Listing & {thumbnail?: string})[]} */ ([]));
   const [status, setStatus] = useState('loading');
   const [page, setPage] = useState(0);
+  const [hasOlder, setHasOlder] = useState(false);
   const [request, setRequest] = useState(0);
 
-  const hide = useCallback(() => { setItems([]); setStatus('loading'); }, []);
+  const hide = useCallback(() => { setItems([]); setHasOlder(false); setStatus('loading'); }, []);
   const reload = useCallback(() => setRequest(value => value + 1), []);
   const gate = usePrivateView(hide, reload);
 
@@ -33,15 +38,19 @@ function Listings({ userId }) {
     const valid = () => current && isPrivateViewCurrent(gate.current, epoch);
     setStatus(request ? 'refreshing' : 'loading');
     setItems([]);
+    setHasOlder(false);
     const load = async () => {
       let loaded = /** @type {import('../backend').Listing[]} */ ([]);
       try {
+        const { start, end } = pageRange(page, ownerPageSize);
         const { data, error } = await client.from('listings').select(listingFields).eq('seller_id', userId).eq('banana_published', true)
-          .order('created_at', { ascending: false }).order('id').range(page * 50, page * 50 + 49);
+          .order('created_at', { ascending: false }).order('id').range(start, end);
         if (!valid()) return;
         if (error) throw error;
-        loaded = data;
+        const result = listingPage(data, ownerPageSize);
+        loaded = result.items;
         setItems(loaded);
+        setHasOlder(result.hasOlder);
         setStatus('ready');
       } catch {
         if (valid()) setStatus('error');
@@ -64,8 +73,20 @@ function Listings({ userId }) {
     return () => { current = false; };
   }, [gate, page, userId, request]));
 
+  const refreshing = status === 'loading' || status === 'refreshing';
+  /** @param {number} target */
+  function changePage(target) {
+    if (refreshing || target < 0 || target === page) return;
+    if (target > page && (status !== 'ready' || !hasOlder)) return;
+    setItems([]);
+    setHasOlder(false);
+    setStatus('loading');
+    // Repeated taps from the same render target the same page, never skip one.
+    setPage(target);
+  }
+
   return <FlatList contentContainerStyle={styles.content} data={status === 'ready' ? items : []} keyExtractor={item => item.id}
-    refreshing={status === 'refreshing' || status === 'loading'} onRefresh={reload}
+    refreshing={refreshing} onRefresh={reload}
     ListHeaderComponent={<>
       <Link href="/sell" asChild><Pressable style={styles.primary} accessibilityRole="link"><Text style={styles.primaryText}>+ Post a listing</Text></Pressable></Link>
       {(status === 'loading' || status === 'refreshing') && <ActivityIndicator accessibilityLabel="Loading your listings" />}
@@ -73,8 +94,8 @@ function Listings({ userId }) {
       {status === 'ready' && !items.length && <Text style={styles.meta}>{page ? 'No older listings.' : 'You have not posted any listings yet.'}</Text>}
     </>}
     ListFooterComponent={<View style={styles.pagination}>
-      {page > 0 && <Text style={styles.link} onPress={() => setPage(value => value - 1)} accessibilityRole="button">Newer listings</Text>}
-      {items.length === 50 && status === 'ready' && <Text style={styles.link} onPress={() => setPage(value => value + 1)} accessibilityRole="button">Older listings</Text>}
+      {page > 0 && <BananaButton title="Newer listings" disabled={refreshing} onPress={() => changePage(page - 1)} />}
+      {hasOlder && status === 'ready' && <BananaButton title="Older listings" onPress={() => changePage(page + 1)} />}
     </View>}
     renderItem={({ item }) => <View style={styles.card}>
       <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
