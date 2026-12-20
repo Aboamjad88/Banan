@@ -10,9 +10,9 @@ export function ListingBadge({ listing }) {
 }
 const styles = StyleSheet.create({
   badge: { alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
-  pending: { backgroundColor: '#fff0a1' },
+  pending: { backgroundColor: '#fff2ae' },
   declined: { backgroundColor: '#fbe3e1' },
   approved: { backgroundColor: '#d8efdb' },
   neutral: { backgroundColor: '#eeeae0' },
-  label: { color: '#302405', fontWeight: '700', fontSize: 12 },
+  label: { color: '#173b2b', fontWeight: '700', fontSize: 12 },
 });
