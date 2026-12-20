@@ -88,22 +88,25 @@ export default function Marketplace() {
           <Text style={styles.brand}>Banana</Text>
           <Text style={styles.country}>for Somalia</Text>
         </View>
+        <View style={styles.searchBox}>
+        <SymbolView name={{ ios: "magnifyingglass", android: "search", web: "search" }} tintColor="#184b35" size={20} />
         <TextInput
           accessibilityLabel="Search listing titles"
           placeholder="Search phones, sofas, bikes"
-          placeholderTextColor="#706b54"
+          placeholderTextColor="#657067"
           value={query}
           onChangeText={value => { setQuery(value); setPage(0); }}
           maxLength={100}
           style={styles.input}
         />
+        </View>
       </View>
       <View style={styles.filterArea}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {['', ...cities].map(name => (
             <Pressable key={name} onPress={() => { setCity(name); setPage(0); }} accessibilityRole="button"
               accessibilityState={{ selected: city === name }} style={[styles.filter, city === name && styles.selected]}>
-              <Text style={styles.filterText}>{name || 'All Somalia'}</Text>
+              <Text style={[styles.filterText, city === name && styles.selectedText]}>{name || 'All Somalia'}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -112,13 +115,13 @@ export default function Marketplace() {
           {['', ...categories].map(name => (
             <Pressable key={name} onPress={() => { setCategory(name); setPage(0); }} accessibilityRole="button"
               accessibilityState={{ selected: category === name }} style={[styles.filter, category === name && styles.selected]}>
-              <Text style={styles.filterText}>{name || 'All'}</Text>
+              <Text style={[styles.filterText, category === name && styles.selectedText]}>{name || 'All'}</Text>
             </Pressable>
           ))}
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}
             onPress={() => { setAvailableOnly(value => !value); setPage(0); }}
             style={[styles.filter, availableOnly && styles.selected]}>
-            <Text style={styles.filterText}>Available only</Text>
+            <Text style={[styles.filterText, availableOnly && styles.selectedText]}>Available only</Text>
           </Pressable>
         </ScrollView>
       </View>
@@ -135,7 +138,7 @@ export default function Marketplace() {
             contentContainerStyle={styles.listContent}
             columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
             refreshing={false} onRefresh={() => setRequest(count => count + 1)}
-            ListHeaderComponent={<Text style={styles.count}>{items.length}{hasOlder ? '+' : ''} listings · {city || 'All Somalia'}</Text>}
+            ListHeaderComponent={<View style={styles.resultsHeading}><Text style={styles.resultsTitle}>Browse listings</Text><Text style={styles.count}>{items.length}{hasOlder ? '+' : ''} listings · {city || 'All Somalia'}</Text></View>}
             ListEmptyComponent={<Text>No listings found.</Text>}
             ListFooterComponent={<View style={styles.filters}>
               {page > 0 && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(page - 1)}>Newer</Text>}
@@ -159,16 +162,16 @@ export default function Marketplace() {
       </View>
       <View style={styles.nav}>
         <View style={styles.navItem} accessibilityRole="tab" accessibilityState={{ selected: true }}>
-          <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: "house.fill", android: "home", web: "home" }} tintColor="#302405" size={23} /></View><Text style={styles.navLabel}>Browse</Text>
+          <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: "house.fill", android: "home", web: "home" }} tintColor="#ffffff" size={23} /></View><Text style={styles.navLabel}>Browse</Text>
         </View>
         <Link href="/sell" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: "plus", android: "add", web: "add" }} tintColor="#302405" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
+          <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: "plus", android: "add", web: "add" }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
         </Pressable></Link>
         <Link href="/inbox" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <View style={styles.navIcon}><SymbolView name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }} tintColor="#302405" size={23} /></View><Text style={styles.navLabel}>Messages</Text>
+          <View style={styles.navIcon}><SymbolView name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Messages</Text>
         </Pressable></Link>
         <Link href="/account" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <View style={styles.navIcon}><SymbolView name={{ ios: "person.crop.circle", android: "account_circle", web: "account_circle" }} tintColor="#302405" size={23} /></View><Text style={styles.navLabel}>Me</Text>
+          <View style={styles.navIcon}><SymbolView name={{ ios: "person.crop.circle", android: "account_circle", web: "account_circle" }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Me</Text>
         </Pressable></Link>
       </View>
     </SafeAreaView>
@@ -229,7 +232,7 @@ function FavoriteButton({ userId, listingId }) {
     accessibilityState={{ selected: saved === true, disabled: busy || Boolean(userId && saved === null) }}
     disabled={busy || Boolean(userId && saved === null)} style={styles.favorite} onPress={toggle}>
     <SymbolView name={saved ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' } : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
-      size={21} tintColor={saved ? '#a12828' : '#302405'} />
+      size={21} tintColor={saved ? '#a12828' : '#173b2b'} />
   </Pressable>;
 }
 
@@ -239,40 +242,45 @@ function ListingPhoto({ thumbnail, size }) {
   return thumbnail && thumbnail !== failedUrl
     ? <Image source={{ uri: thumbnail }} style={[styles.thumbnail, { height: size }]} resizeMode="cover" accessible={false}
         onError={() => setFailedUrl(thumbnail)} />
-    : <View style={[styles.placeholder, { height: size }]}><SymbolView name={{ ios: "photo", android: "image", web: "image" }} size={30} tintColor="#8b7948" /><Text style={styles.placeholderText}>No photo</Text></View>;
+    : <View style={[styles.placeholder, { height: size }]}><SymbolView name={{ ios: "photo", android: "image", web: "image" }} size={30} tintColor="#819087" /><Text style={styles.placeholderText}>No photo</Text></View>;
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fffbed' },
-  header: { backgroundColor: '#ffd321', borderBottomLeftRadius: 22, borderBottomRightRadius: 22, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, gap: 9 },
+  screen: { flex: 1, backgroundColor: '#ffffff' },
+  header: { backgroundColor: '#ffd21f', borderBottomLeftRadius: 20, borderBottomRightRadius: 20, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, gap: 12 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 30, height: 30, borderRadius: 9 },
-  brand: { color: '#302405', fontWeight: '900', fontSize: 25, flexShrink: 1 },
-  country: { marginLeft: 'auto', color: '#513b10', flexShrink: 1, textAlign: 'right' },
-  input: { borderWidth: 2, borderColor: '#342800', borderRadius: 16, padding: 11, backgroundColor: '#fffbed', color: '#302405', fontSize: 16 },
+  brand: { color: '#173b2b', fontWeight: '800', fontSize: 27, flexShrink: 1 },
+  country: { marginLeft: 'auto', color: '#184b35', flexShrink: 1, textAlign: 'right' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', borderRadius: 13, backgroundColor: '#ffffff', paddingHorizontal: 13, gap: 9, minHeight: 48 },
+  input: { flex: 1, minWidth: 0, color: '#173b2b', fontSize: 16, paddingVertical: 10 },
   filterArea: { paddingTop: 10, gap: 8, flexShrink: 0 },
   filters: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 2 },
-  filter: { backgroundColor: '#fff2ae', borderRadius: 22, borderWidth: 1, borderColor: '#e8d98c', paddingHorizontal: 12, paddingVertical: 8 },
-  selected: { backgroundColor: '#ffdb35', borderColor: '#493600' },
-  filterText: { color: '#302405', fontWeight: '600' },
+  filter: { backgroundColor: '#ffffff', borderRadius: 12, borderWidth: 1, borderColor: '#dce3dd', paddingHorizontal: 13, paddingVertical: 9, minHeight: 44, justifyContent: 'center' },
+  selected: { backgroundColor: '#184b35', borderColor: '#184b35' },
+  selectedText: { color: '#ffffff' },
+  filterText: { color: '#173b2b', fontWeight: '600' },
   results: { flex: 1, minWidth: 0, paddingTop: 4 },
   listContent: { paddingHorizontal: GRID_PADDING, paddingBottom: 14 },
   gridRow: { gap: GRID_GAP, alignItems: 'stretch' },
-  count: { color: '#6c5b2c', paddingVertical: 8 },
-  card: { flexGrow: 0, flexShrink: 0, minWidth: 0, backgroundColor: 'white', borderRadius: 14, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#e5d99e' },
+  resultsHeading: { paddingTop: 12, paddingBottom: 10, gap: 3 },
+  resultsTitle: { color: '#173b2b', fontSize: 20, fontWeight: '800' },
+  count: { color: '#5b665d', fontSize: 13 },
+  card: { flexGrow: 0, flexShrink: 0, minWidth: 0, backgroundColor: 'white', borderRadius: 14, marginBottom: 12, overflow: 'hidden', borderWidth: 1, borderColor: '#dce3dd' },
   cardBody: { flex: 1, minWidth: 0 },
-  favorite: { position: 'absolute', top: 8, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#fff', borderWidth: 1, borderColor: '#eadfb3' },
-  thumbnail: { width: '100%', backgroundColor: '#fff3bf' },
-  placeholder: { width: '100%', backgroundColor: '#fff2bf', alignItems: 'center', justifyContent: 'center' },
-  placeholderText: { color: '#513b10', fontWeight: '600' },
+  favorite: { position: 'absolute', top: 8, right: 8, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#fff', borderWidth: 1, borderColor: '#e1e7e1' },
+  thumbnail: { width: '100%', backgroundColor: '#f0f3ee' },
+  placeholder: { width: '100%', backgroundColor: '#edf1ed', alignItems: 'center', justifyContent: 'center' },
+  placeholderText: { color: '#5b665d', fontWeight: '600', fontSize: 13 },
   description: { padding: 10, gap: 4, flex: 1, minWidth: 0 },
-  price: { color: '#302405', fontSize: 19, fontWeight: '900' },
-  title: { color: '#302405', fontSize: 15, fontWeight: '600', flexGrow: 1 },
-  meta: { color: '#6c5b2c', fontSize: 13 },
-  link: { color: '#684d00', fontWeight: '700', padding: 10 },
-  nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: '#d9c77d', backgroundColor: 'white', paddingVertical: 8, paddingHorizontal: 4 },
+  price: { color: '#184b35', fontSize: 20, fontWeight: '800' },
+  title: { color: '#173b2b', fontSize: 15, fontWeight: '600', flexGrow: 1 },
+  meta: { color: '#5b665d', fontSize: 13 },
+  link: { color: '#184b35', fontWeight: '700', padding: 10 },
+  nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: '#dce3dd', backgroundColor: 'white', paddingVertical: 8, paddingHorizontal: 4 },
   navItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 48 },
   navIcon: { width: 46, height: 32, alignItems: 'center', justifyContent: 'center', borderRadius: 16 },
-  navSelected: { backgroundColor: '#ffd321' },
-  navLabel: { fontWeight: '600', fontSize: 13, color: '#513b10', textAlign: 'center' },
+  navSelected: { backgroundColor: '#184b35' },
+  sellIcon: { backgroundColor: '#ffd21f' },
+  navLabel: { fontWeight: '600', fontSize: 13, color: '#184b35', textAlign: 'center' },
 });
