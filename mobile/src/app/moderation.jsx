@@ -250,7 +250,7 @@ function ModerationCard({ item, queue, busy, onAction }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 14, gap: 10, backgroundColor: '#fffcf0' },
+  screen: { flex: 1, padding: 14, gap: 10, backgroundColor: '#f7f8f5' },
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   heading: { fontWeight: '700', fontSize: 18 },
   card: { padding: 12, gap: 8, marginBottom: 12, borderRadius: 10, backgroundColor: 'white' },
