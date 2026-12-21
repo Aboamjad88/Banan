@@ -26,7 +26,8 @@ function ListingForm({ seller, id }) {
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
   const [city, setCity] = useState('Bosaso');
-  const [category, setCategory] = useState(categories[0]);
+  // Require deliberate categorization for new listings; edits restore the saved value.
+  const [category, setCategory] = useState('');
   const [photos, setPhotos] = useState(/** @type {ImagePicker.ImagePickerAsset[]} */ ([]));
   const [status, setStatus] = useState('');
   const [needsProfile, setNeedsProfile] = useState(false);
@@ -118,6 +119,11 @@ function ListingForm({ seller, id }) {
     }
     if (title.trim().length < 3 || !/^\d{1,8}(\.\d{1,2})?$/.test(price.trim()) || Number(price) <= 0 || (!id && !photos.length)) {
       setStatus('Enter a title, a valid price and at least one photo for a new listing.');
+      return;
+    }
+
+    if (!category) {
+      setStatus('Choose a category that matches your item before posting.');
       return;
     }
 
@@ -218,6 +224,7 @@ function ListingForm({ seller, id }) {
           {cities.map(name => <Button key={name} selected={name === city} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={formLocked} />)}
         </View>
         <Text style={styles.label}>Category</Text>
+        {!category && <Text style={styles.hint}>Choose a category for your item.</Text>}
         <View style={styles.choices}>
           {categories.map(name => <Button key={name} selected={name === category} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={formLocked} />)}
         </View>
