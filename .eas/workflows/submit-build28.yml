@@ -1,0 +1,11 @@
+name: Private TestFlight Build 28
+on:
+  workflow_dispatch: {}
+jobs:
+  submit:
+    name: Submit verified Banana-Test Build 28 to TestFlight
+    type: submit
+    params:
+      build_id: ec073d44-a309-4e17-a14c-ddd44fa8d010
+      profile: private-testflight
+      groups: ['Banana Internal Testers']
