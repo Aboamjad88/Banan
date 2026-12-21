@@ -35,3 +35,20 @@ test('saved and owner screens invalidate private data and late photo responses w
     assert.match(source, /if \(!gate.current.active\) return|if \(!client \|\| !gate.current.active\) return/);
   }
 });
+
+test('saved listing cover photos are optional, scoped to visible results, and discard late responses', async () => {
+  const source = await readFile(new URL('../mobile/src/app/saved.jsx', import.meta.url), 'utf8');
+  assert.match(source, /loaded = results/);
+  assert.ok(source.includes(".in('listing_id', loaded.map(item => item.id)).eq('position', 0)"));
+  assert.match(source, /signListingPhotos\(client, photos.data.map/);
+  assert.match(source, /if \(!valid\(\)\) return;\s+const thumbnails/);
+  assert.match(source, /if \(valid\(\)\) setListings\(loaded.map\(item => \(\{ ...item, photoStatus: 'unavailable' \}\)\)\)/);
+  assert.match(source, /coverPhotoLabel\(photoStatus, failed\)/);
+});
+
+test('saved page changes clear prior private results and cannot skip pages on rapid taps', async () => {
+  const source = await readFile(new URL('../mobile/src/app/saved.jsx', import.meta.url), 'utf8');
+  assert.match(source, /function changePage\(target\) \{[\s\S]*?setListings\(\[\]\);[\s\S]*?setPage\(target\)/);
+  assert.match(source, /onPress=\{\(\) => changePage\(page \+ 1\)\}/);
+  assert.doesNotMatch(source, /setPage\(value =>/);
+});
