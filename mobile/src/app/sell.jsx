@@ -10,6 +10,7 @@ import { decode } from 'base64-arraybuffer';
 import { backend, categories, cities, listingFields } from '../backend';
 import { checkListingPublication, ListingPublicationUnconfirmed, postListing, updateOwnedListing } from '../listingApi';
 import { useSession } from '../useSession';
+import { chooseCoverPhoto } from '../galleryPresentation';
 
 export default function Sell() {
   const session = useSession();
@@ -198,14 +199,22 @@ function ListingForm({ seller, id }) {
         <Text style={styles.heading}>{id ? "Edit your listing" : "Create a listing"}</Text>
         {!id && <View style={styles.photoSection}>
           <Text style={styles.label}>Photos ({photos.length}/4)</Text>
-          <Text style={styles.hint}>Add at least one clear photo. The first is your cover.</Text>
+          <Text style={styles.hint}>Add at least one clear photo. Choose which photo buyers see first.</Text>
           <View style={styles.choices}>
-            {photos.map((photo, index) => <View style={styles.photoSlot} key={photo.uri + index}>
+            {photos.map((photo, index) => <View style={styles.photoChoice} key={photo.uri + index}>
+              <View style={styles.photoSlot}>
               <Image source={{ uri: photo.uri }} style={styles.photo} accessibilityLabel={`Photo ${index + 1}`} />
               <Pressable style={styles.removePhoto} accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`}
                 disabled={formLocked} onPress={() => setPhotos(p => p.filter((_photo, i) => i !== index))}>
                 <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor="#173b2b" />
               </Pressable>
+              </View>
+              {index === 0 ? <View style={styles.coverBadge}><Text style={styles.coverLabel}>Cover photo</Text></View>
+                : <Pressable accessibilityRole="button" accessibilityLabel={`Make photo ${index + 1} the cover`}
+                    accessibilityState={{ disabled: formLocked }} disabled={formLocked}
+                    onPress={() => setPhotos(previous => chooseCoverPhoto(previous, index))} style={styles.coverAction}>
+                    <Text style={styles.coverLabel}>Make cover</Text>
+                  </Pressable>}
             </View>)}
             {photos.length < 4 && <Pressable style={styles.addPhoto} accessibilityRole="button" accessibilityLabel="Add photos" disabled={formLocked} onPress={pickPhotos}>
               <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} size={28} tintColor="#184b35" />
@@ -247,6 +256,10 @@ const styles = StyleSheet.create({
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   photoSection: { backgroundColor: 'white', borderRadius: 16, padding: 14, gap: 10, borderWidth: 1, borderColor: '#dce3dd' },
   hint: { color: '#5b665d', fontSize: 14 },
+  photoChoice: { width: 104, gap: 4 },
+  coverBadge: { minHeight: 44, backgroundColor: '#fff2ae', borderRadius: 10, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  coverAction: { minHeight: 44, borderColor: '#dce3dd', borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', padding: 4 },
+  coverLabel: { color: '#173b2b', fontSize: 13, fontWeight: '700', textAlign: 'center' },
   photoSlot: { width: 104, height: 112, position: 'relative' },
   photo: { width: 104, height: 112, borderRadius: 12 },
   addPhoto: { width: 104, minHeight: 112, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: '#bac9be', backgroundColor: '#fff9e4', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 6 },

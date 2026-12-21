@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { galleryIndex, galleryIndexAtOffset } from '../mobile/src/galleryPresentation.js';
+import { chooseCoverPhoto, galleryIndex, galleryIndexAtOffset } from '../mobile/src/galleryPresentation.js';
 
 test('gallery navigation clamps to actual signed image count', () => {
   assert.equal(galleryIndex(-1, 4), 0);
@@ -26,4 +26,21 @@ test('gallery viewer is dismissible, focus scoped, and shares private signed pho
   assert.match(source, /accessibilityState=\{\{ selected: selected === index \}\}/);
   assert.match(source, /source=\{\{ uri: currentUrl, cache: 'reload' \}\}/);
   assert.match(source, /const currentUrl = urls\[selected\]/);
+});
+
+test('choosing a new cover preserves all four photos and relative order of other photos', () => {
+  const photos = Object.freeze(['first', 'second', 'third', 'fourth']);
+  assert.deepEqual(chooseCoverPhoto(photos, 2), ['third', 'first', 'second', 'fourth']);
+  assert.deepEqual(chooseCoverPhoto(photos, 3), ['fourth', 'first', 'second', 'third']);
+  assert.deepEqual(photos, ['first', 'second', 'third', 'fourth']);
+  for (const index of [-1, 0, 4, 1.5, NaN]) assert.equal(chooseCoverPhoto(photos, index), photos);
+  assert.deepEqual(chooseCoverPhoto([], 1), []);
+});
+
+test('sell form makes the cover visible and changes upload order without allowing changes during publication', () => {
+  const source = readFileSync(new URL('../mobile/src/app/sell.jsx', import.meta.url), 'utf8');
+  assert.match(source, /Cover photo/);
+  assert.match(source, /accessibilityLabel=\{`Make photo \$\{index \+ 1\} the cover`\}/);
+  assert.match(source, /disabled=\{formLocked\}\s*onPress=\{\(\) => setPhotos\(previous => chooseCoverPhoto\(previous, index\)\)\}/);
+  assert.match(source, /for \(const photo of photos\)/);
 });

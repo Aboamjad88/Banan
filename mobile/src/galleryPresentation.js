@@ -10,3 +10,10 @@ export function galleryIndexAtOffset(offset, width, count) {
   if (!Number.isFinite(width) || width <= 0) return 0;
   return galleryIndex(offset / width, count);
 }
+
+// Keep every selected photo; only its upload/gallery position changes.
+/** @template T @param {T[]} photos @param {number} index */
+export function chooseCoverPhoto(photos, index) {
+  if (!Number.isInteger(index) || index <= 0 || index >= photos.length) return photos;
+  return [photos[index], ...photos.slice(0, index), ...photos.slice(index + 1)];
+}
