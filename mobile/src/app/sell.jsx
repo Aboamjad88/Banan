@@ -32,6 +32,7 @@ function ListingForm({ seller, id }) {
   const [category, setCategory] = useState('');
   const [photos, setPhotos] = useState(/** @type {ImagePicker.ImagePickerAsset[]} */ ([]));
   const [status, setStatus] = useState('');
+  const [progress, setProgress] = useState('');
   const [needsProfile, setNeedsProfile] = useState(false);
   const [ready, setReady] = useState(!id);
   const [busy, setBusy] = useState(false);
@@ -132,6 +133,7 @@ function ListingForm({ seller, id }) {
     pending.current = true;
     setBusy(true);
     setStatus('');
+    setProgress('Checking listing details…');
     setNeedsProfile(false);
     const input = { title: title.trim(), price: Number(price), description: description.trim(), city, category };
     let attemptId = '';
@@ -154,12 +156,15 @@ function ListingForm({ seller, id }) {
         return;
       }
       if (id) {
+        setProgress('Saving changes…');
         await updateOwnedListing(backend, id, seller, input);
         if (active.current) router.dismissTo({ pathname: '/listings/[id]', params: { id, refresh: String(Date.now()) } });
         return;
       }
       const imageBytes = [];
       for (const photo of photos) {
+        if (!active.current) return;
+        setProgress(`Preparing photo ${imageBytes.length + 1} of ${photos.length}…`);
         const context = ImageManipulator.manipulate(photo.uri);
         try {
           const resize = listingPhotoResize(photo.width, photo.height);
@@ -178,7 +183,10 @@ function ListingForm({ seller, id }) {
       }
       if (!active.current) return;
       attemptId = randomUUID();
-      const listingId = await postListing(backend, seller, attemptId, input, imageBytes);
+      setProgress('Connecting to upload photos…');
+      const listingId = await postListing(backend, seller, attemptId, input, imageBytes, (stage, completed, total) => {
+        if (active.current) setProgress(stage === 'publish' ? 'Submitting listing for review…' : `Uploading photos (${completed}/${total} complete)…`);
+      });
       if (active.current) router.replace({ pathname: '/listings/[id]', params: { id: listingId } });
     } catch (error) {
       if (active.current && error instanceof ListingPublicationUnconfirmed && attemptId) {
@@ -188,7 +196,7 @@ function ListingForm({ seller, id }) {
       } else if (active.current) setStatus('Could not confirm the save. Check your connection and listings before retrying.');
     } finally {
       pending.current = false;
-      if (active.current) setBusy(false);
+      if (active.current) { setBusy(false); setProgress(''); }
     }
   }
 
@@ -238,6 +246,7 @@ function ListingForm({ seller, id }) {
           {categories.map(name => <Button key={name} selected={name === category} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={formLocked} />)}
         </View>
         <Button variant="primary" title={unconfirmed ? 'Check listing status' : id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
+        {progress ? <Text accessibilityLiveRegion="polite" style={styles.hint}>{progress}</Text> : null}
         {unconfirmed ? <Link href="/my-listings" style={styles.link}>Go to My listings</Link> : null}
       </>}
       {status ? <Text accessibilityRole="alert">{status}</Text> : null}

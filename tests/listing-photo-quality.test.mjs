@@ -27,7 +27,7 @@ test('sell form uses bounded resize and JPEG conversion without bypassing upload
   assert.match(sell, /listingPhotoResize\(photo.width, photo.height\)/);
   assert.match(sell, /if \(resize\) context.resize\(resize\)/);
   assert.match(sell, /compress: LISTING_PHOTO_JPEG_QUALITY, format: SaveFormat.JPEG/);
-  assert.match(sell, /postListing\(backend, seller, attemptId, input, imageBytes\)/);
+  assert.match(sell, /postListing\(backend, seller, attemptId, input, imageBytes,/);
   assert.match(api, /maxPhotoBytes = 20 \* 1024 \* 1024/);
   assert.match(api, /view\[0\] !== 0xff/);
 });

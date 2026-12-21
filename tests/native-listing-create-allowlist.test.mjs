@@ -111,3 +111,27 @@ test('native listing creation permits a bounded canonical ID', async () => {
   };
   assert.equal(await postListing(client, 'seller', id, fields, [jpeg]), id);
 });
+
+test('listing progress reflects confirmed uploads and cannot disrupt publication', async () => {
+  const events = [];
+  const fields = { title: 'Bike', description: 'Used', city: 'Bosaso', category: 'Vehicles', price: 25 };
+  const client = {
+    auth: { getUser: async () => ({ data: { user: { id: 'seller' } }, error: null }) },
+    from() { return { insert: async () => ({ error: null }) }; },
+    storage: { from() { return { upload: async path => { events.push(path); return { error: null }; } }; } },
+    rpc: async () => { events.push('publish'); return { data: 'listing', error: null }; },
+  };
+  const result = await postListing(client, 'seller', 'listing', fields, [jpeg, jpeg], (stage, count, total) => {
+    events.push([stage, count, total]);
+    if (count === 1) throw new Error('Unmounted observer');
+  });
+  assert.equal(result, 'listing');
+  assert.deepEqual(events, [['upload', 0, 2], 'seller/listing/0.jpg', ['upload', 1, 2],
+    'seller/listing/1.jpg', ['upload', 2, 2], ['publish', 2, 2], 'publish']);
+});
+
+test('failed validation never emits a posting progress event', async () => {
+  let called = false;
+  await assert.rejects(postListing({}, 'seller', 'listing', { title: 'Bike', price: 25 }, [], () => { called = true; }), /between one and four/);
+  assert.equal(called, false);
+});

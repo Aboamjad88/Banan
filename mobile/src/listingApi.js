@@ -72,8 +72,8 @@ export async function checkListingPublication(client, userId, id) {
   return data.banana_published ? 'published' : 'draft';
 }
 
-/** @param {Client} client @param {string} userId @param {string} id @param {ListingInput} input @param {ArrayBuffer[]} photos */
-export async function postListing(client, userId, id, input, photos) {
+/** @param {Client} client @param {string} userId @param {string} id @param {ListingInput} input @param {ArrayBuffer[]} photos @param {(stage: 'upload' | 'publish', completed: number, total: number) => void} [onProgress] */
+export async function postListing(client, userId, id, input, photos, onProgress) {
   // Listing IDs become Storage object-key segments. Reject separators, traversal,
   // encoding and control characters before creating a draft or uploading files.
   if (typeof id !== 'string' || id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(id)) {
@@ -126,17 +126,25 @@ export async function postListing(client, userId, id, input, photos) {
   if (!authData?.user?.id || authData.user.id !== userId) {
     throw new Error('Listing seller does not match authenticated user');
   }
+  // Presentation callbacks must never interrupt or roll back a real listing.
+  /** @param {'upload' | 'publish'} stage @param {number} completed */
+  function report(stage, completed) {
+    try { onProgress?.(stage, completed, photos.length); } catch { /* UI only */ }
+  }
   try {
     const draft = await client.from('listings').insert({
       ...input, id, seller_id: userId, banana_published: false,
     });
     if (draft.error) throw draft.error;
+    report('upload', 0);
     for (const [index, bytes] of photos.entries()) {
       const { error } = await client.storage.from('photos').upload(
         userId + '/' + id + '/' + index + '.jpg', bytes, { contentType: 'image/jpeg', upsert: false },
       );
       if (error) throw error;
+      report('upload', index + 1);
     }
+    report('publish', photos.length);
     const { data, error } = await client.rpc('banana_publish_native_listing', {
       p_id: id, p_photo_count: photos.length,
     });
