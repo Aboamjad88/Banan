@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chooseCoverPhoto, fittedPhotoHeight, galleryIndex, galleryIndexAtOffset, gallerySwipeStep } from '../mobile/src/galleryPresentation.js';
+import { chooseCoverPhoto, fittedPhotoHeight, galleryIndex, galleryIndexAtOffset, gallerySwipeStep, viewerPhotoFrame } from '../mobile/src/galleryPresentation.js';
 
 test('gallery navigation clamps to actual signed image count', () => {
   assert.equal(galleryIndex(-1, 4), 0);
@@ -98,7 +98,29 @@ test('gallery protects pinch gestures, keeps visible navigation and uses high co
   assert.match(source, /onTouchCancel/);
   assert.match(source, /Math.max\(start.zoom, zoom.current\)/);
   assert.match(source, /touches.length > 1/);
-  assert.match(source, /fittedPhotoHeight\(viewerSize.width, viewerSize.height/);
-  assert.match(source, /title="Previous"/);
-  assert.match(source, /title="Next"/);
+  assert.match(source, /viewerPhotoFrame\(viewerSize.width, viewerSize.height, viewerNavHeight/);
+  assert.match(source, /accessibilityLabel="Previous photo"/);
+  assert.match(source, /accessibilityLabel="Next photo"/);
+});
+
+test('viewer fits the full original aspect ratio while reserving navigation space', () => {
+  assert.deepEqual(viewerPhotoFrame(390, 700, 84, 1200, 600), { width: 366, height: 183 });
+  assert.deepEqual(viewerPhotoFrame(390, 700, 84, 600, 1200), { width: 300, height: 600 });
+  assert.deepEqual(viewerPhotoFrame(390, 700, 84, 800, 800), { width: 366, height: 366 });
+  assert.deepEqual(viewerPhotoFrame(390, 90, 84, 800, 800), { width: 0, height: 0 });
+  assert.deepEqual(viewerPhotoFrame(0, 700, 84, 800, 800), { width: 0, height: 0 });
+});
+
+test('full-screen image and signed thumbnail filmstrip form one compact group', () => {
+  const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
+  const modal = source.split('<Modal visible={expanded}')[1].split('</Modal>')[0];
+  assert.match(modal, /styles.viewerBody/);
+  assert.match(modal, /styles.viewerPhotoFrame/);
+  assert.match(modal, /styles.viewerNavigation/);
+  assert.match(modal, /onLayout=\{event => setViewerNavHeight/);
+  assert.match(modal, /styles.viewerThumbSelected/);
+  assert.match(modal, /<Image source=\{\{ uri: url, cache: 'reload' \}\} resizeMode="contain"/);
+  assert.match(modal, /accessibilityLabel="Close photo gallery"/);
+  assert.doesNotMatch(source, /viewerImageArea|viewerFooter/);
+  assert.match(source, /viewerBody: \{ flex: 1, alignItems: 'center', justifyContent: 'center'/);
 });

@@ -33,3 +33,15 @@ export function gallerySwipeStep(dx, dy, zoom, multiTouch) {
   if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+// Reserve space for the measured filmstrip, then fit a tightly sized image frame.
+/** @param {number} width @param {number} height @param {number} navigationHeight @param {number} photoWidth @param {number} photoHeight */
+export function viewerPhotoFrame(width, height, navigationHeight, photoWidth, photoHeight) {
+  const maxWidth = Math.max(0, width - 24);
+  const maxHeight = Math.max(0, height - navigationHeight - 16);
+  const fittedHeight = fittedPhotoHeight(maxWidth, maxHeight, photoWidth, photoHeight);
+  if (!fittedHeight) return { width: 0, height: 0 };
+  const fittedWidth = photoWidth > 0 && photoHeight > 0 && Number.isFinite(photoWidth) && Number.isFinite(photoHeight)
+    ? Math.min(maxWidth, fittedHeight * photoWidth / photoHeight) : maxWidth;
+  return { width: fittedWidth, height: fittedHeight };
+}
