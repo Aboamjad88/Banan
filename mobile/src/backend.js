@@ -25,7 +25,12 @@ export const backend = url && key ? createClient(url, key, {
  */
 export const listingFields = 'id,title,description,price,city,category,sold,seller_id,banana_review_state';
 export const cities = ['Bosaso', 'Mogadishu', 'Hargeisa', 'Kismayo', 'Baidoa', 'Garowe', 'Beledweyne', 'Galkayo'];
-export const categories = ['Electronics', 'Furniture', 'Clothes', 'Vehicles', 'Home'];
+export const categories = [
+  'Electronics', 'Furniture', 'Clothes', 'Vehicles', 'Home',
+  'Food & Groceries', 'Fish & Seafood', 'Farming & Livestock',
+  'Baby & Kids', 'Beauty & Personal Care', 'Sports & Fitness',
+  'Tools & Equipment', 'Books & Education', 'Other',
+];
 
 /** @param {number} value */
 export function priceLabel(value) {
