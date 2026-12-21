@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { messageTime, newestFirst } from '../../chatPresentation';
 import { BananaButton as Button } from '../../BananaButton';
-import { sendChatMessage } from '../../chatApi';
+import { sendChatMessage, isValidMessageBody, MAX_MESSAGE_LENGTH } from '../../chatApi';
 import { fetchMessagePage, refreshMessageHistory } from '../../messagePages';
 import { useSession } from '../../useSession';
 import { usePrivateView } from '../../usePrivateView';
@@ -178,8 +178,10 @@ function Thread({ id, userId }) {
     }
   }
 
+  const canSend = isValidMessageBody(text.trim());
+
   async function send() {
-    if (!backend || pending.current || !peer || archived || !text.trim()) return;
+    if (!backend || pending.current || !peer || archived || !canSend) return;
     const current = generation.current;
     pending.current = true;
     setBusy(true);
@@ -201,7 +203,7 @@ function Thread({ id, userId }) {
         setRequest(value => value + 1);
       }
     } catch {
-      if (current === generation.current) setNotice('Could not send the message. Try again.');
+      if (current === generation.current) setNotice('Message delivery could not be confirmed. Tap Send again to retry.');
     } finally {
       pending.current = false;
       setBusy(false);
@@ -275,7 +277,7 @@ function Thread({ id, userId }) {
       <Pressable accessibilityRole="button" disabled={busy} onPress={block} style={styles.block}><Text style={styles.blockText}>Block user</Text></Pressable>
     </View> : null}
     {notice ? <View style={styles.notice}><Text accessibilityRole="alert" style={styles.noticeText}>{notice}</Text>
-      {notice.includes('retry') && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)} style={styles.block}><Text style={styles.blockText}>Retry</Text></Pressable>}
+      {notice.includes('retry') && !notice.includes('Tap Send again') && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)} style={styles.block}><Text style={styles.blockText}>Retry</Text></Pressable>}
     </View> : null}
     <FlatList inverted data={newestFirst(older, items)} keyExtractor={item => item.id} refreshing={false}
       style={styles.messageList} contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled"
@@ -294,9 +296,9 @@ function Thread({ id, userId }) {
       </View>} />
     {archived ? <View style={styles.notice}><Text style={styles.noticeText}>This listing was removed. You can still read the conversation.</Text></View> : peer ? <View style={styles.compose}>
       <TextInput accessibilityLabel="Message" placeholder="Write a message…" placeholderTextColor="#657067" style={styles.input}
-        value={text} onChangeText={setText} editable={!busy} maxLength={1000} multiline />
-      <Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: busy || !text.trim() }} disabled={busy || !text.trim()}
-        onPress={send} style={[styles.send, (busy || !text.trim()) && styles.disabled]}>
+        value={text} onChangeText={setText} editable={!busy} maxLength={MAX_MESSAGE_LENGTH} multiline />
+      <Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: busy || !canSend }} disabled={busy || !canSend}
+        onPress={send} style={[styles.send, (busy || !canSend) && styles.disabled]}>
         <SymbolView name={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} size={23} tintColor="#173b2b" />
       </Pressable>
     </View> : null}

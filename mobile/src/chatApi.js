@@ -1,6 +1,17 @@
 /** @typedef {import('@supabase/supabase-js').SupabaseClient} Client */
 /** @typedef {{id: string, chat_id: string, sender_id: string, body: string}} OutgoingMessage */
 
+export const MAX_MESSAGE_LENGTH = 1000;
+
+/** Shared composer/send validation. Preserve joiners inside visible text (including emoji).
+ * @param {unknown} body
+ */
+export function isValidMessageBody(body) {
+  return typeof body === 'string' && body.length <= MAX_MESSAGE_LENGTH &&
+    Boolean(body.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim()) &&
+    !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(body);
+}
+
 /** @param {Client} client @param {OutgoingMessage} message */
 export async function sendChatMessage(client, message) {
   // Only the four message columns may be supplied by the mobile caller.
@@ -12,8 +23,7 @@ export async function sendChatMessage(client, message) {
       typeof message.id !== 'string' || message.id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(message.id) ||
       typeof message.chat_id !== 'string' || message.chat_id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(message.chat_id) ||
       typeof message.sender_id !== 'string' || message.sender_id.length > 128 || !/^[A-Za-z0-9_-]+$/.test(message.sender_id) ||
-      typeof message.body !== 'string' || !message.body.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim() ||
-      /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(message.body) || message.body.length > 1000) {
+      !isValidMessageBody(message.body)) {
     throw new Error('Invalid chat message fields');
   }
   // The sender must be the authenticated account, not an arbitrary caller ID.

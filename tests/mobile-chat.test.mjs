@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sendChatMessage } from '../mobile/src/chatApi.js';
+import { sendChatMessage, isValidMessageBody, MAX_MESSAGE_LENGTH } from '../mobile/src/chatApi.js';
 
 const message = { id: 'id', chat_id: 'chat', sender_id: 'sender', body: 'Hello' };
 
@@ -129,4 +129,13 @@ test('canonical UUID-like IDs remain valid', async () => {
   client.auth.getUser = async () => ({ data: { user: { id: valid.sender_id } }, error: null });
   await sendChatMessage(client, valid);
   assert.deepEqual(client.calls, [valid]);
+});
+
+test('composer validation rejects invisible-only and malformed messages without stripping visible Unicode', () => {
+  for (const body of ['', '  ', '\u200B\u200D\u2060\uFEFF', 'Hello\u0000world', 'a'.repeat(MAX_MESSAGE_LENGTH + 1), null]) {
+    assert.equal(isValidMessageBody(body), false);
+  }
+  for (const body of ['Salaam', '👩‍💻', 'مرحبا', 'Line one\nLine two', 'a'.repeat(MAX_MESSAGE_LENGTH)]) {
+    assert.equal(isValidMessageBody(body), true);
+  }
 });

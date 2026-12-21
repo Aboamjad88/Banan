@@ -26,7 +26,7 @@ test('chat presentation preserves read history, reporting, blocking, and explici
   assert.match(source, /onPress=\{\(\) => report\(item.id\)\}/);
   assert.match(source, /onPress=\{block\}/);
   assert.match(source, /banana_marketplace_rules_accepted/);
-  assert.match(source, /if \(!backend \|\| pending.current \|\| !peer \|\| archived \|\| !text.trim\(\)\) return/);
+  assert.match(source, /if \(!backend \|\| pending.current \|\| !peer \|\| archived \|\| !canSend\) return/);
 });
 test('inbox renders only the server-authorized sender and timestamp, clears rows on hide', () => {
   const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
@@ -119,4 +119,12 @@ test('inbox publishes authorized rows before optional lookup and guards subseque
   const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
   assert.ok(source.indexOf('setItems(threads)') < source.indexOf("client.from('listings')"));
   assert.match(source, /try \{\s+const listings = [\s\S]*?if \(!valid\(\)\) return;[\s\S]*?\} catch \{ \/\* Listing lookup failure must not hide authorized conversations/);
+});
+
+test('composer and outbound API share message validation and length limit', () => {
+  const source = readFileSync(new URL('../mobile/src/app/chat/[id].jsx', import.meta.url), 'utf8');
+  assert.match(source, /const canSend = isValidMessageBody\(text.trim\(\)\)/);
+  assert.match(source, /disabled=\{busy \|\| !canSend\}/);
+  assert.match(source, /maxLength=\{MAX_MESSAGE_LENGTH\}/);
+  assert.match(source, /Tap Send again to retry/);
 });
