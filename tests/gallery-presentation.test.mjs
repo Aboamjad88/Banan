@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chooseCoverPhoto, galleryIndex, galleryIndexAtOffset } from '../mobile/src/galleryPresentation.js';
+import { chooseCoverPhoto, fittedPhotoHeight, galleryIndex, galleryIndexAtOffset, gallerySwipeStep } from '../mobile/src/galleryPresentation.js';
 
 test('gallery navigation clamps to actual signed image count', () => {
   assert.equal(galleryIndex(-1, 4), 0);
@@ -72,4 +72,33 @@ test('detail gallery preserves the complete original aspect ratio without coveri
   assert.doesNotMatch(source, /photoOverlay/);
   assert.doesNotMatch(source, /gallery: \{[^}]*borderWidth/);
   assert.match(source, /dotTarget: \{ width: 44, height: 44/);
+});
+
+test('full-screen sizing fits landscape, portrait and square images without cropping', () => {
+  assert.equal(fittedPhotoHeight(360, 600, 1200, 600), 180);
+  assert.equal(fittedPhotoHeight(360, 600, 600, 1200), 600);
+  assert.equal(fittedPhotoHeight(360, 600, 800, 800), 360);
+  assert.equal(fittedPhotoHeight(360, 600, 0, 0), 600);
+  assert.equal(fittedPhotoHeight(0, 600, 800, 800), 0);
+});
+
+test('full-screen swipe changes photos only for a clear single-finger horizontal gesture at original scale', () => {
+  assert.equal(gallerySwipeStep(-100, 10, 1, false), 1);
+  assert.equal(gallerySwipeStep(100, 10, 1, false), -1);
+  for (const [x, y, zoom, multi] of [[20, 0, 1, false], [90, 90, 1, false], [-100, 0, 2, false], [-100, 0, 1, true], [NaN, 0, 1, false]]) {
+    assert.equal(gallerySwipeStep(x, y, zoom, multi), 0);
+  }
+});
+
+test('gallery protects pinch gestures, keeps visible navigation and uses high contrast status bar areas', () => {
+  const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
+  assert.match(source, /statusBarStyle: 'dark'/);
+  assert.match(source, /statusArea: \{ backgroundColor: '#fff'/);
+  assert.match(source, /viewer: \{ flex: 1, backgroundColor: '#fff'/);
+  assert.match(source, /onTouchCancel/);
+  assert.match(source, /Math.max\(start.zoom, zoom.current\)/);
+  assert.match(source, /touches.length > 1/);
+  assert.match(source, /fittedPhotoHeight\(viewerSize.width, viewerSize.height/);
+  assert.match(source, /title="Previous"/);
+  assert.match(source, /title="Next"/);
 });
