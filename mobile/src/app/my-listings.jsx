@@ -105,7 +105,7 @@ function Listings({ userId }) {
         <Pressable style={styles.row} accessibilityRole="link">
           <Thumbnail key={item.thumbnail || item.id} thumbnail={item.thumbnail} photoStatus={item.photoStatus} />
           <View style={styles.info}>
-            <ListingBadge listing={item} />
+            <ListingBadge listing={item} showAvailability />
             <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
             <Text style={styles.price}>{priceLabel(item.price)}</Text>
             <Text style={styles.meta}>{item.city} · {item.category}</Text>

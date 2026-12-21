@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { galleryIndex, galleryIndexAtOffset } from '../../galleryPresentation';
 import { MeetupSafety } from '../../MeetupSafety';
 import { ListingBadge } from '../../ListingBadge';
+import { sellerReviewMessage } from '../../listingStatus';
 import { BananaButton as Button } from '../../BananaButton';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
@@ -234,11 +235,10 @@ function ListingDetails({ id, userId }) {
           <View style={styles.summary}>
             <Text style={styles.price}>{priceLabel(listing.price)}</Text>
             <Text style={styles.heading}>{listing.title}</Text>
-            {(owner || listing.sold) && <ListingBadge listing={listing} />}
+            {(owner || listing.sold) && <ListingBadge listing={listing} showAvailability={owner} />}
             <Text style={styles.meta}>{listing.city} · {listing.category}</Text>
           </View>
-          {owner && listing.banana_review_state !== 'approved' &&
-            <Text>{listing.banana_review_state === 'pending' ? 'Waiting for listing review' : 'This listing was declined. Edit it to send it back for review.'}</Text>}
+          {owner && sellerReviewMessage(listing) && <Text style={styles.description}>{sellerReviewMessage(listing)}</Text>}
           {listing.description ? <View style={styles.summary}><Text style={styles.section}>Description</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
           {saved !== null && <Button selected={saved} title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
           {!owner && !listing.sold && listing.banana_review_state === 'approved' && <MeetupSafety initiallyExpanded />}
