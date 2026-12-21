@@ -8,7 +8,8 @@ import { backend, backendUrl, categories, cities, listingFields, priceLabel } fr
 import { signListingPhotos } from '../listingApi';
 import { classifyCoverPhoto, coverPhotoLabel } from '../coverPhoto';
 
-import { listingPage, pageRange } from '../marketplacePage';
+import { browseEmptyMessage, hasBrowseFilters, listingPage, pageRange } from '../marketplacePage';
+import { BananaButton } from '../BananaButton';
 import { browseGrid, GRID_PADDING, GRID_GAP } from '../browseGrid';
 import { SymbolView } from 'expo-symbols';
 import { useSession } from '../useSession';
@@ -91,6 +92,15 @@ function MarketplaceFeed({ userId }) {
     };
   }, [availableOnly, city, category, query, request, page]));
 
+  const filtered = hasBrowseFilters({ query, city, category, availableOnly });
+  function resetFilters() {
+    setQuery('');
+    setCity('');
+    setCategory('');
+    setAvailableOnly(false);
+    setPage(0);
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
       <View style={styles.header}>
@@ -123,18 +133,24 @@ function MarketplaceFeed({ userId }) {
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           <Link href="/saved" asChild><Pressable style={styles.filter} accessibilityRole="link"><Text style={styles.filterText}>♡ Saved</Text></Pressable></Link>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}
+            onPress={() => { setAvailableOnly(value => !value); setPage(0); }}
+            style={[styles.filter, availableOnly && styles.selected]}>
+            <Text style={[styles.filterText, availableOnly && styles.selectedText]}>Available only</Text>
+          </Pressable>
           {['', ...categories].map(name => (
             <Pressable key={name} onPress={() => { setCategory(name); setPage(0); }} accessibilityRole="button"
               accessibilityState={{ selected: category === name }} style={[styles.filter, category === name && styles.selected]}>
               <Text style={[styles.filterText, category === name && styles.selectedText]}>{name || 'All'}</Text>
             </Pressable>
           ))}
-          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}
-            onPress={() => { setAvailableOnly(value => !value); setPage(0); }}
-            style={[styles.filter, availableOnly && styles.selected]}>
-            <Text style={[styles.filterText, availableOnly && styles.selectedText]}>Available only</Text>
-          </Pressable>
         </ScrollView>
+        {filtered && <View style={styles.activeFilters}>
+          <Text style={styles.count}>{[city, category, availableOnly ? 'Available only' : '', query.trim() ? 'Search active' : ''].filter(Boolean).join(' · ')}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear all browse filters" onPress={resetFilters} style={styles.clearFilters}>
+            <Text style={styles.filterText}>Clear all</Text>
+          </Pressable>
+        </View>}
       </View>
       <View style={styles.results} onLayout={event => setMeasuredWidth(event.nativeEvent.layout.width)}>
         {(status === 'loading' || status === 'refreshing') && <ActivityIndicator accessibilityLabel={status === 'refreshing' ? 'Refreshing listings' : 'Loading listings'} />}
@@ -150,7 +166,13 @@ function MarketplaceFeed({ userId }) {
             columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
             refreshing={false} onRefresh={() => setRequest(count => count + 1)}
             ListHeaderComponent={<View style={styles.resultsHeading}><Text style={styles.resultsTitle}>Browse listings</Text><Text style={styles.count}>{items.length}{hasOlder ? '+' : ''} listings · {city || 'All Somalia'}</Text></View>}
-            ListEmptyComponent={<Text>No listings found.</Text>}
+            ListEmptyComponent={<View style={styles.emptyResults}>
+              <Text style={styles.resultsTitle}>{browseEmptyMessage(filtered, page).title}</Text>
+              <Text style={styles.count}>{browseEmptyMessage(filtered, page).description}</Text>
+              {page > 0 ? <BananaButton title="Back to first page" onPress={() => setPage(0)} />
+                : filtered ? <BananaButton title="Clear filters" onPress={resetFilters} variant="primary" />
+                : <BananaButton title="Refresh listings" onPress={() => setRequest(count => count + 1)} />}
+            </View>}
             ListFooterComponent={<View style={styles.filters}>
               {page > 0 && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(page - 1)}>Newer</Text>}
               {hasOlder && <Text style={styles.link} accessibilityRole="button" onPress={() => setPage(page + 1)}>Older</Text>}
@@ -271,6 +293,9 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: '#184b35', borderColor: '#184b35' },
   selectedText: { color: '#ffffff' },
   filterText: { color: '#173b2b', fontWeight: '600' },
+  activeFilters: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: GRID_PADDING, gap: 6 },
+  clearFilters: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
+  emptyResults: { backgroundColor: '#f4f6f3', borderRadius: 14, padding: 16, gap: 12, marginVertical: 8 },
   results: { flex: 1, minWidth: 0, paddingTop: 4 },
   listContent: { paddingHorizontal: GRID_PADDING, paddingBottom: 14 },
   gridRow: { gap: GRID_GAP, alignItems: 'stretch' },
