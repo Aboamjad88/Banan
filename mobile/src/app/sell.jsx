@@ -11,6 +11,7 @@ import { backend, categories, cities, listingFields } from '../backend';
 import { checkListingPublication, ListingPublicationUnconfirmed, postListing, updateOwnedListing } from '../listingApi';
 import { useSession } from '../useSession';
 import { chooseCoverPhoto } from '../galleryPresentation';
+import { listingPhotoResize, LISTING_PHOTO_JPEG_QUALITY } from '../listingPhotoQuality';
 
 export default function Sell() {
   const session = useSession();
@@ -161,12 +162,11 @@ function ListingForm({ seller, id }) {
       for (const photo of photos) {
         const context = ImageManipulator.manipulate(photo.uri);
         try {
-          if (Math.max(photo.width, photo.height) > 1280) {
-            context.resize(photo.width >= photo.height ? { width: 1280 } : { height: 1280 });
-          }
+          const resize = listingPhotoResize(photo.width, photo.height);
+          if (resize) context.resize(resize);
           const image = await context.renderAsync();
           try {
-            const jpeg = await image.saveAsync({ compress: 0.75, format: SaveFormat.JPEG, base64: true });
+            const jpeg = await image.saveAsync({ compress: LISTING_PHOTO_JPEG_QUALITY, format: SaveFormat.JPEG, base64: true });
             if (!jpeg.base64) throw new Error('JPEG conversion failed');
             imageBytes.push(decode(jpeg.base64));
           } finally {
