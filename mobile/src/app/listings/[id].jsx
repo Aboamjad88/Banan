@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { StatusBar } from 'expo-status-bar';
 import bananaLogo from '../../../assets/banana-marketplace-icon.png';
 import { galleryIndex, galleryIndexAtOffset } from '../../galleryPresentation';
+import { PhotoViewer } from '../../PhotoViewer';
 import { MeetupSafety } from '../../MeetupSafety';
 import { ListingBadge } from '../../ListingBadge';
 import { sellerReviewMessage } from '../../listingStatus';
@@ -298,7 +299,6 @@ function PhotoGallery({ urls, onRetry }) {
   const [expanded, setExpanded] = useState(false);
   const scroll = useRef(/** @type {import('react').ComponentRef<typeof ScrollView>|null} */ (null));
   const [failed, setFailed] = useState(/** @type {string[]} */ ([]));
-  const [viewerSize, setViewerSize] = useState({ width: 0, height: 0 });
   useFocusEffect(useCallback(() => () => setExpanded(false), []));
   /** @param {number} index */
   function goTo(index) {
@@ -342,27 +342,9 @@ function PhotoGallery({ urls, onRetry }) {
         <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen', web: 'fullscreen' }} size={22} tintColor="#173b2b" />
       </Pressable>
     </View>}
-    <Modal visible={expanded} animationType="fade" onRequestClose={() => setExpanded(false)}>
-      <SafeAreaView style={styles.viewer} accessibilityViewIsModal>
-        <View style={styles.galleryControls}>
-          <Text style={styles.viewerLabel}>Photo {selected + 1} of {urls.length}</Text>
-          <Button title="Close" onPress={() => setExpanded(false)} />
-        </View>
-        <View style={styles.viewerImageArea} onLayout={event => { const { width, height } = event.nativeEvent.layout; setViewerSize({ width, height }); }}>
-          {hasCurrentPhoto ? <ScrollView key={currentUrl} style={styles.zoomScroll} minimumZoomScale={1} maximumZoomScale={4}
-            pinchGestureEnabled centerContent showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}>
-            <Image source={{ uri: currentUrl, cache: 'reload' }} resizeMode="contain" style={viewerSize}
-              accessibilityLabel={`Listing photo ${selected + 1} of ${urls.length}`} accessible onError={() => markFailed(currentUrl)} />
-          </ScrollView> :
-            <View style={styles.photoFailure}><Text style={styles.viewerLabel}>Photo unavailable</Text>
-              <Button title="Retry photos" onPress={() => { setExpanded(false); onRetry(); }} /></View>}
-        </View>
-        {urls.length > 1 && <View style={styles.galleryControls}>
-          <Button title="Previous" disabled={selected === 0} onPress={() => goTo(selected - 1)} />
-          <Button title="Next" disabled={selected === urls.length - 1} onPress={() => goTo(selected + 1)} />
-        </View>}
-      </SafeAreaView>
-    </Modal>
+    <PhotoViewer visible={expanded} urls={urls} selected={selected} failed={!hasCurrentPhoto}
+      onSelect={goTo} onClose={() => setExpanded(false)} onError={() => markFailed(currentUrl)}
+      onRetry={() => { setExpanded(false); onRetry(); }} />
   </View>;
 }
 
@@ -388,7 +370,6 @@ const styles = StyleSheet.create({
   photoImage: { width: '100%', height: '100%' },
   photoFailure: { alignItems: 'center', gap: 8, padding: 12 },
   noPhoto: { minHeight: 160, alignItems: 'center', justifyContent: 'center', backgroundColor: '#edf1ed', borderRadius: 14 },
-  galleryControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: 8, flexWrap: 'wrap' },
   galleryToolbar: { backgroundColor: '#fff', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#dce3dd' },
   counterText: { color: '#173b2b', fontSize: 13, fontWeight: '700' },
   expandButton: { borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -397,10 +378,6 @@ const styles = StyleSheet.create({
   dotTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff', borderColor: '#173b2b', borderWidth: 1 },
   activeDot: { backgroundColor: '#ffd21f', width: 10, height: 10, borderRadius: 5 },
-  zoomScroll: { flex: 1, width: '100%' },
-  viewer: { flex: 1, backgroundColor: '#10251d' },
-  viewerLabel: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  viewerImageArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   summary: { backgroundColor: '#fff', paddingHorizontal: 4, paddingVertical: 10, borderBottomWidth: 1, borderColor: '#dce3dd', gap: 5 },
   section: { fontWeight: '700', color: '#173b2b', fontSize: 16 },
   meta: { color: '#5b665d', fontSize: 14 },

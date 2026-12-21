@@ -20,11 +20,13 @@ test('gallery paging handles overscroll and unmeasured widths', () => {
 });
 test('gallery viewer is dismissible, focus scoped, and shares private signed photo URLs', () => {
   const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
+  const viewer = readFileSync(new URL('../mobile/src/PhotoViewer.jsx', import.meta.url), 'utf8');
   assert.match(source, /useFocusEffect\(useCallback\(\(\) => \(\) => setExpanded\(false\)/);
-  assert.match(source, /<Modal visible=\{expanded\}.*onRequestClose/);
-  assert.match(source, /accessibilityViewIsModal/);
+  assert.match(source, /<PhotoViewer visible=\{expanded\} urls=\{urls\} selected=\{selected\}/);
+  assert.match(viewer, /<Modal visible=\{visible\}.*onRequestClose/);
+  assert.match(viewer, /accessibilityViewIsModal/);
   assert.match(source, /accessibilityState=\{\{ selected: selected === index \}\}/);
-  assert.match(source, /source=\{\{ uri: currentUrl, cache: 'reload' \}\}/);
+  assert.match(viewer, /source=\{\{ uri: url, cache: 'reload' \}\}/);
   assert.match(source, /const currentUrl = urls\[selected\]/);
 });
 
@@ -53,13 +55,15 @@ test('premium detail uses the original Banana artwork and approved slogan', () =
   assert.match(source, /headerShown: false/);
 });
 
-test('compact gallery keeps accessible photo selection and full uncropped iOS zoom', () => {
+test('compact gallery keeps accessible photo selection and full uncropped zoom', () => {
   const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
+  const viewer = readFileSync(new URL('../mobile/src/PhotoViewer.jsx', import.meta.url), 'utf8');
   assert.match(source, /horizontal pagingEnabled/);
   assert.match(source, /accessibilityLabel="View full screen"/);
-  assert.match(source, /minimumZoomScale=\{1\} maximumZoomScale=\{4\}/);
-  assert.match(source, /pinchGestureEnabled/);
-  assert.match(source, /uri: currentUrl, cache: 'reload' \}\} resizeMode="contain"/);
+  assert.match(viewer, /onStartShouldSetResponder/);
+  assert.match(viewer, /zoomPhotoAt\(/);
+  assert.match(viewer, /resizeMode="contain"/);
+  assert.match(viewer, /accessibilityState=\{\{ selected: selected === index \}\}/);
   assert.match(source, /status === 'ready' && listing && canReport && <Button variant="primary" title="Message seller"/);
 });
 
