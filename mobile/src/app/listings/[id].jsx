@@ -1,12 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SymbolView } from 'expo-symbols';
+import { StatusBar } from 'expo-status-bar';
+import bananaLogo from '../../../assets/banana-marketplace-icon.png';
 import { galleryIndex, galleryIndexAtOffset } from '../../galleryPresentation';
 import { MeetupSafety } from '../../MeetupSafety';
 import { ListingBadge } from '../../ListingBadge';
 import { sellerReviewMessage } from '../../listingStatus';
 import { BananaButton as Button } from '../../BananaButton';
-import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
 
 import { deleteOwnedListing, signListingPhotos, updateOwnedListing } from '../../listingApi';
@@ -222,7 +225,21 @@ function ListingDetails({ id, userId }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar style="light" />
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.masthead}>
+        <View style={styles.brandRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton}
+            onPress={() => router.canGoBack() ? router.back() : router.replace('/')}>
+            <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} size={22} tintColor="#fff" />
+          </Pressable>
+          <Image source={bananaLogo} style={styles.brandLogo} accessible={false} />
+          <View style={styles.brandText}><Text style={styles.brandName}>Banana</Text>
+            <Text style={styles.slogan}>Save Money. Make Money.</Text></View>
+        </View>
+      </SafeAreaView>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
       {status === 'loading' && <ActivityIndicator accessibilityLabel="Loading listing" />}
       {status === 'unavailable' && <Text>This listing is unavailable.</Text>}
       {status === 'error' && <Button title="Could not load listing. Retry" onPress={() => setRequest(value => value + 1)} />}
@@ -242,7 +259,6 @@ function ListingDetails({ id, userId }) {
           {listing.description ? <View style={styles.summary}><Text style={styles.section}>Description</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
           {saved !== null && <Button selected={saved} title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
           {!owner && !listing.sold && listing.banana_review_state === 'approved' && <MeetupSafety initiallyExpanded />}
-          {canReport && <Button variant="primary" title="Message seller" disabled={busy} onPress={openChat} />}
           {owner && <>
             <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />
             {!busy && <Link href={{ pathname: '/sell', params: { id } }} asChild><Pressable accessibilityRole="link" style={styles.edit}><Text style={styles.section}>Edit listing</Text></Pressable></Link>}
@@ -267,7 +283,11 @@ function ListingDetails({ id, userId }) {
           {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
         </>
       )}
-    </ScrollView>
+      </ScrollView>
+      <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
+        {status === 'ready' && listing && canReport && <Button variant="primary" title="Message seller" disabled={busy} onPress={openChat} />}
+      </SafeAreaView>
+    </View>
   );
 }
 
@@ -278,7 +298,7 @@ function PhotoGallery({ urls, onRetry }) {
   const [expanded, setExpanded] = useState(false);
   const scroll = useRef(/** @type {import('react').ComponentRef<typeof ScrollView>|null} */ (null));
   const [failed, setFailed] = useState(/** @type {string[]} */ ([]));
-  const [thumbnailFailed, setThumbnailFailed] = useState(/** @type {string[]} */ ([]));
+  const [viewerSize, setViewerSize] = useState({ width: 0, height: 0 });
   useFocusEffect(useCallback(() => () => setExpanded(false), []));
   /** @param {number} index */
   function goTo(index) {
@@ -292,46 +312,48 @@ function PhotoGallery({ urls, onRetry }) {
   }
   const currentUrl = urls[selected];
   const hasCurrentPhoto = Boolean(currentUrl && !failed.includes(currentUrl));
-  const counter = <Text accessibilityLiveRegion="polite" style={styles.meta}>{selected + 1} / {urls.length}</Text>;
+
   return <View style={styles.gallery} onLayout={event => {
     const next = event.nativeEvent.layout.width;
     if (width !== next) { setSelected(0); setWidth(next); scroll.current?.scrollTo({ x: 0, animated: false }); }
   }}>
     {width > 0 && <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
       onMomentumScrollEnd={event => setSelected(galleryIndexAtOffset(event.nativeEvent.contentOffset.x, width, urls.length))}>
-      {urls.map((url, index) => <View key={url} style={[styles.photo, { width, height: Math.min(width, 380) }]}>
+      {urls.map((url, index) => <View key={url} style={[styles.photo, { width, height: Math.min(width * 0.82, 420) }]}>
         {failed.includes(url) ? <View style={styles.photoFailure}><Text style={styles.meta}>Photo unavailable</Text><Button title="Retry photos" onPress={onRetry} /></View> :
           <Pressable style={styles.photoImage} accessibilityRole="button" accessibilityLabel={`Enlarge listing photo ${index + 1} of ${urls.length}`}
             onPress={() => { goTo(index); setExpanded(true); }}>
-            <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="contain"
+            <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="cover"
               onError={() => markFailed(url)} accessible={false} />
           </Pressable>}
       </View>)}
     </ScrollView>}
-    {urls.length > 1 && <View style={styles.thumbnailRow}>
+    {width > 0 && <View style={styles.photoOverlay} pointerEvents="box-none">
+      <View style={styles.counter} pointerEvents="none"><Text accessibilityLiveRegion="polite" style={styles.counterText}>{selected + 1} / {urls.length}</Text></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="View full screen" accessibilityState={{ disabled: !hasCurrentPhoto }}
+        disabled={!hasCurrentPhoto} onPress={() => setExpanded(true)} style={styles.expandButton}>
+        <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen', web: 'fullscreen' }} size={22} tintColor="#fff" />
+      </Pressable>
+    </View>}
+    {urls.length > 1 && <View pointerEvents="box-none" style={styles.dots}>
       {urls.map((url, index) => <Pressable key={url} accessibilityRole="button"
         accessibilityLabel={`Photo ${index + 1} of ${urls.length}`} accessibilityState={{ selected: selected === index }}
-        onPress={() => goTo(index)} style={[styles.thumbnail, selected === index && styles.selectedThumbnail]}>
-        {failed.includes(url) || thumbnailFailed.includes(url) ? <Text style={styles.meta}>{index + 1}</Text> :
-          <Image source={{ uri: url, cache: 'reload' }} resizeMode="cover" style={styles.thumbnailImage} accessible={false}
-            onError={() => setThumbnailFailed(previous => previous.includes(url) ? previous : [...previous, url])} />}
+        onPress={() => goTo(index)} style={styles.dotTarget}>
+        <View style={[styles.dot, selected === index && styles.activeDot]} />
       </Pressable>)}
     </View>}
-    <View style={styles.galleryControls}>
-      {urls.length > 1 && <Button title="Previous" disabled={selected === 0} onPress={() => goTo(selected - 1)} />}
-      {counter}
-      {urls.length > 1 && <Button title="Next" disabled={selected === urls.length - 1} onPress={() => goTo(selected + 1)} />}
-    </View>
-    <View style={styles.enlargeControl}><Button title="View full screen" disabled={!hasCurrentPhoto} onPress={() => setExpanded(true)} /></View>
     <Modal visible={expanded} animationType="fade" onRequestClose={() => setExpanded(false)}>
       <SafeAreaView style={styles.viewer} accessibilityViewIsModal>
         <View style={styles.galleryControls}>
           <Text style={styles.viewerLabel}>Photo {selected + 1} of {urls.length}</Text>
           <Button title="Close" onPress={() => setExpanded(false)} />
         </View>
-        <View style={styles.viewerImageArea}>
-          {hasCurrentPhoto ? <Image source={{ uri: currentUrl, cache: 'reload' }} resizeMode="contain" style={styles.photoImage}
-            accessibilityLabel={`Listing photo ${selected + 1} of ${urls.length}`} accessible onError={() => markFailed(currentUrl)} /> :
+        <View style={styles.viewerImageArea} onLayout={event => { const { width, height } = event.nativeEvent.layout; setViewerSize({ width, height }); }}>
+          {hasCurrentPhoto ? <ScrollView key={currentUrl} style={styles.zoomScroll} minimumZoomScale={1} maximumZoomScale={4}
+            pinchGestureEnabled centerContent showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}>
+            <Image source={{ uri: currentUrl, cache: 'reload' }} resizeMode="contain" style={viewerSize}
+              accessibilityLabel={`Listing photo ${selected + 1} of ${urls.length}`} accessible onError={() => markFailed(currentUrl)} />
+          </ScrollView> :
             <View style={styles.photoFailure}><Text style={styles.viewerLabel}>Photo unavailable</Text>
               <Button title="Retry photos" onPress={() => { setExpanded(false); onRetry(); }} /></View>}
         </View>
@@ -345,26 +367,41 @@ function PhotoGallery({ urls, onRetry }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, gap: 12, backgroundColor: '#f7f8f5', flexGrow: 1 },
+  screen: { flex: 1, backgroundColor: '#fff' },
+  masthead: { backgroundColor: '#154b35' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 10 },
+  backButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  brandLogo: { width: 48, height: 48, borderRadius: 12 },
+  brandText: { flex: 1 },
+  brandName: { color: '#fff', fontSize: 24, fontWeight: '800' },
+  slogan: { color: '#ffd21f', fontSize: 14, fontWeight: '600' },
+  scroll: { flex: 1 },
+  content: { padding: 14, gap: 12, backgroundColor: '#fff', flexGrow: 1 },
+  footer: { backgroundColor: '#fff', paddingHorizontal: 14 },
+
   heading: { fontSize: 26, fontWeight: '800', color: '#173b2b' },
-  price: { fontSize: 24, fontWeight: '800', color: '#173b2b' },
+  price: { fontSize: 30, fontWeight: '800', color: '#173b2b' },
   report: { gap: 8, marginTop: 16, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', backgroundColor: '#fff' },
   input: { borderWidth: 1, borderColor: '#bac9be', borderRadius: 8, padding: 10 },
-  gallery: { backgroundColor: '#fff', borderRadius: 16, overflow: 'hidden' },
+  gallery: { backgroundColor: '#edf1ed', borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: '#fff', elevation: 2 },
   photo: { backgroundColor: '#edf1ed', alignItems: 'center', justifyContent: 'center' },
   photoImage: { width: '100%', height: '100%' },
   photoFailure: { alignItems: 'center', gap: 8, padding: 12 },
   noPhoto: { minHeight: 160, alignItems: 'center', justifyContent: 'center', backgroundColor: '#edf1ed', borderRadius: 14 },
   galleryControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: 8, flexWrap: 'wrap' },
-  thumbnailRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, padding: 10 },
-  thumbnail: { width: 58, height: 58, padding: 3, borderRadius: 10, borderWidth: 2, borderColor: '#dce3dd', backgroundColor: '#edf1ed', alignItems: 'center', justifyContent: 'center' },
-  selectedThumbnail: { borderColor: '#173b2b', backgroundColor: '#ffd21f' },
-  thumbnailImage: { width: '100%', height: '100%', borderRadius: 5 },
-  enlargeControl: { paddingHorizontal: 8, paddingBottom: 8 },
+  photoOverlay: { position: 'absolute', top: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  counter: { borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#173b2bd9' },
+  counterText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  expandButton: { backgroundColor: '#173b2bd9', borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dots: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
+  dotTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff', borderColor: '#173b2b', borderWidth: 1 },
+  activeDot: { backgroundColor: '#ffd21f', width: 10, height: 10, borderRadius: 5 },
+  zoomScroll: { flex: 1, width: '100%' },
   viewer: { flex: 1, backgroundColor: '#10251d' },
   viewerLabel: { color: '#fff', fontSize: 16, fontWeight: '700' },
   viewerImageArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  summary: { backgroundColor: '#fff', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', gap: 8 },
+  summary: { backgroundColor: '#fff', paddingHorizontal: 4, paddingVertical: 10, borderBottomWidth: 1, borderColor: '#dce3dd', gap: 5 },
   section: { fontWeight: '700', color: '#173b2b', fontSize: 16 },
   meta: { color: '#5b665d', fontSize: 14 },
   description: { color: '#173b2b', fontSize: 16, lineHeight: 23 },

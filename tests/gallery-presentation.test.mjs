@@ -44,3 +44,21 @@ test('sell form makes the cover visible and changes upload order without allowin
   assert.match(source, /disabled=\{formLocked\}\s*onPress=\{\(\) => setPhotos\(previous => chooseCoverPhoto\(previous, index\)\)\}/);
   assert.match(source, /for \(const photo of photos\)/);
 });
+
+test('premium detail uses the original Banana artwork and approved slogan', () => {
+  const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
+  assert.match(source, /import bananaLogo from '\.\.\/\.\.\/\.\.\/assets\/banana-marketplace-icon\.png'/);
+  assert.match(source, /<Image source=\{bananaLogo\}/);
+  assert.match(source, /Save Money\. Make Money\./);
+  assert.match(source, /headerShown: false/);
+});
+
+test('compact gallery keeps accessible photo selection and full uncropped iOS zoom', () => {
+  const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
+  assert.match(source, /horizontal pagingEnabled/);
+  assert.match(source, /accessibilityLabel="View full screen"/);
+  assert.match(source, /minimumZoomScale=\{1\} maximumZoomScale=\{4\}/);
+  assert.match(source, /pinchGestureEnabled/);
+  assert.match(source, /uri: currentUrl, cache: 'reload' \}\} resizeMode="contain"/);
+  assert.match(source, /status === 'ready' && listing && canReport && <Button variant="primary" title="Message seller"/);
+});
