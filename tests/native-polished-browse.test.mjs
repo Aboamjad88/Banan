@@ -26,7 +26,7 @@ test('native browse layout keeps approved-only listing filters and signed photo 
   assert.match(source, /numColumns=\{columns\}/);
   assert.match(source, /signListingPhotos\(client, photos\.data\.map/);
   assert.ok(source.includes(".eq('banana_published', true).eq('banana_review_state', 'approved').eq('hidden', false)"));
-  assert.match(source, /No photo/);
+  assert.match(source, /coverPhotoLabel\(photoStatus/);
 });
 
 test('account screen wraps the consent text and mounts the moderator link per verified session', () => {

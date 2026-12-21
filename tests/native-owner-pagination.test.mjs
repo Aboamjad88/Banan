@@ -24,7 +24,7 @@ test('owner screen limits lookahead to owner data and signs thumbnails for displ
   const source = readFileSync(new URL('../mobile/src/app/my-listings.jsx', import.meta.url), 'utf8');
   assert.match(source, /pageRange\(page, ownerPageSize\)/);
   assert.match(source, /\.eq\('seller_id', userId\)\.eq\('banana_published', true\)/);
-  assert.match(source, /loaded = result.items;\s*setItems\(loaded\);\s*setHasOlder\(result.hasOlder\)/);
+  assert.match(source, /loaded = result.items;\s*setItems\(loaded\.map\(item => \(\{ \.\.\.item, photoStatus: 'loading' \}\)\)\);\s*setHasOlder\(result.hasOlder\)/);
   assert.match(source, /\.in\('listing_id', loaded.map\(item => item.id\)\)/);
   assert.match(source, /setStatus\('loading'\);\s*\/\/ Repeated taps[^\n]*\n\s*setPage\(target\)/);
   assert.match(source, /hasOlder && status === 'ready'/);

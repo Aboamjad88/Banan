@@ -6,6 +6,7 @@ import { Link, router, useFocusEffect } from 'expo-router';
 import { backend, backendUrl, categories, cities, listingFields, priceLabel } from '../backend';
 
 import { signListingPhotos } from '../listingApi';
+import { classifyCoverPhoto, coverPhotoLabel } from '../coverPhoto';
 
 import { listingPage, pageRange } from '../marketplacePage';
 import { browseGrid, GRID_PADDING, GRID_GAP } from '../browseGrid';
@@ -26,7 +27,7 @@ function MarketplaceFeed({ userId }) {
   const [query, setQuery] = useState('');
   const [city, setCity] = useState('');
   const [category, setCategory] = useState('');
-  const [items, setItems] = useState(/** @type {(import('../backend').Listing & {thumbnail?: string})[]} */ ([]));
+  const [items, setItems] = useState(/** @type {(import('../backend').Listing & import('../coverPhoto').CoverPhoto)[]} */ ([]));
   const [request, setRequest] = useState(0);
   const [availableOnly, setAvailableOnly] = useState(false);
   const [hasOlder, setHasOlder] = useState(false);
@@ -60,7 +61,7 @@ function MarketplaceFeed({ userId }) {
         const result = listingPage(data);
         loaded = result.items;
         setHasOlder(result.hasOlder);
-        setItems(loaded);
+        setItems(loaded.map(item => ({ ...item, photoStatus: 'loading' })));
         setStatus('ready');
         if (!loaded.length) return;
 
@@ -72,14 +73,15 @@ function MarketplaceFeed({ userId }) {
       try {
         const photos = await client.from('listing_photos').select('listing_id,path')
           .in('listing_id', loaded.map(item => item.id)).eq('position', 0);
-        if (current && !photos.error) {
-          const signed = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
-          if (!current) return;
-          const thumbnails = new Map(photos.data.map(photo => [photo.listing_id, signed.get(photo.path)]));
-          setItems(loaded.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
-        }
+        if (!current) return;
+        if (photos.error) throw photos.error;
+        const signed = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
+        if (!current) return;
+        const thumbnails = new Map(photos.data.map(photo => [photo.listing_id, signed.get(photo.path)]));
+        setItems(loaded.map(item => ({ ...item, ...classifyCoverPhoto(thumbnails, item.id) })));
       } catch {
-        // Listing cards remain available while thumbnails cannot be loaded.
+        // Keep listings available, but distinguish failed photo requests from missing photos.
+        if (current) setItems(loaded.map(item => ({ ...item, photoStatus: 'unavailable' })));
       }
     };
     const timer = setTimeout(load, 250);
@@ -156,7 +158,7 @@ function MarketplaceFeed({ userId }) {
             renderItem={({ item }) => (
               <View style={[styles.card, { width: cardWidth }]}>
                 <Pressable style={styles.cardBody} accessibilityRole="link" onPress={() => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}>
-                  <ListingPhoto thumbnail={item.thumbnail} size={cardWidth} />
+                  <ListingPhoto thumbnail={item.thumbnail} photoStatus={item.photoStatus} size={cardWidth} />
                   <View style={styles.description}>
                     <Text style={styles.price}>{priceLabel(item.price)}</Text>
                     <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
@@ -245,13 +247,13 @@ function FavoriteButton({ userId, listingId }) {
   </Pressable>;
 }
 
-/** @param {{thumbnail?: string, size: number}} props */
-function ListingPhoto({ thumbnail, size }) {
+/** @param {import('../coverPhoto').CoverPhoto & {size: number}} props */
+function ListingPhoto({ thumbnail, photoStatus, size }) {
   const [failedUrl, setFailedUrl] = useState('');
   return thumbnail && thumbnail !== failedUrl
     ? <Image source={{ uri: thumbnail }} style={[styles.thumbnail, { height: size }]} resizeMode="cover" accessible={false}
         onError={() => setFailedUrl(thumbnail)} />
-    : <View style={[styles.placeholder, { height: size }]}><SymbolView name={{ ios: "photo", android: "image", web: "image" }} size={30} tintColor="#819087" /><Text style={styles.placeholderText}>No photo</Text></View>;
+    : <View style={[styles.placeholder, { height: size }]}><SymbolView name={{ ios: "photo", android: "image", web: "image" }} size={30} tintColor="#819087" /><Text style={styles.placeholderText}>{coverPhotoLabel(photoStatus, Boolean(thumbnail && thumbnail === failedUrl))}</Text></View>;
 }
 
 const styles = StyleSheet.create({

@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View }
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl, listingFields, priceLabel } from '../backend';
 import { signListingPhotos } from '../listingApi';
+import { classifyCoverPhoto, coverPhotoLabel } from '../coverPhoto';
 import { ListingBadge } from '../ListingBadge';
 import { useSession } from '../useSession';
 import { usePrivateView } from '../usePrivateView';
@@ -19,7 +20,7 @@ export default function MyListings() {
 
 /** @param {{userId: string}} props */
 function Listings({ userId }) {
-  const [items, setItems] = useState(/** @type {(import('../backend').Listing & {thumbnail?: string})[]} */ ([]));
+  const [items, setItems] = useState(/** @type {(import('../backend').Listing & import('../coverPhoto').CoverPhoto)[]} */ ([]));
   const [status, setStatus] = useState('loading');
   const [page, setPage] = useState(0);
   const [hasOlder, setHasOlder] = useState(false);
@@ -49,7 +50,7 @@ function Listings({ userId }) {
         if (error) throw error;
         const result = listingPage(data, ownerPageSize);
         loaded = result.items;
-        setItems(loaded);
+        setItems(loaded.map(item => ({ ...item, photoStatus: 'loading' })));
         setHasOlder(result.hasOlder);
         setStatus('ready');
       } catch {
@@ -60,13 +61,15 @@ function Listings({ userId }) {
       try {
         const photos = await client.from('listing_photos').select('listing_id,path')
           .in('listing_id', loaded.map(item => item.id)).eq('position', 0);
-        if (!valid() || photos.error) return;
+        if (!valid()) return;
+        if (photos.error) throw photos.error;
         const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
         if (!valid()) return;
         const thumbnails = new Map(photos.data.map(photo => [photo.listing_id, urls.get(photo.path)]));
-        setItems(loaded.map(item => ({ ...item, thumbnail: thumbnails.get(item.id) })));
+        setItems(loaded.map(item => ({ ...item, ...classifyCoverPhoto(thumbnails, item.id) })));
       } catch {
-        // Keep owner listings usable even if private thumbnails are unavailable.
+        // Keep owner listings usable without mistaking access failures for missing photos.
+        if (valid()) setItems(loaded.map(item => ({ ...item, photoStatus: 'unavailable' })));
       }
     };
     void load();
@@ -100,7 +103,7 @@ function Listings({ userId }) {
     renderItem={({ item }) => <View style={styles.card}>
       <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
         <Pressable style={styles.row} accessibilityRole="link">
-          <Thumbnail key={item.thumbnail || item.id} uri={item.thumbnail} />
+          <Thumbnail key={item.thumbnail || item.id} thumbnail={item.thumbnail} photoStatus={item.photoStatus} />
           <View style={styles.info}>
             <ListingBadge listing={item} />
             <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
@@ -116,11 +119,11 @@ function Listings({ userId }) {
     </View>} />;
 }
 
-/** @param {{uri?: string}} props */
-function Thumbnail({ uri }) {
+/** @param {import('../coverPhoto').CoverPhoto} props */
+function Thumbnail({ thumbnail: uri, photoStatus }) {
   const [failed, setFailed] = useState(false);
   return uri && !failed ? <Image source={{ uri, cache: 'reload' }} style={styles.thumb} onError={() => setFailed(true)} accessible={false} />
-    : <View style={[styles.thumb, styles.placeholder]}><Text style={styles.placeholderText}>No photo</Text></View>;
+    : <View style={[styles.thumb, styles.placeholder]}><Text style={styles.placeholderText}>{coverPhotoLabel(photoStatus, failed)}</Text></View>;
 }
 
 const styles = StyleSheet.create({
