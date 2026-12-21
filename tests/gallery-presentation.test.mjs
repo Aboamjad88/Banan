@@ -62,3 +62,14 @@ test('compact gallery keeps accessible photo selection and full uncropped iOS zo
   assert.match(source, /uri: currentUrl, cache: 'reload' \}\} resizeMode="contain"/);
   assert.match(source, /status === 'ready' && listing && canReport && <Button variant="primary" title="Message seller"/);
 });
+
+test('detail gallery preserves the complete original aspect ratio without covering the product', () => {
+  const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
+  assert.match(source, /uri: url, cache: 'reload' \}\} style=\{styles.photoImage\} resizeMode="contain"/);
+  assert.doesNotMatch(source, /resizeMode="(?:cover|stretch)"/);
+  assert.match(source, /height: Math.min\(width, 420\)/);
+  assert.match(source, /<\/ScrollView>\}\s*\{width > 0 && <View style=\{styles.galleryToolbar\}>/);
+  assert.doesNotMatch(source, /photoOverlay/);
+  assert.doesNotMatch(source, /gallery: \{[^}]*borderWidth/);
+  assert.match(source, /dotTarget: \{ width: 44, height: 44/);
+});

@@ -319,28 +319,28 @@ function PhotoGallery({ urls, onRetry }) {
   }}>
     {width > 0 && <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
       onMomentumScrollEnd={event => setSelected(galleryIndexAtOffset(event.nativeEvent.contentOffset.x, width, urls.length))}>
-      {urls.map((url, index) => <View key={url} style={[styles.photo, { width, height: Math.min(width * 0.82, 420) }]}>
+      {urls.map((url, index) => <View key={url} style={[styles.photo, { width, height: Math.min(width, 420) }]}>
         {failed.includes(url) ? <View style={styles.photoFailure}><Text style={styles.meta}>Photo unavailable</Text><Button title="Retry photos" onPress={onRetry} /></View> :
           <Pressable style={styles.photoImage} accessibilityRole="button" accessibilityLabel={`Enlarge listing photo ${index + 1} of ${urls.length}`}
             onPress={() => { goTo(index); setExpanded(true); }}>
-            <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="cover"
+            <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="contain"
               onError={() => markFailed(url)} accessible={false} />
           </Pressable>}
       </View>)}
     </ScrollView>}
-    {width > 0 && <View style={styles.photoOverlay} pointerEvents="box-none">
-      <View style={styles.counter} pointerEvents="none"><Text accessibilityLiveRegion="polite" style={styles.counterText}>{selected + 1} / {urls.length}</Text></View>
+    {width > 0 && <View style={styles.galleryToolbar}>
+      <Text accessibilityLiveRegion="polite" style={styles.counterText}>{selected + 1} / {urls.length}</Text>
+      {urls.length > 1 && <View style={styles.dots}>
+        {urls.map((url, index) => <Pressable key={url} accessibilityRole="button"
+          accessibilityLabel={`Photo ${index + 1} of ${urls.length}`} accessibilityState={{ selected: selected === index }}
+          onPress={() => goTo(index)} style={styles.dotTarget}>
+          <View style={[styles.dot, selected === index && styles.activeDot]} />
+        </Pressable>)}
+      </View>}
       <Pressable accessibilityRole="button" accessibilityLabel="View full screen" accessibilityState={{ disabled: !hasCurrentPhoto }}
-        disabled={!hasCurrentPhoto} onPress={() => setExpanded(true)} style={styles.expandButton}>
-        <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen', web: 'fullscreen' }} size={22} tintColor="#fff" />
+        disabled={!hasCurrentPhoto} onPress={() => setExpanded(true)} style={[styles.expandButton, !hasCurrentPhoto && styles.disabledExpand]}>
+        <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen', web: 'fullscreen' }} size={22} tintColor="#173b2b" />
       </Pressable>
-    </View>}
-    {urls.length > 1 && <View pointerEvents="box-none" style={styles.dots}>
-      {urls.map((url, index) => <Pressable key={url} accessibilityRole="button"
-        accessibilityLabel={`Photo ${index + 1} of ${urls.length}`} accessibilityState={{ selected: selected === index }}
-        onPress={() => goTo(index)} style={styles.dotTarget}>
-        <View style={[styles.dot, selected === index && styles.activeDot]} />
-      </Pressable>)}
     </View>}
     <Modal visible={expanded} animationType="fade" onRequestClose={() => setExpanded(false)}>
       <SafeAreaView style={styles.viewer} accessibilityViewIsModal>
@@ -383,17 +383,17 @@ const styles = StyleSheet.create({
   price: { fontSize: 30, fontWeight: '800', color: '#173b2b' },
   report: { gap: 8, marginTop: 16, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', backgroundColor: '#fff' },
   input: { borderWidth: 1, borderColor: '#bac9be', borderRadius: 8, padding: 10 },
-  gallery: { backgroundColor: '#edf1ed', borderRadius: 16, overflow: 'hidden', borderWidth: 3, borderColor: '#fff', elevation: 2 },
-  photo: { backgroundColor: '#edf1ed', alignItems: 'center', justifyContent: 'center' },
+  gallery: { backgroundColor: '#f3f5f2', borderRadius: 16, overflow: 'hidden' },
+  photo: { backgroundColor: '#f3f5f2', alignItems: 'center', justifyContent: 'center' },
   photoImage: { width: '100%', height: '100%' },
   photoFailure: { alignItems: 'center', gap: 8, padding: 12 },
   noPhoto: { minHeight: 160, alignItems: 'center', justifyContent: 'center', backgroundColor: '#edf1ed', borderRadius: 14 },
   galleryControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: 8, flexWrap: 'wrap' },
-  photoOverlay: { position: 'absolute', top: 8, right: 8, flexDirection: 'row', alignItems: 'center', gap: 5 },
-  counter: { borderRadius: 20, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#173b2bd9' },
-  counterText: { color: '#fff', fontSize: 13, fontWeight: '700' },
-  expandButton: { backgroundColor: '#173b2bd9', borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  dots: { position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
+  galleryToolbar: { backgroundColor: '#fff', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8, borderBottomWidth: 1, borderColor: '#dce3dd' },
+  counterText: { color: '#173b2b', fontSize: 13, fontWeight: '700' },
+  expandButton: { borderRadius: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  disabledExpand: { opacity: 0.4 },
+  dots: { flexDirection: 'row', justifyContent: 'center', flexShrink: 1, flexWrap: 'wrap' },
   dotTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff', borderColor: '#173b2b', borderWidth: 1 },
   activeDot: { backgroundColor: '#ffd21f', width: 10, height: 10, borderRadius: 5 },
