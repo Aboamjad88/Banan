@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { galleryIndex, galleryIndexAtOffset } from '../../galleryPresentation';
 import { MeetupSafety } from '../../MeetupSafety';
 import { ListingBadge } from '../../ListingBadge';
 import { BananaButton as Button } from '../../BananaButton';
@@ -273,32 +275,72 @@ function ListingDetails({ id, userId }) {
 function PhotoGallery({ urls, onRetry }) {
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(0);
+  const [expanded, setExpanded] = useState(false);
   const scroll = useRef(/** @type {import('react').ComponentRef<typeof ScrollView>|null} */ (null));
   const [failed, setFailed] = useState(/** @type {string[]} */ ([]));
+  const [thumbnailFailed, setThumbnailFailed] = useState(/** @type {string[]} */ ([]));
+  useFocusEffect(useCallback(() => () => setExpanded(false), []));
   /** @param {number} index */
   function goTo(index) {
-    const next = Math.max(0, Math.min(urls.length - 1, index));
-    scroll.current?.scrollTo({ x: next * width, animated: true });
+    const next = galleryIndex(index, urls.length);
+    scroll.current?.scrollTo({ x: next * width, animated: false });
     setSelected(next);
   }
+  /** @param {string} url */
+  function markFailed(url) {
+    setFailed(previous => previous.includes(url) ? previous : [...previous, url]);
+  }
+  const currentUrl = urls[selected];
+  const hasCurrentPhoto = Boolean(currentUrl && !failed.includes(currentUrl));
+  const counter = <Text accessibilityLiveRegion="polite" style={styles.meta}>{selected + 1} / {urls.length}</Text>;
   return <View style={styles.gallery} onLayout={event => {
     const next = event.nativeEvent.layout.width;
     if (width !== next) { setSelected(0); setWidth(next); scroll.current?.scrollTo({ x: 0, animated: false }); }
   }}>
     {width > 0 && <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false}
-      onMomentumScrollEnd={event => setSelected(Math.max(0, Math.min(urls.length - 1, Math.round(event.nativeEvent.contentOffset.x / width))))}>
+      onMomentumScrollEnd={event => setSelected(galleryIndexAtOffset(event.nativeEvent.contentOffset.x, width, urls.length))}>
       {urls.map((url, index) => <View key={url} style={[styles.photo, { width, height: Math.min(width, 380) }]}>
         {failed.includes(url) ? <View style={styles.photoFailure}><Text style={styles.meta}>Photo unavailable</Text><Button title="Retry photos" onPress={onRetry} /></View> :
-          <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="contain"
-            onError={() => setFailed(previous => previous.includes(url) ? previous : [...previous, url])}
-            accessible accessibilityLabel={`Listing photo ${index + 1} of ${urls.length}`} />}
+          <Pressable style={styles.photoImage} accessibilityRole="button" accessibilityLabel={`Enlarge listing photo ${index + 1} of ${urls.length}`}
+            onPress={() => { goTo(index); setExpanded(true); }}>
+            <Image source={{ uri: url, cache: 'reload' }} style={styles.photoImage} resizeMode="contain"
+              onError={() => markFailed(url)} accessible={false} />
+          </Pressable>}
       </View>)}
     </ScrollView>}
-    {urls.length > 1 && <View style={styles.galleryControls}>
-      <Button title="Previous" disabled={selected === 0} onPress={() => goTo(selected - 1)} />
-      <Text accessibilityLiveRegion="polite" style={styles.meta}>{selected + 1} / {urls.length}</Text>
-      <Button title="Next" disabled={selected === urls.length - 1} onPress={() => goTo(selected + 1)} />
+    {urls.length > 1 && <View style={styles.thumbnailRow}>
+      {urls.map((url, index) => <Pressable key={url} accessibilityRole="button"
+        accessibilityLabel={`Photo ${index + 1} of ${urls.length}`} accessibilityState={{ selected: selected === index }}
+        onPress={() => goTo(index)} style={[styles.thumbnail, selected === index && styles.selectedThumbnail]}>
+        {failed.includes(url) || thumbnailFailed.includes(url) ? <Text style={styles.meta}>{index + 1}</Text> :
+          <Image source={{ uri: url, cache: 'reload' }} resizeMode="cover" style={styles.thumbnailImage} accessible={false}
+            onError={() => setThumbnailFailed(previous => previous.includes(url) ? previous : [...previous, url])} />}
+      </Pressable>)}
     </View>}
+    <View style={styles.galleryControls}>
+      {urls.length > 1 && <Button title="Previous" disabled={selected === 0} onPress={() => goTo(selected - 1)} />}
+      {counter}
+      {urls.length > 1 && <Button title="Next" disabled={selected === urls.length - 1} onPress={() => goTo(selected + 1)} />}
+    </View>
+    <View style={styles.enlargeControl}><Button title="View full screen" disabled={!hasCurrentPhoto} onPress={() => setExpanded(true)} /></View>
+    <Modal visible={expanded} animationType="fade" onRequestClose={() => setExpanded(false)}>
+      <SafeAreaView style={styles.viewer} accessibilityViewIsModal>
+        <View style={styles.galleryControls}>
+          <Text style={styles.viewerLabel}>Photo {selected + 1} of {urls.length}</Text>
+          <Button title="Close" onPress={() => setExpanded(false)} />
+        </View>
+        <View style={styles.viewerImageArea}>
+          {hasCurrentPhoto ? <Image source={{ uri: currentUrl, cache: 'reload' }} resizeMode="contain" style={styles.photoImage}
+            accessibilityLabel={`Listing photo ${selected + 1} of ${urls.length}`} accessible onError={() => markFailed(currentUrl)} /> :
+            <View style={styles.photoFailure}><Text style={styles.viewerLabel}>Photo unavailable</Text>
+              <Button title="Retry photos" onPress={() => { setExpanded(false); onRetry(); }} /></View>}
+        </View>
+        {urls.length > 1 && <View style={styles.galleryControls}>
+          <Button title="Previous" disabled={selected === 0} onPress={() => goTo(selected - 1)} />
+          <Button title="Next" disabled={selected === urls.length - 1} onPress={() => goTo(selected + 1)} />
+        </View>}
+      </SafeAreaView>
+    </Modal>
   </View>;
 }
 
@@ -314,6 +356,14 @@ const styles = StyleSheet.create({
   photoFailure: { alignItems: 'center', gap: 8, padding: 12 },
   noPhoto: { minHeight: 160, alignItems: 'center', justifyContent: 'center', backgroundColor: '#edf1ed', borderRadius: 14 },
   galleryControls: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: 8, flexWrap: 'wrap' },
+  thumbnailRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, padding: 10 },
+  thumbnail: { width: 58, height: 58, padding: 3, borderRadius: 10, borderWidth: 2, borderColor: '#dce3dd', backgroundColor: '#edf1ed', alignItems: 'center', justifyContent: 'center' },
+  selectedThumbnail: { borderColor: '#173b2b', backgroundColor: '#ffd21f' },
+  thumbnailImage: { width: '100%', height: '100%', borderRadius: 5 },
+  enlargeControl: { paddingHorizontal: 8, paddingBottom: 8 },
+  viewer: { flex: 1, backgroundColor: '#10251d' },
+  viewerLabel: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  viewerImageArea: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   summary: { backgroundColor: '#fff', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', gap: 8 },
   section: { fontWeight: '700', color: '#173b2b', fontSize: 16 },
   meta: { color: '#5b665d', fontSize: 14 },
