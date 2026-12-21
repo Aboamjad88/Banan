@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Banana Marketplace Beta",
+    "slug": "banana-marketplace",
+    "owner": "aboamjad",
+    "version": "1.0.0",
+    "platforms": [
+      "ios"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.bananamarketplace.app.staging",
+      "buildNumber": "26"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0b642f87-9adb-4b60-a27d-0a4ac543adbb"
+      }
+    }
+  }
+}
