@@ -54,6 +54,8 @@ test('Expo config rejects production or incorrect backend phone auth flags', () 
     process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://production.example';
     process.env.EAS_BUILD_PROFILE = 'production';
     const unchanged = { name: 'Banana Marketplace' };
+    assert.throws(() => configure({ config: unchanged }), /Production EAS builds are locked/);
+    delete process.env.EAS_BUILD_PROFILE;
     assert.equal(configure({ config: unchanged }), unchanged);
   } finally {
     for (const name of names) {
