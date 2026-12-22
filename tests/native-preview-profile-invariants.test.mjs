@@ -31,5 +31,5 @@ test('Production release profile remains separate and builds an Android app bund
   assert.equal(production.channel, 'production');
   assert.equal(production.android?.buildType, 'app-bundle');
   assert.equal(production.autoIncrement, true);
-  assert.equal(Object.hasOwn(production, 'env'), false);
+  assert.deepEqual(production.env, { BANANA_PRODUCTION_TARGET: 'true' });
 });
