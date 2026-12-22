@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Banana Marketplace Beta",
+  "short_name": "Banana Test",
+  "description": "Private staging preview of Banana Marketplace. Test accounts and listings only.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFCEB",
+  "theme_color": "#FFD21F",
+  "icons": [
+    {
+      "src": "./mobile/assets/banana-marketplace-icon.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
