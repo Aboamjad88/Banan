@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+const loadJson = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
+const metadata = loadJson('../release/ios-app-store-draft.json');
+const app = loadJson('../mobile/app.json').expo;
+const gates = [
+  'territoriesVerified', 'signedProductionBuildVerified', 'productionBackendVerified',
+  'reviewerAccountVerified', 'legalApproved', 'ageRatingQuestionnaireCompleted',
+  'appPrivacyDeclarationsCompleted', 'screenshotsApproved', 'ownerSubmissionApproved',
+];
+
+test('store draft matches production app name, version and identifier', () => {
+  assert.equal(metadata.appName, app.name);
+  assert.equal(metadata.version, app.version);
+  assert.equal(metadata.productionBundleIdentifier, app.ios.bundleIdentifier);
+  assert.doesNotMatch(metadata.productionBundleIdentifier, /beta|staging|testflight/i);
+});
+test('Apple metadata character and UTF-8 byte limits are satisfied', () => {
+  assert.ok(metadata.appName.length >= 2 && metadata.appName.length <= 30);
+  assert.ok(metadata.subtitle.length > 0 && metadata.subtitle.length <= 30);
+  assert.ok(metadata.promotionalText.length <= 170);
+  assert.ok(metadata.description.length > 0 && metadata.description.length <= 4000);
+  assert.ok(Buffer.byteLength(metadata.keywords, 'utf8') <= 100);
+  assert.ok(Buffer.byteLength(metadata.reviewerNotesDraft, 'utf8') <= 4000);
+  const words = metadata.keywords.split(',').map(word => word.trim().toLowerCase());
+  assert.ok(words.every(word => word.length > 2));
+  assert.equal(new Set(words).size, words.length);
+  assert.ok(words.every(word => !metadata.appName.toLowerCase().split(' ').includes(word)));
+});
+test('draft remains free and manual release only', () => {
+  assert.equal(metadata.proposedPrice, 'Free');
+  assert.equal(metadata.releaseOption, 'manual');
+  assert.equal(metadata.status, 'draft-not-for-submission');
+});
+test('unverified launch gates are not falsely represented as approved', () => {
+  for (const gate of gates) assert.equal(metadata[gate], false, gate);
+  assert.equal(metadata.supportUrl, null);
+  assert.equal(metadata.privacyPolicyUrl, null);
+});
+test('review plan does not include credentials, real users, or a staging backend URL', () => {
+  assert.deepEqual(metadata.reviewerAccountPlan.length, 3);
+  const contents = JSON.stringify(metadata);
+  assert.doesNotMatch(contents, /@gmail\.com|sb_publishable|supabase\.co|EXPO_TOKEN|PASSWORD\s*[:=]|sk_live/i);
+  assert.match(metadata.reviewerNotesDraft, /dedicated reviewer credentials/);
+  assert.match(metadata.reviewerNotesDraft, /separate disposable account/);
+  assert.match(metadata.reviewerNotesDraft, /pending moderation/);
+});
+test('planned screenshots exclude personal data and use fictional listings', () => {
+  assert.equal(metadata.screenshotPlan.length, 5);
+  assert.ok(metadata.screenshotPlan.every(x => /fictional|dedicated/i.test(x) || /listing detail/i.test(x)));
+});
