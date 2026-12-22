@@ -17,8 +17,8 @@ Deno.serve(async (request) => {
       global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(20000) }) },
     });
     return Response.json(await processPhotoCleanup(client));
-  } catch (error) {
-    console.error('Photo cleanup worker failed', error);
+  } catch {
+    console.error('Photo cleanup worker failed');
     return new Response(null, { status: 500 });
   }
 });
