@@ -24,4 +24,6 @@ jobs:
       - name: Run fictional hold fixture
         env:
           BANAN_PGLITE_MODULE: ${{ runner.temp }}/banana-db-test/node_modules/@electric-sql/pglite
-        run: node tests/legacy-ownerless-hold-db.cjs
+        run: |
+          node tests/legacy-ownerless-hold-db.cjs
+          node tests/legacy-installation-regression-db.cjs
