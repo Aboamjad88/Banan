@@ -1,0 +1,40 @@
+name: Banana release isolated database regression
+
+on:
+  push:
+    branches: [release-prep/legacy-ownerless-hold-20261222]
+    paths: ['.github/workflows/banana-release-isolated-db-check.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-regression:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/legacy-ownerless-hold-20261222'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated PostgreSQL runtime
+        run: npm install --prefix "$RUNNER_TEMP/banana-db-test" --no-save --no-package-lock @electric-sql/pglite@0.3.14
+      - name: Run fictional database regressions
+        run: |
+          set -euo pipefail
+          export BANAN_PGLITE_MODULE="$RUNNER_TEMP/banana-db-test/node_modules/@electric-sql/pglite"
+          failed=0
+          count=0
+          for file in tests/*-db.cjs; do
+            count=$((count + 1))
+            echo "Running $file"
+            if ! node "$file"; then
+              echo "FAILED: $file"
+              failed=$((failed + 1))
+            fi
+          done
+          echo "Database suites: $count, failures: $failed"
+          [[ "$count" -gt 0 && "$failed" -eq 0 ]]
