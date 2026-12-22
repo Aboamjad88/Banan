@@ -29,6 +29,8 @@ test('preview builds require Banana-Test and use separate install and link ident
   process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://other.supabase.co';
   assert.throws(preview, /Banana-Test/);
   process.env.EAS_BUILD_PROFILE = 'production';
+  assert.throws(preview, /Production EAS builds are locked/);
+  delete process.env.EAS_BUILD_PROFILE;
   assert.equal(preview(), config);
 });
 
