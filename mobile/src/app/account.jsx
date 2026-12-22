@@ -5,7 +5,8 @@ import { BananaButton as Button } from '../BananaButton';
 import * as Linking from 'expo-linking';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { mayShowModeratorLink } from '../moderatorAccess';
-import { backend, backendUrl, cities } from '../backend';
+import { backend, backendUrl, cities, createDeletionRequestClient } from '../backend';
+import { submitVerifiedDeletionRequest } from '../accountDeletion';
 import { useSession } from '../useSession';
 import { registrationAcceptance } from '../registrationEligibility';
 import { phoneAuthEnabled } from '../phoneAuth';
@@ -20,6 +21,9 @@ export default function Account() {
   const url = Linking.useURL();
   const seenCode = useRef('');
   const pending = useRef(false);
+  const currentAccountId = useRef(session?.user.id ?? null);
+  useEffect(() => { currentAccountId.current = session?.user.id ?? null; }, [session?.user.id]);
+  const [deletionNotice, setDeletionNotice] = useState(/** @type {{userId: string, message: string}|null} */ (null));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState('signIn');
@@ -101,24 +105,42 @@ export default function Account() {
 
   function requestDeletion() {
     const client = backend;
-    if (!client || !session || pending.current) return;
-    Alert.alert('Request account deletion?', 'This asks Banana Marketplace to delete your account and its associated data.', [
-      { text: 'Cancel', style: 'cancel' },
+    const confirmedUserId = session?.user.id;
+    if (!client || !confirmedUserId || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setDeletionNotice(null);
+    let submitted = false;
+    let closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      pending.current = false;
+      setBusy(false);
+    }
+    function cancel() {
+      if (!submitted) close();
+    }
+    Alert.alert('Request account deletion?',
+      'This requests deletion of your account and associated data. Our target is within 30 days after the request is verified and approved.', [
+      { text: 'Cancel', style: 'cancel', onPress: cancel },
       { text: 'Request deletion', style: 'destructive', onPress: async () => {
-        pending.current = true;
-        setBusy(true);
+        if (closed || submitted) return;
+        submitted = true;
         try {
-          const { error } = await client.rpc('banana_request_account_deletion');
-          if (error) throw error;
-          setStatus('Deletion request received. Your account is still available while it is processed.');
+          await submitVerifiedDeletionRequest(client, createDeletionRequestClient, confirmedUserId, () => currentAccountId.current);
+          if (currentAccountId.current === confirmedUserId) {
+            setDeletionNotice({ userId: confirmedUserId, message: 'Deletion request received. Your account remains available during processing. Our target is within 30 days after verification and approval. Contact support for an update.' });
+          }
         } catch {
-          setStatus('Could not request account deletion. Try again.');
+          if (currentAccountId.current === confirmedUserId) {
+            setDeletionNotice({ userId: confirmedUserId, message: 'Could not confirm the deletion request. Try again while signed in to this account.' });
+          }
         } finally {
-          pending.current = false;
-          setBusy(false);
+          close();
         }
       } },
-    ]);
+    ], { cancelable: true, onDismiss: cancel });
   }
 
   const changing = mode === 'changePassword' && Boolean(session);
@@ -141,6 +163,7 @@ export default function Account() {
           </View>
           <Button title="Sign out" disabled={busy} onPress={() => authenticate('signOut')} />
           <Button variant="danger" title="Request account deletion" disabled={busy} onPress={requestDeletion} />
+          {deletionNotice?.userId === session.user.id ? <Text accessibilityRole="alert">{deletionNotice.message}</Text> : null}
         </View>
       ) : phoneAvailable && phoneMode && !changing ? (
         <PhoneAuth key={phoneMode} auth={backend.auth} enabled={phoneAvailable} intent={phoneMode}

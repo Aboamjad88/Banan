@@ -11,6 +11,19 @@ export const backend = url && key ? createClient(url, key, {
   auth: { storage: sessionStorage, lock: processLock, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' },
 }) : null;
 
+/** Create a short-lived client for a single confirmed deletion request.
+ * Pin the verified user token rather than use the mutable shared auth session.
+ * Never persist the token or use this client for unrelated operations.
+ * @param {string} token
+ */
+export function createDeletionRequestClient(token) {
+  if (!url || !key || !token) throw new Error('Deletion request session unavailable');
+  return createClient(url, key, {
+    accessToken: async () => token,
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
 /**
  * @typedef {object} Listing
  * @property {string} id
