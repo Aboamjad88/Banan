@@ -42,3 +42,43 @@ test('staging declarations do not change the production configuration', () => {
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: undefined,
   }, () => assert.deepEqual(configure({ config: base }), base));
 });
+
+const offlineProduction = {
+  BANANA_IOS_PRODUCTION_PREFLIGHT: 'true',
+  EAS_BUILD_PROFILE: 'production',
+  CI: '1',
+  EXPO_OFFLINE: '1',
+  EAS_BUILD: undefined,
+  EAS_BUILD_PLATFORM: undefined,
+  BANANA_TESTFLIGHT_TARGET: undefined,
+  BANANA_PLAY_INTERNAL_TARGET: undefined,
+  EXPO_PUBLIC_PHONE_AUTH_ENABLED: undefined,
+  EXPO_PUBLIC_SUPABASE_URL: 'https://banana-offline-production.invalid',
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_offline_validation',
+};
+test('offline production preflight generates provisional privacy manifest with production identity', () => {
+  withEnvironment(offlineProduction, () => {
+    const result = configure({ config: base });
+    assert.deepEqual(result.ios.privacyManifests, manifest);
+    assert.notEqual(result.ios.privacyManifests, manifest);
+    assert.equal(result.ios.bundleIdentifier, 'com.bananamarketplace.app');
+    assert.equal(result.scheme, 'bananamarket');
+    assert.equal(base.ios.privacyManifests, undefined);
+  });
+});
+test('offline production preflight fails closed on real backend, remote workers and wrong profile', () => {
+  for (const override of [
+    {CI: undefined}, {EXPO_OFFLINE: undefined}, {EAS_BUILD: 'true'},
+    {EAS_BUILD_PLATFORM: 'ios'}, {EAS_BUILD_PROFILE: 'preview'},
+    {BANANA_TESTFLIGHT_TARGET: 'true'}, {BANANA_PLAY_INTERNAL_TARGET: 'true'},
+    {EXPO_PUBLIC_PHONE_AUTH_ENABLED: 'true'},
+    {EXPO_PUBLIC_SUPABASE_URL: 'https://cfusfmmlvifkfjymhexo.supabase.co'},
+    {EXPO_PUBLIC_SUPABASE_URL: 'https://example.supabase.co'},
+    {EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_not_a_dummy'},
+  ]) withEnvironment({...offlineProduction, ...override}, () =>
+    assert.throws(() => configure({config: base}), /Production preflight requires offline CI/));
+  withEnvironment(offlineProduction, () => {
+    assert.throws(() => configure({config: {...base, scheme: 'bananamarket-test'}}), /Production preflight requires offline CI/);
+    assert.throws(() => configure({config: {...base, ios: {...base.ios, bundleIdentifier: 'com.bananamarketplace.app.staging'}}}), /Production preflight requires offline CI/);
+  });
+});
