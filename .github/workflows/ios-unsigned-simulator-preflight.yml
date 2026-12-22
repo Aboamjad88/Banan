@@ -1,0 +1,78 @@
+name: Unsigned iPhone simulator preflight
+
+on:
+  push:
+    branches: [release-prep/legacy-ownerless-hold-20261222]
+    paths: ['.github/workflows/ios-unsigned-simulator-preflight.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/legacy-ownerless-hold-20261222'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      CI: '1'
+      EXPO_OFFLINE: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EAS_BUILD_PROFILE: production
+      BANANA_IOS_PRODUCTION_PREFLIGHT: 'true'
+      EXPO_PUBLIC_SUPABASE_URL: https://banana-offline-production.invalid
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
+      EXPO_PUBLIC_PHONE_AUTH_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Generate and verify the offline iOS project
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/expo prebuild --platform ios --no-install
+          python3 scripts/verify_generated_ios.py ios --production
+      - name: Install CocoaPods dependencies
+        run: pod install --project-directory=ios
+      - name: Build unsigned Release for iOS Simulator
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          projects=(ios/*.xcodeproj)
+          workspaces=(ios/*.xcworkspace)
+          [[ ${#projects[@]} == 1 && ${#workspaces[@]} == 1 ]]
+          scheme="$(basename "${projects[0]}" .xcodeproj)"
+          if ! xcodebuild -workspace "${workspaces[0]}" -scheme "$scheme" \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/banana-derived" -jobs 2 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build > "$RUNNER_TEMP/banana-xcode.log" 2>&1; then
+            tail -n 80 "$RUNNER_TEMP/banana-xcode.log"
+            exit 1
+          fi
+          echo 'Unsigned simulator Release build succeeded.'
+      - name: Verify generated simulator app
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          products = Path(__import__('os').environ['RUNNER_TEMP']) / 'banana-derived/Build/Products/Release-iphonesimulator'
+          apps = list(products.glob('*.app'))
+          assert len(apps) == 1, 'Expected one simulator app'
+          app = apps[0]
+          with (app / 'Info.plist').open('rb') as stream:
+              info = plistlib.load(stream)
+          assert info.get('CFBundleIdentifier') == 'com.bananamarketplace.app'
+          assert info.get('CFBundleSupportedPlatforms') == ['iPhoneSimulator']
+          schemes = [s for item in info.get('CFBundleURLTypes', []) for s in item.get('CFBundleURLSchemes', [])]
+          assert 'bananamarket' in schemes and 'bananamarket-test' not in schemes
+          bundle = (app / 'main.jsbundle').read_bytes()
+          assert b'https://banana-offline-production.invalid' in bundle, 'Offline bundle marker missing'
+          print('Simulator app identity and offline backend marker verified.')
+          PY
