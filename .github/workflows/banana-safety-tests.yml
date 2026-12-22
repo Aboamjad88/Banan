@@ -78,3 +78,18 @@ jobs:
           npx expo export --platform ios --output-dir "$RUNNER_TEMP/banana-ios-export"
           npx expo prebuild --no-install --platform ios
           python3 scripts/verify_generated_ios.py ios
+      - name: Verify unsigned offline production iOS identity and provisional manifest
+        working-directory: mobile
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+          EXPO_NO_TELEMETRY: '1'
+          BANANA_IOS_PRODUCTION_PREFLIGHT: 'true'
+          EAS_BUILD_PROFILE: production
+          EXPO_PUBLIC_SUPABASE_URL: https://banana-offline-production.invalid
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
+        run: |
+          set -euo pipefail
+          npx expo export --platform ios --output-dir "$RUNNER_TEMP/banana-ios-production-offline-export"
+          npx expo prebuild --clean --no-install --platform ios
+          python3 scripts/verify_generated_ios.py ios --production
