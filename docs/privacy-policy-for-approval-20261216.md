@@ -30,7 +30,7 @@ The owner approved a target to remove active account, listing, photo and convers
 
 While your account is active, we retain account details, listings and conversations as needed to provide the service. The proposed retention for resolved support correspondence is 90 days after resolution, unless a legal or safety need requires longer. Unsubmitted listing drafts are targeted for cleanup after 24 hours, subject to the cleanup service being operational.
 
-The owner approved a maximum 30-day retention target for encrypted backup copies if backups are configured. Restores must reapply completed deletions. A private backup workspace has been prepared, but neither a completed live database and original-photo backup nor recovery of live data has been verified. The approved targets still require implementation, verification and legal review; the other proposed targets remain subject to approval.
+The owner approved a maximum 30-day retention target for encrypted backup copies if backups are configured. Restores must reapply completed deletions. A one-time encrypted backup of marketplace database records and original photos completed on December 21, 2026, in the operator's private GitHub Actions workspace with a 30-day artifact retention setting. Restoration has not yet been verified; no recurring backup schedule or recovery-time guarantee is in place. Backup-provider terms and cross-border processing require review before publication. The approved targets still require implementation, verification and legal review; the other proposed targets remain subject to approval.
 
 ## Your choices and rights
 

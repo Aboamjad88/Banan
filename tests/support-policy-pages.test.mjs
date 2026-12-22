@@ -69,12 +69,15 @@ test('approved retention targets are synchronized without claiming live enforcem
   assert.match(terms, /completion notice is planned/i);
 });
 
-test('backup drafts distinguish private preparation from a verified live backup', () => {
-  for (const name of ['privacy.html', '../mobile/src/app/privacy.jsx', '../docs/privacy-policy-for-approval-20261216.md']) {
+test('backup drafts distinguish completed encrypted backup from unverified restoration', () => {
+  for (const name of ['privacy.html', '../mobile/src/app/privacy.jsx', '../docs/privacy-policy-for-approval-20261216.md', '../docs/store-privacy-disclosures.md']) {
     const text = readFileSync(resolve(dir, name), 'utf8');
-    assert.match(text, /private backup workspace has been prepared/i);
-    assert.match(text, /(?:no completed|neither a completed) live database and (?:original-)?photo backup/i);
-    assert.match(text, /(?:recovery test|recovery of live data) has been verified/i);
+    assert.match(text, /one-time encrypted backup of marketplace database records and original photos completed on December 21, 2026/i);
+    assert.match(text, /private GitHub Actions workspace with a 30-day artifact retention setting/i);
+    assert.match(text, /Restoration has not yet been verified/i);
+    assert.match(text, /no recurring backup schedule or recovery-time guarantee is in place/i);
+    assert.match(text, /Backup-provider terms and cross-border processing require review before publication/i);
+    assert.doesNotMatch(text, /no completed live database and photo backup/i);
   }
 });
 

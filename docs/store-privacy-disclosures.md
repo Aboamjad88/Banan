@@ -35,10 +35,7 @@ Source review found no device-location, camera, microphone or analytics SDK call
 - **Verified backup status:** The current Free plan does not include automatic
   daily database backups. Supabase database backups, when available, do not
   contain Storage photo file contents. No automated database/photo backup job
-  was found in the app repository. A private manual-backup workspace has
-  been prepared; no completed live database and photo backup or live-data
-  restore has been verified. Do not claim recoverability or backup retention
-  as a current service feature.
+  was found in the app repository. A one-time encrypted backup of marketplace database records and original photos completed on December 21, 2026, in the operator's private GitHub Actions workspace with a 30-day artifact retention setting. Restoration has not yet been verified; no recurring backup schedule or recovery-time guarantee is in place. Backup-provider terms and cross-border processing require review before publication. The encrypted artifact includes sensitive authentication data; verify the backup provider's contractual safeguards and retention and applicable transfer obligations. Do not claim operational recoverability, automatic backups or a guaranteed recovery time.
 - **Approved age rule and three owner-approved retention targets (not enforced):** 18+ minimum age, subject to local legal
   capacity and any higher local minimum; account and listing
   removal within 30 days after an approved, verified deletion request; safety
