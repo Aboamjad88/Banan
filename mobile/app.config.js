@@ -6,6 +6,22 @@ const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
+  // Never allow this provisional manifest to sign/upload an app. This is an
+  // offline-only generated-project check using an unroutable backend.
+  if (process.env.BANANA_IOS_PRODUCTION_PREFLIGHT === 'true') {
+    if (profile !== 'production' || process.env.CI !== '1' ||
+        process.env.EXPO_OFFLINE !== '1' || process.env.EAS_BUILD ||
+        process.env.EAS_BUILD_PLATFORM || process.env.BANANA_TESTFLIGHT_TARGET === 'true' ||
+        process.env.BANANA_PLAY_INTERNAL_TARGET === 'true' ||
+        process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' ||
+        process.env.EXPO_PUBLIC_SUPABASE_URL !== 'https://banana-offline-production.invalid' ||
+        process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY !== 'sb_publishable_offline_validation' ||
+        config.ios?.bundleIdentifier !== 'com.bananamarketplace.app' ||
+        config.scheme !== 'bananamarket') {
+      throw new Error('Production preflight requires offline CI, production identity and dummy credentials');
+    }
+    return { ...config, ios: { ...config.ios, privacyManifests: structuredClone(iosPrivacyManifest) } };
+  }
   const staging = process.env.EXPO_PUBLIC_SUPABASE_URL === testUrl;
   const testflight = profile === 'ios-testflight' || process.env.BANANA_TESTFLIGHT_TARGET === 'true';
   if (testflight) {
