@@ -51,6 +51,7 @@ export default function Rules() {
     <Text>Post accurate information about items you have the right to sell. Use your own photos or photos you have permission to use.</Text>
     <Text>Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment, and sharing someone else’s private information without permission are prohibited.</Text>
     <Text>Use Report on a listing or message to contact moderators. You can block an account from its conversation.</Text>
+    <Link href="/support" style={styles.supportLink}>Help &amp; support</Link>
     <MeetupSafety initiallyExpanded />
     <Text>Listings can be held for review and removed when they break these rules.</Text>
     {userId ? <Button title="Accept and continue" onPress={accept} disabled={busy || !eligibilityAccepted} />
@@ -62,6 +63,7 @@ export default function Rules() {
 const styles = StyleSheet.create({
   content: { backgroundColor: '#f7f8f5', flexGrow: 1, gap: 16, padding: 18 },
   heading: { fontSize: 24, fontWeight: '700' },
+  supportLink: { color: '#184b35', fontWeight: '600', textDecorationLine: 'underline', minHeight: 44, textAlignVertical: 'center' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   consent: { alignItems: 'flex-start', flexDirection: 'row', gap: 10 },
   check: { fontSize: 22 },

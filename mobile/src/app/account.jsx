@@ -202,6 +202,7 @@ export default function Account() {
         </>
       )}
       {status ? <Text accessibilityRole="alert">{status}</Text> : null}
+      <Button title="Help & support" disabled={busy} onPress={() => router.push('/support')} />
     </ScrollView>
   );
 }
