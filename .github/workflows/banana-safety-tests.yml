@@ -91,5 +91,6 @@ jobs:
         run: |
           set -euo pipefail
           npx expo export --platform ios --output-dir "$RUNNER_TEMP/banana-ios-production-offline-export"
+          python3 ../release/check_ios_offline_export.py "$RUNNER_TEMP/banana-ios-production-offline-export"
           npx expo prebuild --clean --no-install --platform ios
           python3 scripts/verify_generated_ios.py ios --production

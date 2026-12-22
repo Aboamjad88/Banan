@@ -3,6 +3,7 @@ import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, Vi
 import { SymbolView } from 'expo-symbols';
 import { BananaButton as Button } from '../BananaButton';
 import * as Linking from 'expo-linking';
+import { CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync } from 'expo-crypto';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { mayShowModeratorLink } from '../moderatorAccess';
 import { backend, backendUrl, cities, createDeletionRequestClient } from '../backend';
@@ -13,8 +14,6 @@ import { phoneAuthEnabled } from '../phoneAuth';
 import { PhoneAuth } from '../PhoneAuth';
 
 const emailRedirect = Linking.createURL('account');
-const phoneAvailable = phoneAuthEnabled(process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED, backendUrl,
-  process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY, process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN);
 
 export default function Account() {
   const session = useSession();
@@ -29,8 +28,18 @@ export default function Account() {
   const [mode, setMode] = useState('signIn');
   const [phoneMode, setPhoneMode] = useState(/** @type {import('../phoneAuth').PhoneIntent|null} */ (null));
   const [legalAccepted, setLegalAccepted] = useState(false);
+  const [phoneAvailable, setPhoneAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void phoneAuthEnabled(process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED, backendUrl,
+      process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY, process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN,
+      value => digestStringAsync(CryptoDigestAlgorithm.SHA256, value, { encoding: CryptoEncoding.HEX }))
+      .then(enabled => { if (active) setPhoneAvailable(enabled); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const client = backend;

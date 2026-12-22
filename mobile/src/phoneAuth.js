@@ -1,7 +1,8 @@
 import captchaConfig from '../config/phone-captcha-config.cjs';
 import { registrationAcceptance } from './registrationEligibility.js';
 
-const TEST_URL = 'https://cfusfmmlvifkfjymhexo.supabase.co';
+// Pin the exact Banana-Test origin without embedding it in production bundles.
+const TEST_ORIGIN_SHA256 = '53ca014e334361a827834737ee6bb1ef3c89d031d576404138ea154161daeb95';
 export const PHONE_CODE_COOLDOWN_MS = 60_000;
 
 /**
@@ -11,9 +12,17 @@ export const PHONE_CODE_COOLDOWN_MS = 60_000;
  * @param {string|undefined} url
  * @param {string|undefined} siteKey
  * @param {string|undefined} origin
+ * @param {(value: string) => Promise<string>|string} sha256
  */
-export function phoneAuthEnabled(flag, url, siteKey, origin) {
-  return flag === 'true' && url === TEST_URL && captchaConfig.validPhoneCaptchaConfig(siteKey, origin);
+export async function phoneAuthEnabled(flag, url, siteKey, origin, sha256) {
+  if (flag !== 'true' || typeof url !== 'string' ||
+      !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url) ||
+      !captchaConfig.validPhoneCaptchaConfig(siteKey, origin) || typeof sha256 !== 'function') return false;
+  try {
+    return await sha256(url) === TEST_ORIGIN_SHA256;
+  } catch {
+    return false;
+  }
 }
 
 /** A short-lived in-memory retry guard. Server-side limits remain mandatory. */

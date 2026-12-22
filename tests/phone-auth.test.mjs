@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import {
   normalizePhoneNumber, validPhoneCode, phoneAuthEnabled, phoneCooldownSeconds,
   requestPhoneCode as requestPhoneCodeActual, verifyPhoneCode, PHONE_CODE_COOLDOWN_MS, createPhoneRequestThrottle,
@@ -11,19 +12,23 @@ const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 const phone = '+252610000000';
 const siteKey = '12345678-1234-1234-1234-123456789abc';
 const origin = 'https://captcha.example.com';
+const sha256 = value => createHash('sha256').update(value, 'utf8').digest('hex');
 const requestPhoneCode = params => requestPhoneCodeActual({
   captchaToken: 'test-captcha-token', throttle: createPhoneRequestThrottle(), ...params,
 });
 const source = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('phone auth is explicitly opt-in and locked to Banana-Test', () => {
-  assert.equal(phoneAuthEnabled('true', testUrl, siteKey, origin), true);
+test('phone auth is explicitly opt-in and locked to Banana-Test', async () => {
+  assert.equal(await phoneAuthEnabled('true', testUrl, siteKey, origin, sha256), true);
   for (const flag of [undefined, 'false', 'TRUE', '1', '']) {
-    assert.equal(phoneAuthEnabled(flag, testUrl, siteKey, origin), false);
+    assert.equal(await phoneAuthEnabled(flag, testUrl, siteKey, origin, sha256), false);
   }
-  for (const url of [undefined, '', 'https://production.example', testUrl + '/']) {
-    assert.equal(phoneAuthEnabled('true', url, siteKey, origin), false);
+  for (const url of [undefined, '', 'https://production.example', testUrl + '/', 'https://' + 'a'.repeat(20) + '.supabase.co']) {
+    assert.equal(await phoneAuthEnabled('true', url, siteKey, origin, sha256), false);
   }
+  assert.equal(await phoneAuthEnabled('true', testUrl, siteKey, origin, async () => { throw new Error(); }), false);
+  assert.equal(await phoneAuthEnabled('true', testUrl, siteKey, origin, undefined), false);
+  assert.ok(!source('../mobile/src/phoneAuth.js').includes(testUrl));
   assert.match(source('../mobile/app.config.js'), /EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' && \(!staging \|\| profile === 'production'\)/);
 });
 
@@ -167,12 +172,12 @@ test('phone UI verifies against the locked challenge, requires signup consent an
   assert.doesNotMatch(ui, /console\.|\.from\(|\.rpc\(/);
 });
 
-test('phone auth requires a valid public CAPTCHA key and HTTPS origin', () => {
+test('phone auth requires a valid public CAPTCHA key and HTTPS origin', async () => {
   for (const [key, url] of [[undefined, origin], ['<script>', origin], [siteKey, undefined],
     [siteKey, 'http://captcha.example.com'], [siteKey, 'https://127.0.0.1'],
     [siteKey, 'https://localhost'], [siteKey, origin + '/path'], [siteKey, 'https://a.example@evil.test'],
     [siteKey, 'https://a.example?x=1']]) {
-    assert.equal(phoneAuthEnabled('true', testUrl, key, url), false);
+    assert.equal(await phoneAuthEnabled('true', testUrl, key, url, sha256), false);
   }
 });
 
