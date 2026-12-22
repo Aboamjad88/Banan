@@ -11,7 +11,8 @@ module.exports = ({ config }) => {
   if (process.env.BANANA_IOS_PRODUCTION_PREFLIGHT === 'true') {
     if (profile !== 'production' || process.env.CI !== '1' ||
         process.env.EXPO_OFFLINE !== '1' || process.env.EAS_BUILD ||
-        process.env.EAS_BUILD_PLATFORM || process.env.BANANA_TESTFLIGHT_TARGET === 'true' ||
+        process.env.EAS_BUILD_PLATFORM || process.env.BANANA_PRODUCTION_TARGET === 'true' ||
+        process.env.BANANA_TESTFLIGHT_TARGET === 'true' ||
         process.env.BANANA_PLAY_INTERNAL_TARGET === 'true' ||
         process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' ||
         process.env.EXPO_PUBLIC_SUPABASE_URL !== 'https://banana-offline-production.invalid' ||
@@ -50,8 +51,15 @@ module.exports = ({ config }) => {
       throw new Error('A Banana-Test URL and publishable key are required for preview builds');
     }
   }
+  if (staging && profile === 'production') throw new Error('Production cannot target Banana-Test');
+  // The profile marker is also available during EAS CLI config evaluation,
+  // before the remote worker supplies EAS_BUILD_PROFILE. The offline-only
+  // provisional manifest above is not cleared for signed production builds.
+  if (profile === 'production' || process.env.BANANA_PRODUCTION_TARGET === 'true' ||
+      (process.env.EAS_BUILD === 'true' && !staging)) {
+    throw new Error('Production EAS builds are locked until live backend, final privacy manifest and signing gates are verified');
+  }
   if (!staging) return config;
-  if (profile === 'production') throw new Error('Production cannot target Banana-Test');
   const privacy = structuredClone(iosPrivacyManifest);
   if (process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true') {
     privacy.NSPrivacyCollectedDataTypes.push({
