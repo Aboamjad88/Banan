@@ -60,3 +60,44 @@ Any mismatch, incomplete backup/recovery, unverified maintenance mode,
 unexpected RLS result, unverified photo operation, or missing specific owner
 approval stops the cutover. This candidate is not a recovery strategy or
 authorization to alter the live database.
+
+
+## Pre-cutover catalog drift control (read-only)
+
+Run `supabase/ops/fingerprint-cutover-catalog-readonly.sql` separately on the
+verified target through the operator's authorized read-only connection. Confirm
+the exact project ID out of band, maintain the same database version, execution
+role and search path for reproducible comparison, and export only its three-column
+JSON result array (kind, object_name, fingerprint). Never export user rows,
+credentials, plaintext function bodies or policy expressions. Keep the inventory
+in a restricted operator workspace outside Git, CI logs and chat.
+
+Use the offline comparator:
+
+```sh
+node supabase/ops/compare-cutover-catalog.cjs summarize approved-inventory.json
+node supabase/ops/compare-cutover-catalog.cjs compare approved-inventory.json current-inventory.json
+```
+
+The first command reports a canonical inventory fingerprint and count. Confirm
+the approved baseline is for the same target and exact reviewed point in time;
+a prior aggregate fingerprint is not authorization. The comparison reports counts
+by object kind, not names or definitions. Exit 0 means exact identity and hash
+match within scope, 1 means added/missing/changed entries, 2 means invalid input.
+Halt on either nonzero exit and investigate privately. In particular, a same-count
+change to a policy, trigger, constraint or function must not pass. Capture the
+fresh approved baseline before the maintenance window and repeat before applying
+changes. Do not compare staging to production as if equality is expected; use the
+two reviewed inventories to plan differences and explicitly verify the intended
+post-migration state.
+
+Scope includes app schemas, non-extension app relations and routines, selected
+Auth/Storage boundaries, effective anon/authenticated/service-role relation,
+column, schema and routine privileges, policies, constraints, noninternal triggers,
+Realtime publication and photos bucket configuration. It is not a complete
+catalog/backup or release authorization: sequences, indexes outside constraints,
+default privileges, other roles, provider tables/routines outside scope, Auth
+configuration, API exposure, object contents, data-level changes and old URLs
+still require separate verification. Matching fingerprints cannot prove recovery,
+operational quiescence or enforcement through hosted APIs. Do not expose the
+public app or perform a migration based on this check alone.
