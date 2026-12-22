@@ -27,7 +27,10 @@ function verify(config) {
   assert.equal(production.channel, 'production', 'Production must use the production update channel');
   assert.equal(production.android?.buildType, 'app-bundle', 'Production Android must use an app bundle');
   assert.ok(production.autoSubmit === undefined || production.autoSubmit === false, 'Production autoSubmit must be false or absent');
-  assert.ok(!Object.hasOwn(production, 'env') || (production.env !== null && typeof production.env === 'object' && !Array.isArray(production.env) && Object.keys(production.env).length === 0), 'Production must not embed inline or malformed environment variables');
+  assert.deepEqual(production.env, { BANANA_PRODUCTION_TARGET: 'true' }, 'Production must use only the non-secret interlock marker; no inline or malformed environment variables');
+  for (const [platform, settings] of [['android', production.android], ['ios', production.ios]]) {
+    assert.ok(!settings || !Object.hasOwn(settings, 'env') || (settings.env !== null && typeof settings.env === 'object' && !Array.isArray(settings.env) && Object.keys(settings.env).length === 0), `Production ${platform} must not override environment variables`);
+  }
   assert.ok(!preview.ios || !Object.hasOwn(preview.ios, 'simulator') || preview.ios.simulator === false, 'Preview iOS must target physical devices');
   assert.notEqual(preview.channel, production.channel, 'Preview must not receive production updates');
   assert.notEqual(preview.environment, production.environment, 'Preview must not use production environment');
