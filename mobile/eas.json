@@ -33,7 +33,10 @@
       "ios": {
         "image": "macos-tahoe-26.6-xcode-27.2"
       },
-      "channel": "production"
+      "channel": "production",
+      "env": {
+        "BANANA_PRODUCTION_TARGET": "true"
+      }
     },
     "play-internal": {
       "extends": "preview",
