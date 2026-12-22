@@ -7,10 +7,14 @@ const { PGlite } = require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pgl
 
 const seller = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const buyer = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+const moderator = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 const listing = '11111111-1111-1111-1111-111111111111';
+const noPhoto = '44444444-4444-4444-4444-444444444444';
+const reviewed = '55555555-5555-5555-5555-555555555555';
 const chat = '22222222-2222-2222-2222-222222222222';
 const message = '33333333-3333-3333-3333-333333333333';
 const photo = seller + '/' + listing + '/0.jpg';
+const reviewedPhoto = buyer + '/' + reviewed + '/0.jpg';
 const migrations = join(__dirname, '../supabase/migrations');
 
 async function run() {
@@ -41,9 +45,10 @@ async function run() {
     `);
     assert.deepEqual(await checkPrerequisites(), { visibility: false, publication: false, privateBucket: false });
 
-    await query('insert into auth.users (id) values ($1),($2)', [seller,buyer]);
+    await query('insert into auth.users (id) values ($1),($2),($3)', [seller,buyer,moderator]);
     await query("insert into public.profiles(id,name,city) values ($1,'Fixture seller','Bosaso'),($2,'Fixture buyer','Bosaso')", [seller,buyer]);
     await query("insert into public.listings(id,seller_id,seller_name,title,price,city,category) values ($1,$2,'Fixture seller','Fixture item',25,'Bosaso','Electronics')", [listing,seller]);
+    await query("insert into public.listings(id,seller_id,seller_name,title,price,city,category) values ($1,$2,'Fixture seller','Legacy without photo',25,'Bosaso','Electronics')", [noPhoto,seller]);
     await query("insert into storage.objects(bucket_id,name) values ('photos',$1)", [photo]);
     await query('insert into public.listing_photos(listing_id,path,position) values ($1,$2,0)', [listing,photo]);
     await query('insert into public.chats(id,listing_id,buyer_id,seller_id) values ($1,$2,$3,$4)', [chat,listing,buyer,seller]);
@@ -73,7 +78,7 @@ async function run() {
     const pub = await query("select pubinsert,pubupdate,pubdelete from pg_publication where pubname='supabase_realtime'");
     assert.deepEqual(pub,[{pubinsert:true,pubupdate:true,pubdelete:false}]);
     const visible = await query("select hidden, banana_published, banana_review_state from public.listings");
-    assert.deepEqual(visible,[{hidden:false,banana_published:true,banana_review_state:'approved'}]);
+    assert.deepEqual(visible,[{hidden:false,banana_published:true,banana_review_state:'approved'},{hidden:false,banana_published:true,banana_review_state:'approved'}]);
 
     // The older permissive storage policy must not bypass newer restrictions.
     await db.exec("set role authenticated; set storage.operation = 'object.list'; set request.jwt.claim.sub = '" + buyer + "'");
@@ -85,6 +90,73 @@ async function run() {
     assert.deepEqual(await query('select name from storage.objects'),[]);
     await db.exec('reset role');
     assert.deepEqual(await snapshot(),original);
+    // Rehearse an authorized hold against fictional rows only. The reviewed
+    // row is made after migration and has a genuine fixture decision record;
+    // it must never be included in the unreviewed legacy hold.
+    await query("update public.listings set hidden=false where id=$1",[listing]);
+    await query("insert into public.listings(id,seller_id,seller_name,title,price,city,category,banana_published) values ($1,$2,'Fixture buyer','Already reviewed',25,'Bosaso','Electronics',true)",[reviewed,buyer]);
+    await query("insert into storage.objects(bucket_id,name) values ('photos',$1)",[reviewedPhoto]);
+    await query('insert into public.listing_photos(listing_id,path,position) values ($1,$2,0)',[reviewed,reviewedPhoto]);
+    await query('insert into banana_private.moderators(user_id) values ($1)',[moderator]);
+    await db.exec("set role authenticated; set request.jwt.claim.sub = '" + moderator + "'");
+    assert.deepEqual(await query('select public.banana_review_listing($1,1,true) as ok',[reviewed]),[{ok:true}]);
+    await db.exec('reset role');
+    const beforeHold = await snapshot();
+    const hold = readFileSync(join(__dirname,'../supabase/ops/hold-unreviewed-legacy-listings.sql'),'utf8');
+    const states = () => query('select id,banana_review_state,banana_revision,banana_published,hidden from public.listings order by id');
+    const beforeStates = await states();
+    const setupManifest = async (pairs,count) => {
+      await db.exec('begin; create temporary table banana_legacy_hold_manifest(listing_id uuid primary key,seller_id uuid not null) on commit drop');
+      for (const pair of pairs) await query('insert into pg_temp.banana_legacy_hold_manifest values ($1,$2)',pair);
+      await query("select set_config('banana.cutover_expected_legacy_listings',$1,true)",[String(count)]);
+    };
+    for (const bad of [
+      {pairs:[],count:2,code:'22023'},
+      {pairs:[[listing,seller]],count:1,code:'55000'},
+      {pairs:[[listing,seller],[noPhoto,buyer]],count:2,code:'55000'},
+      {pairs:[[listing,seller],[reviewed,buyer]],count:2,code:'55000'},
+      {pairs:[[listing,seller],[noPhoto,seller]],count:3,code:'22023'},
+    ]) {
+      await setupManifest(bad.pairs,bad.count);
+      await assert.rejects(db.exec(hold),{code:bad.code});
+      await db.exec('rollback');
+      assert.deepEqual(await states(),beforeStates);
+      assert.deepEqual(await snapshot(),beforeHold);
+    }
+    await db.exec('begin');
+    await assert.rejects(db.exec(hold),{code:'22023'});
+    await db.exec('rollback');
+    await setupManifest([[listing,seller],[noPhoto,seller]],2);
+    await db.exec('set local role authenticated');
+    await assert.rejects(db.exec(hold),{code:'42501'});
+    await db.exec('rollback');
+    await setupManifest([[listing,seller],[noPhoto,seller]],2);
+    await db.exec(hold);
+    assert.deepEqual(await states(),beforeStates.map(row => row.id===reviewed ? row : {...row,banana_review_state:'pending'}));
+    assert.deepEqual(await snapshot(),beforeHold,'No records, fields, or object names removed by hold');
+    await db.exec('commit');
+    assert.deepEqual(await query("select to_regclass('pg_temp.banana_legacy_hold_manifest') is null as cleared"),[{cleared:true}]);
+    await db.exec("set role authenticated; set request.jwt.claim.sub = '" + buyer + "'; set storage.operation='object.sign'");
+    assert.deepEqual(await query('select name from storage.objects order by name'),[{name:reviewedPhoto}]);
+    assert.deepEqual(await query('select id from public.listings order by id'),[{id:reviewed}]);
+    await query("select public.banana_accept_account_eligibility('2026-12-15','2026-12-15',true,true)");
+    await query("select public.banana_accept_marketplace_rules('2026-12')");
+    await assert.rejects(query('select public.banana_open_chat($1)',[listing]),{code:'42501'});
+    assert.deepEqual(await query('select id from public.chats'),[{id:chat}]);
+    assert.deepEqual(await query('select id from public.messages'),[{id:message}]);
+    await db.exec('reset role; set role authenticated; set request.jwt.claim.sub = "' + seller + '"');
+    assert.deepEqual(await query('select id from public.listings order by id'),[{id:listing},{id:noPhoto},{id:reviewed}]);
+    assert.deepEqual(await query('select name from storage.objects order by name'),[{name:photo},{name:reviewedPhoto}]);
+    await db.exec("reset role; set request.jwt.claim.sub = ''; set role anon");
+    assert.deepEqual(await query('select id from public.listings order by id'),[{id:reviewed}]);
+    assert.deepEqual(await query('select name from storage.objects order by name'),[{name:reviewedPhoto}]);
+    await db.exec("reset role; set role authenticated; set request.jwt.claim.sub = '" + moderator + "'");
+    const pending = await query("select item->>'id' as id from public.banana_admin_queue('new') order by id");
+    assert.deepEqual(pending,[{id:listing},{id:noPhoto}]);
+    await assert.rejects(query('select public.banana_review_listing($1,1,true)',[noPhoto]),{code:'22023'});
+    await db.exec('reset role');
+    assert.deepEqual(await snapshot(),beforeHold);
+    console.log('Legacy moderation hold verified: exact manifest, rollback on mismatch, no unauthorized hold, preservation, visibility, existing chat history.');
     console.log('Legacy-installation fixture passed: ' + files.length + ' ordered migrations, preserved rows, publication and storage policy checks.');
   } finally {
     await db.close();
