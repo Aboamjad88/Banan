@@ -49,16 +49,31 @@ Repeat for the remaining screens. Use a supported iPhone display size, for
 example 1206 × 2622 or 1320 × 2868. Remove any alpha channel without resizing
 the image. A simulator capture can be prepared without Apple device signing.
 Verify the accepted sizes in App Store Connect before submission.
+The current portrait checks accept 1179 × 2556, 1206 × 2622,
+1260 × 2736, 1290 × 2796, 1320 × 2868, 1284 × 2778 and 1242 × 2688.
+Use one display size for the set. Apple may require iPhone Duo screenshots
+starting in April 2027 for apps built with iOS 27.1 SDK or later. Recheck the
+requirement against the final SDK and current App Store Connect guidance.
+
+## iPad
+
+Check the final IPA device family. When iPad is supported, capture the same
+screens on a 13-inch iPad simulator in `mobile/store/screenshots/ipad`.
+The check accepts 2064 × 2752 or 2048 × 2732 portrait PNGs.
 
 ## Validate
 
 ```sh
 node mobile/scripts/verify-store-assets.cjs
+node mobile/scripts/verify-store-assets.cjs --require-ios-screenshots
+node mobile/scripts/verify-store-assets.cjs --require-ios-screenshots --supports-ipad
 node mobile/scripts/verify-store-assets.cjs --require-screenshots
 ```
 
-The second command requires both screenshot sets. It checks format and
-dimensions only. Visual accuracy and privacy require manual inspection.
+Use `--supports-ipad` when the final IPA supports iPad. The last command
+requires both Android and iPhone sets. Add `--supports-ipad` to require iPad
+as well. The checker validates dimensions, PNG checksums and image data.
+Visual accuracy and privacy require manual inspection.
 Keep captures out of Git until reviewed and approved.
 
 ## Store references

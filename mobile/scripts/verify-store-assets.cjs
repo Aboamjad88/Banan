@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { inflateSync } = require('node:zlib');
 const store = path.resolve(__dirname, '../store');
 
 function pngInfo(bytes) {
@@ -20,8 +21,60 @@ function validAndroidSize(width, height) {
   return low >= 320 && high <= 3840 && high <= 2.3 * low;
 }
 function validIosSize(width, height) {
-  const sizes = [[1206, 2622], [1179, 2556], [1320, 2868], [1290, 2796], [1260, 2736]];
+  const sizes = [[1206, 2622], [1179, 2556], [1320, 2868], [1290, 2796], [1260, 2736], [1284, 2778], [1242, 2688]];
   return sizes.some(([w, h]) => width === w && height === h);
+}
+function validIpadSize(width, height) {
+  return [[2064, 2752], [2048, 2732]].some(([w, h]) => width === w && height === h);
+}
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function verifyScreenshotPng(bytes, validSize) {
+  assert.ok(bytes.length <= 40 * 1024 * 1024, 'PNG exceeds local size limit');
+  const info = pngInfo(bytes);
+  assert.ok(validSize(info.width, info.height), 'Unexpected screenshot dimensions');
+  assert.equal(info.depth, 8, 'Expected 8-bit PNG');
+  assert.equal(info.color, 2, 'Expected RGB PNG without alpha');
+  let offset = 8, ended = false, sawData = false, dataEnded = false;
+  const chunks = [];
+  while (offset < bytes.length) {
+    assert.ok(offset + 12 <= bytes.length, 'Truncated PNG chunk');
+    const length = bytes.readUInt32BE(offset), type = bytes.toString('ascii', offset + 4, offset + 8);
+    const end = offset + 12 + length;
+    assert.ok(end <= bytes.length, 'Truncated PNG data');
+    assert.equal(crc32(bytes.subarray(offset + 4, end - 4)), bytes.readUInt32BE(end - 4), 'PNG checksum mismatch');
+    if (type === 'IHDR') {
+      assert.equal(offset, 8, 'Duplicate PNG header');
+      assert.equal(length, 13, 'Invalid PNG header');
+      assert.deepEqual([...bytes.subarray(offset + 18, offset + 21)], [0, 0, 0], 'Expected noninterlaced PNG');
+    } else if (type === 'tRNS') {
+      assert.fail('PNG transparency is not allowed');
+    } else if (type === 'IDAT') {
+      assert.equal(dataEnded, false, 'Nonconsecutive PNG data');
+      sawData = true;
+      chunks.push(bytes.subarray(offset + 8, end - 4));
+    } else {
+      if (sawData) dataEnded = true;
+      if (type === 'IEND') {
+        assert.equal(length, 0, 'Invalid PNG end');
+        assert.equal(end, bytes.length, 'Trailing PNG data');
+        ended = true;
+      }
+    }
+    offset = end;
+  }
+  assert.ok(ended && sawData, 'Missing PNG image data or end');
+  const stride = 1 + info.width * 3, expected = stride * info.height;
+  const pixels = inflateSync(Buffer.concat(chunks), { maxOutputLength: expected });
+  assert.equal(pixels.length, expected, 'Invalid PNG pixel data length');
+  for (let row = 0; row < info.height; row++) assert.ok(pixels[row * stride] <= 4, 'Invalid PNG row filter');
+  return info;
 }
 function verifyAssets() {
   for (const [file, width, height] of [
@@ -37,22 +90,35 @@ function verifyAssets() {
     assert.equal(info.height, height, file);
   }
 }
-function verifyScreenshots(platform) {
-  const dir = path.join(store, 'screenshots', platform);
+function verifyScreenshots(platform, storeRoot = store) {
+  assert.ok(['ios', 'ipad', 'android'].includes(platform), 'Unknown screenshot platform');
+  const dir = path.join(storeRoot, 'screenshots', platform);
   const files = fs.readdirSync(dir).filter(name => name.toLowerCase().endsWith('.png'));
   const [min, max] = platform === 'android' ? [2, 8] : [1, 10];
   assert.ok(files.length >= min && files.length <= max, platform + ' screenshot count');
+  const sizeCheck = platform === 'android' ? validAndroidSize : platform === 'ipad' ? validIpadSize : validIosSize;
+  let dimensions;
   for (const file of files) {
-    const { width, height } = rgbPng(path.join(dir, file));
-    assert.ok((platform === 'android' ? validAndroidSize : validIosSize)(width, height), platform + ' screenshot size: ' + file);
+    const { width, height } = verifyScreenshotPng(fs.readFileSync(path.join(dir, file)), sizeCheck);
+    if (platform !== 'android') {
+      const size = width + 'x' + height;
+      if (dimensions) assert.equal(size, dimensions, platform + ' screenshots must use one display size');
+      dimensions = size;
+    }
   }
 }
 if (require.main === module) {
+  const flags = new Set(process.argv.slice(2));
+  for (const flag of flags) assert.ok(['--require-screenshots', '--require-ios-screenshots', '--supports-ipad'].includes(flag), 'Unknown option: ' + flag);
+  assert.ok(!flags.has('--supports-ipad') || flags.has('--require-screenshots') || flags.has('--require-ios-screenshots'), 'Use --supports-ipad with screenshot verification');
   verifyAssets();
-  if (process.argv.includes('--require-screenshots')) {
+  if (flags.has('--require-screenshots')) {
     verifyScreenshots('android');
-    verifyScreenshots('ios');
   }
-  console.log('Store asset checks passed' + (process.argv.includes('--require-screenshots') ? ' including screenshots.' : '. Screenshots not checked.'));
+  if (flags.has('--require-screenshots') || flags.has('--require-ios-screenshots')) {
+    verifyScreenshots('ios');
+    if (flags.has('--supports-ipad')) verifyScreenshots('ipad');
+  }
+  console.log('Store asset checks passed' + (flags.has('--require-screenshots') || flags.has('--require-ios-screenshots') ? ' including requested screenshots.' : '. Screenshots not checked.'));
 }
-module.exports = { pngInfo, validAndroidSize, validIosSize, verifyAssets };
+module.exports = { pngInfo, validAndroidSize, validIosSize, validIpadSize, verifyScreenshotPng, verifyScreenshots, verifyAssets };
