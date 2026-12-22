@@ -35,12 +35,14 @@ test('staging contains reviewed provisional privacy declarations', () => {
   });
 });
 
-test('staging declarations do not change the production configuration', () => {
+test('staging declarations do not change ordinary local configuration and real production is locked', () => {
   withEnvironment({
-    EAS_BUILD_PROFILE: 'production',
+    EAS_BUILD_PROFILE: undefined,
     EXPO_PUBLIC_SUPABASE_URL: undefined,
     EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: undefined,
   }, () => assert.deepEqual(configure({ config: base }), base));
+  withEnvironment({EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_SUPABASE_URL: undefined}, () =>
+    assert.throws(() => configure({ config: base }), /Production EAS builds are locked/));
 });
 
 const offlineProduction = {
