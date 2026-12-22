@@ -48,6 +48,11 @@ export default function Support() {
         <Link style={styles.link} href="/rules">Marketplace rules and safety tips</Link>
       </View>
       <View style={styles.card}>
+        <Text accessibilityRole="header" style={styles.section}>Report an unauthorized photo or listing</Text>
+        <Text style={styles.body}>If a listing appears to use your photo, artwork or other content without permission, contact the support address above. Include the listing title and city, a brief explanation of what belongs to you and how we can contact you.</Text>
+        <Text style={styles.muted}>Do not include passwords, private conversations or identity documents in your first message. If more information is needed, support can explain what to provide.</Text>
+      </View>
+      <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.section}>Privacy and account deletion</Text>
         <Text style={styles.body}>When signed in, use Account → Request account deletion. Contact support if you cannot access your account.</Text>
         <Link style={styles.link} href="/privacy">Privacy Policy</Link>
