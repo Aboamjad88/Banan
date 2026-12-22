@@ -1,3 +1,5 @@
+import { hasListingJpegSignature, LISTING_PHOTO_MAX_BYTES } from './listingPhotoQuality.js';
+
 /** @typedef {import('@supabase/supabase-js').SupabaseClient} Client */
 /** @typedef {{title: string, description: string, city: string, category: string, price: number}} ListingInput */
 
@@ -96,16 +98,11 @@ export async function postListing(client, userId, id, input, photos, onProgress)
     throw new Error('Listing photos must be non-empty ArrayBuffers');
   }
   // Bound upload size before creating a draft or allocating an upload request.
-  // Four photos of up to 20 MiB each are permitted; larger files must be resized.
-  const maxPhotoBytes = 20 * 1024 * 1024;
-  if (photos.some(bytes => bytes.byteLength > maxPhotoBytes)) {
-    throw new Error('Listing photos must not exceed 20 MiB each');
+  // Enforce the observed production bucket's cap even on the staging client.
+  if (photos.some(bytes => bytes.byteLength > LISTING_PHOTO_MAX_BYTES)) {
+    throw new Error('Listing photos must not exceed 1 MiB each');
   }
-  if (photos.some(bytes => {
-    const view = new Uint8Array(bytes);
-    return view.length < 5 || view[0] !== 0xff || view[1] !== 0xd8 ||
-      view[2] !== 0xff || view[view.length - 2] !== 0xff || view[view.length - 1] !== 0xd9;
-  })) {
+  if (photos.some(bytes => !hasListingJpegSignature(bytes))) {
     throw new Error('Listing photos must contain valid JPEG signatures');
   }
   // Caller-provided listing fields are untrusted. Reject privileged columns before

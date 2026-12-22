@@ -11,7 +11,7 @@ import { backend, categories, cities, listingFields } from '../backend';
 import { checkListingPublication, ListingPublicationUnconfirmed, postListing, updateOwnedListing } from '../listingApi';
 import { useSession } from '../useSession';
 import { chooseCoverPhoto } from '../galleryPresentation';
-import { listingPhotoResize, LISTING_PHOTO_JPEG_QUALITY } from '../listingPhotoQuality';
+import { prepareListingPhoto, ListingPhotoPreparationError } from '../listingPhotoQuality';
 
 export default function Sell() {
   const session = useSession();
@@ -165,21 +165,25 @@ function ListingForm({ seller, id }) {
       for (const photo of photos) {
         if (!active.current) return;
         setProgress(`Preparing photo ${imageBytes.length + 1} of ${photos.length}…`);
-        const context = ImageManipulator.manipulate(photo.uri);
-        try {
-          const resize = listingPhotoResize(photo.width, photo.height);
-          if (resize) context.resize(resize);
-          const image = await context.renderAsync();
+        const prepared = await prepareListingPhoto(photo.width, photo.height, async (resize, quality) => {
+          // Encode from the original image on each bounded attempt.
+          const context = ImageManipulator.manipulate(photo.uri);
           try {
-            const jpeg = await image.saveAsync({ compress: LISTING_PHOTO_JPEG_QUALITY, format: SaveFormat.JPEG, base64: true });
-            if (!jpeg.base64) throw new Error('JPEG conversion failed');
-            imageBytes.push(decode(jpeg.base64));
+            if (resize) context.resize(resize);
+            const image = await context.renderAsync();
+            try {
+              const jpeg = await image.saveAsync({ compress: quality, format: SaveFormat.JPEG, base64: true });
+              if (!jpeg.base64) throw new Error('JPEG conversion failed');
+              return decode(jpeg.base64);
+            } finally {
+              image.release();
+            }
           } finally {
-            image.release();
+            context.release();
           }
-        } finally {
-          context.release();
-        }
+        }, () => active.current);
+        if (!prepared || !active.current) return;
+        imageBytes.push(prepared);
       }
       if (!active.current) return;
       attemptId = randomUUID();
@@ -193,6 +197,8 @@ function ListingForm({ seller, id }) {
         unconfirmedId.current = attemptId;
         setUnconfirmed(attemptId);
         setStatus('We could not confirm whether your listing was posted. Check its status before trying again.');
+      } else if (active.current && error instanceof ListingPhotoPreparationError && !attemptId) {
+        setStatus(error.message);
       } else if (active.current) setStatus('Could not confirm the save. Check your connection and listings before retrying.');
     } finally {
       pending.current = false;
