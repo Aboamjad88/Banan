@@ -1,4 +1,4 @@
-name: Unsigned iPhone simulator preflight on macOS 26
+name: Unsigned iPhone simulator preflight on macOS 26 Intel
 
 on:
   push:
@@ -11,8 +11,8 @@ permissions:
 jobs:
   simulator:
     if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/legacy-ownerless-hold-20261222'
-    # The Xcode 27 run can remain queued. Expo SDK 58 also supports Xcode 26.4+.
-    runs-on: macos-26
+    # Use the standard Intel pool after the arm64 jobs remained unassigned.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults:
       run:
