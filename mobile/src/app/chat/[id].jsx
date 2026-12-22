@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { backend, backendUrl } from '../../backend';
+import { backend, backendUrl, createChatSafetyClient } from '../../backend';
 import { signListingPhotos } from '../../listingApi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
@@ -15,6 +15,7 @@ import { fetchMessagePage, refreshMessageHistory } from '../../messagePages';
 import { useSession } from '../../useSession';
 import { usePrivateView } from '../../usePrivateView';
 import { isPrivateViewCurrent } from '../../privateViewGate';
+import { submitConfirmedChatSafetyAction } from '../../chatSafetyApi';
 
 export default function Chat() {
   const { id } = useLocalSearchParams();
@@ -210,53 +211,60 @@ function Thread({ id, userId }) {
     }
   }
 
+  /** @param {import('../../chatSafetyApi').ChatSafetyAction} action */
+  function confirmSafetyAction(action) {
+    const client = backend;
+    if (!client || pending.current || !gate.current.active) return;
+    const current = generation.current;
+    const epoch = gate.current.version;
+    const isCurrent = () => current === generation.current && isPrivateViewCurrent(gate.current, epoch);
+    const reporting = action.kind === 'report';
+    // Lock while the dialog is visible, not merely after confirmation.
+    pending.current = true;
+    setBusy(true);
+    let submitted = false;
+    let closed = false;
+    function close() {
+      if (closed) return;
+      closed = true;
+      pending.current = false;
+      setBusy(false);
+    }
+    function cancel() {
+      if (!submitted) close();
+    }
+    Alert.alert(
+      reporting ? 'Report this message?' : 'Block this user?',
+      reporting ? 'This sends a copy of the message to Banana Marketplace moderators.' : 'You will no longer be able to message each other.',
+      [
+        { text: 'Cancel', style: 'cancel', onPress: cancel },
+        { text: reporting ? 'Report' : 'Block', style: reporting ? 'default' : 'destructive', onPress: async () => {
+          if (submitted || closed) return;
+          submitted = true;
+          if (!isCurrent()) { close(); return; }
+          try {
+            await submitConfirmedChatSafetyAction(client, createChatSafetyClient, userId, action, isCurrent);
+            if (isCurrent()) {
+              if (reporting) setNotice('Message reported.');
+              else router.dismissTo('/inbox');
+            }
+          } catch {
+            if (isCurrent()) setNotice(reporting ? 'Could not confirm the report. Try again.' : 'Could not confirm the block. Try again.');
+          } finally {
+            close();
+          }
+        } },
+      ], { cancelable: true, onDismiss: cancel },
+    );
+  }
+
   /** @param {string} messageId */
   function report(messageId) {
-    const client = backend;
-    if (!client || pending.current) return;
-    const current = generation.current;
-    Alert.alert('Report this message?', 'This sends a copy of the message to Banana Marketplace moderators.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Report', onPress: async () => {
-        if (pending.current || current !== generation.current) return;
-        pending.current = true;
-        setBusy(true);
-        try {
-          const { error } = await client.rpc('banana_report_message', { p_message_id: messageId });
-          if (error) throw error;
-          if (current === generation.current) setNotice('Message reported.');
-        } catch {
-          if (current === generation.current) setNotice('Could not report the message.');
-        } finally {
-          pending.current = false;
-          setBusy(false);
-        }
-      } },
-    ]);
+    confirmSafetyAction({ kind: 'report', messageId });
   }
 
   function block() {
-    const client = backend;
-    if (!client || !peer || pending.current) return;
-    const current = generation.current;
-    Alert.alert('Block this user?', 'You will no longer be able to message each other.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Block', style: 'destructive', onPress: async () => {
-        if (pending.current || current !== generation.current) return;
-        pending.current = true;
-        setBusy(true);
-        try {
-          const { error } = await client.from('banana_user_blocks').insert({ blocker_id: userId, blocked_id: peer });
-          if (error && error.code !== '23505') throw error;
-          if (current === generation.current) router.dismissTo('/inbox');
-        } catch {
-          if (current === generation.current) setNotice('Could not block this user. Try again.');
-        } finally {
-          pending.current = false;
-          setBusy(false);
-        }
-      } },
-    ]);
+    if (peer) confirmSafetyAction({ kind: 'block', peerId: peer });
   }
 
   return <KeyboardAvoidingView style={styles.content} behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -334,3 +342,4 @@ const styles = StyleSheet.create({
   send: { width: 46, height: 46, backgroundColor: '#ffd21f', borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: 0.4 },
 });
+

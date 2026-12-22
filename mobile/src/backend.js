@@ -24,6 +24,17 @@ export function createDeletionRequestClient(token) {
   });
 }
 
+/** Single confirmed report/block action; use only the verified user's token.
+ * @param {string} token
+ */
+export function createChatSafetyClient(token) {
+  if (!url || !key || !token) throw new Error('Chat safety session unavailable');
+  return createClient(url, key, {
+    accessToken: async () => token,
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
 /**
  * @typedef {object} Listing
  * @property {string} id
@@ -49,3 +60,4 @@ export const categories = [
 export function priceLabel(value) {
   return '$' + Number(value).toLocaleString('en-US');
 }
+
