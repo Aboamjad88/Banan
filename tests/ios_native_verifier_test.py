@@ -58,6 +58,26 @@ class GeneratedIosTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify(root)
 
+    def test_offline_production_identity_and_no_phone(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project, app, _, info = self.fixture(root)
+            with self.assertRaises(ValueError):
+                verify(root, production=True)
+            (project / "project.pbxproj").write_text(
+                "PRODUCT_BUNDLE_IDENTIFIER = com.bananamarketplace.app;")
+            info["CFBundleURLTypes"] = [{"CFBundleURLSchemes": ["bananamarket"]}]
+            (app / "Info.plist").write_bytes(plistlib.dumps(info))
+            self.assertTrue(verify(root, production=True))
+            with self.assertRaises(ValueError):
+                verify(root, production=True, phone_auth=True)
+            with self.assertRaises(ValueError):
+                verify(root)
+            info["CFBundleURLTypes"][0]["CFBundleURLSchemes"].append("bananamarket-test")
+            (app / "Info.plist").write_bytes(plistlib.dumps(info))
+            with self.assertRaises(ValueError):
+                verify(root, production=True)
+
     def test_rejects_unrestricted_transport(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
