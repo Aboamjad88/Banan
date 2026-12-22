@@ -1,6 +1,6 @@
 # Account deletion operation — draft, not authorized for live use
 
-Revision: December 21, 2026. Owner approved the target of 30 calendar days
+Revision: December 22, 2026. Owner approved the target of 30 calendar days
 after verified approval; the actual process, legal policy and completion
 notice still require verification. Start with a fictional disposable
 Banana-Test account only and obtain separate authorization before any real
@@ -61,8 +61,54 @@ Reference: https://developer.apple.com/help/app-review/guideline-reference/5-1-1
       according to the approved legal retention schedule.
 - [ ] Before restoring any encrypted backup, reconcile all completed deletion
       requests and reapply required deletions; never expose restored personal
-      records before this is done. Backup target is a maximum 30 days; no
-      verified live backup/restore is currently in place.
+      records before this is done. Backup target is a maximum 30 days. A one-time encrypted snapshot and
+      isolated native database/photo recovery passed December 22; full managed
+      service recovery and recurring backup operations remain unverified.
+
+## Offline deadline diagnostic — synthetic testing only until authorized
+
+The repository includes `supabase/ops/review-deletion-deadlines.cjs` to
+calculate the maximum 30-calendar-day deadline and detect late, due-today,
+unverified or inconsistent requests and missing completion notices. It uses
+UTC calendar dates (YYYY-MM-DD) consistently; the restricted ledger must still
+keep the exact approval/request timestamps, applicable earlier deadlines,
+case/account identifiers and verified evidence. Do not use the date-only tool
+as a substitute for a legally required exact deadline or for ownership review.
+
+Example (fictional date):
+`node supabase/ops/review-deletion-deadlines.cjs maximum-due-date 2026-12-22`
+prints 2027-01-21. To run the aggregate review, use
+`node supabase/ops/review-deletion-deadlines.cjs review /secure/local/projection.json 2026-12-22`.
+
+The JSON file must be a private, non-identifying projection with one row per
+in-scope request. Each row has exactly these keys:
+
+```json
+[
+  {
+    "requestedDate": "2026-12-20",
+    "approvedDate": null,
+    "dueDate": null,
+    "completedDate": null,
+    "completionGuardVerified": false,
+    "notice": "not-applicable"
+  }
+]
+```
+
+Fields are UTC dates or null as shown; approval requires a due date on or
+before the maximum (earlier if applicable); completed records also require
+the exact actually verified guard outcome and a notice of pending, sent, or
+failed. Incomplete rows must use not-applicable and false guard. No names,
+emails, notes, account IDs, case IDs, tokens or actual evidence may be passed
+to the diagnostic. The operator must separately reconcile projection coverage,
+duplicates, active legal holds and evidence with the restricted ledger. Keep
+live projections out of Git, chat, build workflows and shared logs. No
+network, DB writes, automatic deletion or messages. Exit 0 indicates no
+flagged rows in the supplied projection, 1 calls for follow-up, and 2 is
+invalid input: stop and reconcile. The result never verifies completeness or
+actual removal, and never authorizes deletion. Use the separate operator
+acceptance procedure and legal review above.
 
 ## Message templates — do not send until the workflow is authorized
 
