@@ -33,7 +33,7 @@ test('privacy draft distinguishes verified production and staging facts from pol
   assert.match(html, /Banana-Test[\s\S]*US East \(Ohio\)/);
   assert.match(html, /Supabase Free organization[\s\S]*does not include automatic daily database backups/i);
   assert.match(html, /database backups do not include stored photo files/i);
-  assert.match(html, /Proposed retention schedule; not yet enforced/i);
+  assert.match(html, /Retention targets; not yet enforced/i);
   assert.match(html, /within 30 calendar days/i);
   assert.match(html, /90 days afterward/i);
   assert.match(html, /expire encrypted copies within 30 days/i);
@@ -48,4 +48,44 @@ test('retention proposals preserve applicable decision-record requirements', () 
     assert.match(html, /at least one year/i);
     assert.match(html, /decision.*directly affecting/i);
   }
+});
+
+test('approved retention targets are synchronized without claiming live enforcement', () => {
+  const website = readFileSync(resolve(dir, 'privacy.html'), 'utf8');
+  const native = readFileSync(resolve(dir, '../mobile/src/app/privacy.jsx'), 'utf8');
+  const terms = readFileSync(resolve(dir, '../mobile/src/app/terms.jsx'), 'utf8');
+  const deletion = readFileSync(resolve(dir, 'account-deletion.html'), 'utf8');
+  const policy = readFileSync(resolve(dir, '../docs/privacy-policy-for-approval-20261216.md'), 'utf8');
+  for (const text of [website, native, deletion, policy]) {
+    assert.match(text, /owner approved/i);
+    assert.match(text, /30 (calendar )?days/i);
+    assert.match(text, /90 days/i);
+    assert.match(text, /investigation or (?:legal requirement|law)/i);
+    assert.match(text, /30.day/i);
+    assert.match(text, /not (?:yet )?(?:active|enforced)|still require|before publication/i);
+    assert.match(text, /completion notice|notifying|confirmation once deletion/i);
+  }
+  assert.match(terms, /not an active service commitment/i);
+  assert.match(terms, /completion notice is planned/i);
+});
+
+test('backup drafts distinguish private preparation from a verified live backup', () => {
+  for (const name of ['privacy.html', '../mobile/src/app/privacy.jsx', '../docs/privacy-policy-for-approval-20261216.md']) {
+    const text = readFileSync(resolve(dir, name), 'utf8');
+    assert.match(text, /private backup workspace has been prepared/i);
+    assert.match(text, /(?:no completed|neither a completed) live database and (?:original-)?photo backup/i);
+    assert.match(text, /(?:recovery test|recovery of live data) has been verified/i);
+  }
+});
+
+test('deletion operator draft separates receipt, completion, and actual notices', () => {
+  const text = readFileSync(resolve(dir, '../docs/account-deletion-operation-draft.md'), 'utf8');
+  assert.match(text, /not authorized for live use/i);
+  assert.match(text, /fictional disposable[\s\S]*Banana-Test account/i);
+  assert.match(text, /verified approval timestamp/i);
+  assert.match(text, /banana_complete_account_deletion.*completion guard/s);
+  assert.match(text, /received-request timestamp is not a completion receipt/i);
+  assert.match(text, /Only after verified removal and successful completion recording/i);
+  assert.match(text, /reapply required deletions/i);
+  assert.match(text, /do not claim that all stored copies are erased/i);
 });

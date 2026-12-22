@@ -13,7 +13,7 @@ export default function Terms() {
     <Text style={styles.section}>Buyer and seller transactions</Text>
     <Text>Banana Marketplace provides listings and communication tools. Buyers and sellers arrange payment, delivery and meeting details directly. The platform does not verify every listing, guarantee a transaction, or act as a party to the sale. Use caution and meet safely.</Text>
     <Text style={styles.section}>Privacy and account deletion</Text>
-    <Text>Our privacy draft explains what information the service uses, where primary Supabase data is hosted, and how to request access, correction or deletion. Account deletion is requested in the app or through support and is reviewed before it is completed. A proposed processing target is within 30 days after a request is verified and approved; it is not an active service commitment until approved and operational.</Text>
+    <Text>Our privacy draft explains what information the service uses, where primary Supabase data is hosted, and how to request access, correction or deletion. Account deletion is requested in the app or through support and is reviewed before it is completed. The owner approved a processing target of 30 days after a request is verified and approved; a completion notice is planned. The process is not an active service commitment until operationally verified and the policy is finalized.</Text>
     <Text>For support or privacy requests, contact bananamarketplace015@gmail.com. Do not send passwords or sign-in codes.</Text>
     <Text style={styles.notice}>These draft terms do not choose governing law or dispute procedures. Obtain local review and owner approval before launch.</Text>
   </ScrollView>;

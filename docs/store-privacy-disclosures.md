@@ -35,15 +35,17 @@ Source review found no device-location, camera, microphone or analytics SDK call
 - **Verified backup status:** The current Free plan does not include automatic
   daily database backups. Supabase database backups, when available, do not
   contain Storage photo file contents. No automated database/photo backup job
-  was found in the repository; no external or manual backup location could be
-  verified. Do not claim recoverability or backup retention as a current
-  service feature.
-- **Approved age rule and proposed retention:** 18+ minimum age, subject to local legal
+  was found in the app repository. A private manual-backup workspace has
+  been prepared; no completed live database and photo backup or live-data
+  restore has been verified. Do not claim recoverability or backup retention
+  as a current service feature.
+- **Approved age rule and three owner-approved retention targets (not enforced):** 18+ minimum age, subject to local legal
   capacity and any higher local minimum; account and listing
   removal within 30 days after an approved, verified deletion request; safety
   evidence through case closure plus 90 days, subject to legal holds and any applicable one-year decision-record minimum; encrypted database and photo
-  backups with a rolling maximum of 30 days and a quarterly isolated restore
-  test. The backup target is a proposal, not an existing configuration. Do not
+  backups with a rolling maximum of 30 days. A quarterly isolated restore
+  test remains a proposed practice. These three targets were approved on
+  December 21 but are not existing operational controls. Do not
   describe these as current practices until implementation. Full detail is in
   [`privacy-retention-age-backup-recommendation.md`](privacy-retention-age-backup-recommendation.md).
 - Registration screens request an 18+ and legal-capacity self-attestation.
@@ -66,7 +68,7 @@ Source review found no device-location, camera, microphone or analytics SDK call
   sharing. Confirm encryption in transit for every release endpoint.
 - Account deletion is a request reviewed by moderators. Confirm the actual
   deletion procedure, retention of reported messages, backups and review
-  records, and the external HTTPS deletion request page. Test completion
+  records, and the external HTTPS deletion request page. Test deletion completion and the verified requester completion notice
   before declaring the deletion process ready.
 - The owner confirmed that bananamarketplace015@gmail.com is monitored.
   Verify that account deletion requests are handled end to end. Publish

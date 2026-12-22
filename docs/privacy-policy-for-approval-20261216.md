@@ -1,6 +1,6 @@
 # Banana Marketplace privacy policy
 
-Approval draft updated December 17, 2026. This policy is not published. Retention targets below require implementation and verification before publication.
+Approval draft revised December 21, 2026. This policy is not published. Retention targets below require implementation and verification before publication.
 
 ## Who operates Banana
 
@@ -24,13 +24,13 @@ The current app source has no advertising or analytics SDK configured. This stat
 
 ## Retention and deletion
 
-You can request deletion in Account. If you cannot sign in, contact support. For an email account, write from the associated email address where possible. For a phone-only account, explain that you cannot access your number so support can review ownership securely. Never send an SMS code or password. We verify ownership and review requests before completing deletion. A request does not immediately delete your account.
+You can request deletion in Account. If you cannot sign in, contact support. For an email account, write from the associated email address where possible. For a phone-only account, explain that you cannot access your number so support can review ownership securely. Never send an SMS code or password. We verify ownership and review requests before completing deletion. A request does not immediately delete your account. The planned process includes confirmation once deletion is verified complete; this must be tested before launch.
 
-The proposed target is to remove active account, listing, photo and conversation data within 30 calendar days after a verified deletion request is approved, except for records we must retain for safety or legal reasons. Reported-message evidence and moderation records would be retained until case closure and for 90 days afterward, unless an ongoing investigation or legal requirement requires longer. Where applicable law requires information used in a decision directly affecting a person to be retained for at least one year after use, we will retain the minimum necessary decision record for that period. Minimal deletion completion records would be reviewed after 90 days. Security logs have a proposed maximum of 30 days, subject to provider settings.
+The owner approved a target to remove active account, listing, photo and conversation data within 30 calendar days after a verified deletion request is approved, except for records we must retain for safety or legal reasons. The owner approved retaining reported-message evidence until case closure and for 90 days afterward, unless an ongoing investigation or legal requirement requires longer. Other moderation-record retention requires review. Where applicable law requires information used in a decision directly affecting a person to be retained for at least one year after use, we will retain the minimum necessary decision record for that period. Minimal deletion completion records would be reviewed after 90 days. Security logs have a proposed maximum of 30 days, subject to provider settings.
 
 While your account is active, we retain account details, listings and conversations as needed to provide the service. The proposed retention for resolved support correspondence is 90 days after resolution, unless a legal or safety need requires longer. Unsubmitted listing drafts are targeted for cleanup after 24 hours, subject to the cleanup service being operational.
 
-The proposed backup limit is 30 days for encrypted copies if backups are configured. Restores must reapply completed deletions. Automatic daily database backups and photo backups have not been verified as available. These retention targets are proposals until the operator implements and verifies them.
+The owner approved a maximum 30-day retention target for encrypted backup copies if backups are configured. Restores must reapply completed deletions. A private backup workspace has been prepared, but neither a completed live database and original-photo backup nor recovery of live data has been verified. The approved targets still require implementation, verification and legal review; the other proposed targets remain subject to approval.
 
 ## Your choices and rights
 
