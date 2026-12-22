@@ -1,4 +1,4 @@
-"""Verify the generated, unsigned Banana-Test iOS project. No network access."""
+"""Verify a generated unsigned staging or offline production iOS project. No network access."""
 import json
 import plistlib
 import re
@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 
 
-def verify(root, phone_auth=False):
+def verify(root, phone_auth=False, production=False):
+    if production and phone_auth:
+        raise ValueError("Phone authentication is not approved for production")
     root = Path(root)
     projects = list(root.glob("*.xcodeproj/project.pbxproj"))
     plists = list(root.glob("*/Info.plist"))
@@ -15,13 +17,17 @@ def verify(root, phone_auth=False):
         raise ValueError("Expected one generated iOS project and Info.plist")
     project = projects[0].read_text()
     identifiers = re.findall(r'PRODUCT_BUNDLE_IDENTIFIER\s*=\s*"?([^";\s]+)"?\s*;', project)
-    if "com.bananamarketplace.app.staging" not in identifiers or "com.bananamarketplace.app" in identifiers:
+    expected_identifier = "com.bananamarketplace.app" if production else "com.bananamarketplace.app.staging"
+    other_identifier = "com.bananamarketplace.app.staging" if production else "com.bananamarketplace.app"
+    if expected_identifier not in identifiers or other_identifier in identifiers:
         raise ValueError("Unexpected iOS bundle identifier")
     with plists[0].open("rb") as file:
         info = plistlib.load(file)
     schemes = [scheme for entry in info.get("CFBundleURLTypes", [])
                for scheme in entry.get("CFBundleURLSchemes", [])]
-    if "bananamarket-test" not in schemes or "bananamarket" in schemes:
+    expected_scheme = "bananamarket" if production else "bananamarket-test"
+    other_scheme = "bananamarket-test" if production else "bananamarket"
+    if expected_scheme not in schemes or other_scheme in schemes:
         raise ValueError("Unexpected iOS URL scheme")
     if info.get("ITSAppUsesNonExemptEncryption") is not False:
         raise ValueError("Review encryption declaration")
@@ -80,5 +86,7 @@ def verify(root, phone_auth=False):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    verify(args[0] if args else "ios", "--phone-auth" in args)
-    print("Unsigned Banana-Test iOS identity, permissions, transport, privacy manifest and icon verified.")
+    production = "--production" in args
+    verify(args[0] if args else "ios", "--phone-auth" in args, production=production)
+    target = "offline production (provisional declarations)" if production else "Banana-Test"
+    print(f"Unsigned {target} iOS identity, permissions, transport, privacy manifest and icon verified.")
