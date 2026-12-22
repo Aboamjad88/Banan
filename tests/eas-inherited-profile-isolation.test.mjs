@@ -131,7 +131,7 @@ function assertSafeProductionProfile(profile) {
   assert.equal(profile.android.gradleCommand, undefined, 'Store build must not override the Gradle command');
   assert.equal(profile.android.applicationArchivePath, undefined, 'Store build must not override the artifact path');
   assert.notEqual(profile.ios.simulator, true, 'Store iOS build must target physical devices');
-  assert.equal(Object.keys(profile.env).length, 0, 'Store build must not embed inline environment variables');
+  assert.deepEqual(profile.env, { BANANA_PRODUCTION_TARGET: 'true' }, 'Store build must not embed inline environment variables except the mandatory non-secret interlock marker');
 }
 
 test('production EAS profile stays separate from staging and emits an Android App Bundle', () => {
@@ -143,8 +143,10 @@ test('production EAS profile stays separate from staging and emits an Android Ap
   fixture.production.android.buildType = 'apk';
   assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /Android store build must be an AAB/);
   fixture.production.android.buildType = 'app-bundle';
-  fixture.production.env = { EXPO_PUBLIC_API_BASE_URL: 'https://example.invalid' };
-  assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /must not embed inline environment variables/);
+  for (const env of [{}, { BANANA_PRODUCTION_TARGET: 'false' }, { BANANA_PRODUCTION_TARGET: 'true', EXPO_PUBLIC_API_BASE_URL: 'https://example.invalid' }]) {
+    fixture.production.env = env;
+    assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /must not embed inline environment variables/);
+  }
 });
 
 
