@@ -15,7 +15,8 @@ unreviewed old content, including old rows without a valid photo.
    URLs and test the actual Storage API; database state alone is not proof
    that older public URLs stopped working.
 2. Capture a private, operator-reviewed manifest of existing listing ID and
-   seller ID pairs from the approved pre-cutover snapshot. Keep the manifest
+   seller ID pairs from the approved pre-cutover snapshot. Preserve NULL
+   seller IDs exactly for ownerless rows. Keep the manifest
    encrypted and out of Git, CI, public reports and chat. Determine the exact
    count from that snapshot (never assume the earlier observed aggregate is
    still current). Do not add synthetic or already moderated listings to the
@@ -31,7 +32,7 @@ unreviewed old content, including old rows without a valid photo.
    Use a verified database-operator connection, explicit transaction, and
    session-local settings. Create an **ON COMMIT DROP** temporary table
    `pg_temp.banana_legacy_hold_manifest` with UUID `listing_id` (primary
-   key) and UUID `seller_id` (not null); load the reviewed pairs using
+   key) and nullable UUID `seller_id`; load the reviewed pairs using
    parameters, and set `banana.cutover_expected_legacy_listings` using
    `set_config(..., ..., true)` with the verified positive count. The script
    requires operator role, checks the entire candidate population and exact
@@ -46,7 +47,10 @@ unreviewed old content, including old rows without a valid photo.
    and buyer listing and photo visibility, owner access, moderator pending
    queue, no new chat on held listings, and existing conversation history.
    A photo-less legacy listing must stay held until it meets the real review
-   requirements. Do not add fake photos or remove legacy rows automatically.
+   requirements. Keep ownerless listings pending until the operator verifies
+   the real owner and separately approves a safe remediation. Never infer an
+   owner from a display name, assign a random account, add fake photos or
+   remove legacy rows automatically.
 6. Only appropriately authorized moderators may individually approve
    legitimate listings using the existing guarded review flow. Recheck that
    approved photos and buyer messaging work while held listings remain

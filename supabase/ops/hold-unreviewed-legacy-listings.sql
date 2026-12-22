@@ -4,6 +4,8 @@
 -- and separate authorization. Caller must open an explicit transaction,
 -- create and populate the pg_temp manifest ON COMMIT DROP, and set the
 -- expected count locally (see docs/production-cutover-legacy-review.md).
+-- A reviewed manifest may contain NULL seller IDs for legacy ownerless rows.
+-- Match NULL only to NULL. Never assign or infer an owner in this procedure.
 -- No listing or related records are deleted. No public privileges are added.
 set local lock_timeout = '2s';
 set local statement_timeout = '10s';
@@ -49,7 +51,7 @@ begin
 
   select count(*) into matched_count
   from public.listings l
-  join pg_temp.banana_legacy_hold_manifest m on m.listing_id = l.id and m.seller_id = l.seller_id
+  join pg_temp.banana_legacy_hold_manifest m on m.listing_id = l.id and m.seller_id is not distinct from l.seller_id
   where l.banana_published and l.banana_review_state = 'approved'
     and l.banana_revision = 1
     and not exists (select 1 from banana_private.listing_review_decisions d where d.listing_id = l.id);
@@ -60,13 +62,13 @@ begin
   update public.listings l
   set banana_review_state = 'pending'
   from pg_temp.banana_legacy_hold_manifest m
-  where l.id = m.listing_id and l.seller_id = m.seller_id
+  where l.id = m.listing_id and l.seller_id is not distinct from m.seller_id
     and l.banana_published and l.banana_review_state = 'approved' and l.banana_revision = 1
     and not exists (select 1 from banana_private.listing_review_decisions d where d.listing_id = l.id);
   get diagnostics changed_count = row_count;
   if changed_count <> expected or (select count(*)
       from public.listings l join pg_temp.banana_legacy_hold_manifest m
-        on m.listing_id = l.id and m.seller_id = l.seller_id
+        on m.listing_id = l.id and m.seller_id is not distinct from l.seller_id
       where l.banana_published and l.banana_review_state = 'pending' and l.banana_revision = 1) <> expected then
     raise exception 'Legacy hold verification failed; roll back' using errcode = '55000';
   end if;

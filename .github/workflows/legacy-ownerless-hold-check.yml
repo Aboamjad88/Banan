@@ -1,0 +1,27 @@
+name: Check fictional legacy ownerless hold
+
+on:
+  push:
+    branches: [release-prep/legacy-ownerless-hold-20261222]
+    paths: ['.github/workflows/legacy-ownerless-hold-check.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned in-memory PostgreSQL
+        run: npm install --prefix "$RUNNER_TEMP/banana-db-test" --ignore-scripts --no-save --no-package-lock @electric-sql/pglite@0.3.14
+      - name: Run fictional hold fixture
+        env:
+          BANAN_PGLITE_MODULE: ${{ runner.temp }}/banana-db-test/node_modules/@electric-sql/pglite
+        run: node tests/legacy-ownerless-hold-db.cjs
