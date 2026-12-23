@@ -11,13 +11,18 @@ const hideSource = source.match(/const hide = useCallback\((\(\) => \{[\s\S]*?\n
 const olderSource = source.match(/  (async function loadOlder\(\) \{[\s\S]*?\n  \})\n/)?.[1];
 assert.ok(hideSource && olderSource, 'Chat privacy callbacks must be present');
 
-function harness(fetchMessagePage) {
+function harness(fetchMessagePage, failMark = false) {
+  const readCalls = [];
   const state = {
     items: ['recent'], older: ['older'], cursor: { id: 'cursor' },
     peer: 'peer', context: { name: 'Private peer', thumbnail: 'private-cover' }, archived: false, text: 'draft', notice: '', loadingOlder: false,
   };
   const context = {
-    backend: {}, id: 'chat', cursor: state.cursor, loadingOlder: false,
+    backend: {}, id: 'chat', userId: 'buyer', cursor: state.cursor, loadingOlder: false,
+    markLoadedRead: async (_client, user, rows, valid) => {
+      if (valid()) readCalls.push({user, rows: Array.from(rows)});
+      if (failMark) throw new Error('Read marker unavailable');
+    },
     gate: { current: { active: true, version: 1 } },
     generation: { current: 3 }, historyRequest: { current: 4 },
     historyDepth: { current: 2 }, refreshingHistory: { current: false },
@@ -29,7 +34,7 @@ function harness(fetchMessagePage) {
     };
   }
   context.hide = runInNewContext('(' + hideSource + ')', context);
-  return { state, context, load: runInNewContext('(' + olderSource + ')', context) };
+  return { state, context, readCalls, load: runInNewContext('(' + olderSource + ')', context) };
 }
 
 function assertHidden({ state, context }) {
@@ -68,6 +73,7 @@ test('successful older page preserves chronological history and reaches the end'
   assert.deepEqual(screen.state.items, ['recent']);
   assert.equal(screen.state.cursor, null);
   assert.equal(screen.context.historyDepth.current, 3);
+  assert.deepEqual(screen.readCalls, [{user: 'buyer',rows: ['oldest']}]);
   assert.equal(screen.state.text, 'draft');
   assert.equal(screen.state.loadingOlder, false);
 });
@@ -100,4 +106,13 @@ test('an older-page response arriving after the view is hidden cannot restore me
   assert.equal(screen.state.cursor, null);
   assert.equal(screen.state.notice, 'Conversation hidden.');
   assert.equal(Object.keys(screen.state.context).length, 0);
+  assert.deepEqual(screen.readCalls, []);
+});
+
+test('unavailable read-marker writes do not discard otherwise authorized history', async () => {
+  const screen = harness(async () => ({items:['oldest'],next:null}), true);
+  await screen.load();
+  assert.deepEqual(Array.from(screen.state.older), ['oldest','older']);
+  assert.deepEqual(screen.state.items, ['recent']);
+  assert.equal(screen.state.notice, '');
 });
