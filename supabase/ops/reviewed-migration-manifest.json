@@ -1,0 +1,97 @@
+{
+  "sourceCommit": "d8cfcd0a408e41a9ec5427a0667c60baf0027173",
+  "files": [
+    {
+      "file": "20261202063415_report_moderation.sql",
+      "blob": "731238bc4471698dfa96697482db9cbdf628d400"
+    },
+    {
+      "file": "20261202063435_listing_photo_cleanup.sql",
+      "blob": "5927e73065658946fcab08d4e961ac6cad8321cf"
+    },
+    {
+      "file": "20261202063439_revoke_sample_replies.sql",
+      "blob": "d68d73dc5698a93eae7d961f0392d8f81faf5bba"
+    },
+    {
+      "file": "20261202063444_native_listings.sql",
+      "blob": "40682ec31b33af02f88806b922956c3961b8fad4"
+    },
+    {
+      "file": "20261202063448_marketplace_chat_safety.sql",
+      "blob": "afdf853d259ab492a850325bfdf1779329417302"
+    },
+    {
+      "file": "20261202063452_account_deletion_requests.sql",
+      "blob": "81286545b0098a46a573894f5066a533db83b08f"
+    },
+    {
+      "file": "20261202063618_moderation_actions.sql",
+      "blob": "917e0161472c4bc66198473ed430646e75236ab2"
+    },
+    {
+      "file": "20261202064004_listing_review.sql",
+      "blob": "d34febabb12baca3fe8e921cc435f72ce6c8f74e"
+    },
+    {
+      "file": "20261202064226_marketplace_rules.sql",
+      "blob": "4239081941f43f18b623413e6b08bc57ff8260dd"
+    },
+    {
+      "file": "20261202064231_marketplace_data_boundaries.sql",
+      "blob": "b2aa4374197ae6a8d709e556db7896b640834c54"
+    },
+    {
+      "file": "20261202064236_listing_photo_review_integrity.sql",
+      "blob": "81bc97cb3cc1cbea41c1c2c5cd3de0a3a25d7947"
+    },
+    {
+      "file": "20261202064241_validate_listing_content.sql",
+      "blob": "415e23e08b62faec4c8389bae2a11b4b1f22d717"
+    },
+    {
+      "file": "20261202064249_preserve_chat_history.sql",
+      "blob": "751c92d37d20020762855e8ef9d121592cf78713"
+    },
+    {
+      "file": "20261202064253_private_listing_photos.sql",
+      "blob": "58a375152531f2373fc61225645d5a9241c24388"
+    },
+    {
+      "file": "20261202064257_enable_message_realtime.sql",
+      "blob": "dfa9b3766c329b1b2a98a517975e3fa1c7ae2a9b"
+    },
+    {
+      "file": "20261215054828_moderation_queue_pagination.sql",
+      "blob": "3db9774de56856f28289b71e72668e29655ddf1f"
+    },
+    {
+      "file": "20261215194000_restrict_chat_permission_probes.sql",
+      "blob": "b5a029d6e56aab26060f1b3d1ea1fcd4e2e29d09"
+    },
+    {
+      "file": "20261216000000_account_age_terms_backend_gate.sql",
+      "blob": "53b61dbbadb94aee925044d0d515810935fd830d"
+    },
+    {
+      "file": "20261216010000_chat_eligibility_gate.sql",
+      "blob": "4f0558debecc55f6da1ce9e4a59849e0b8bf9f63"
+    },
+    {
+      "file": "20261217064414_require_current_listing_eligibility.sql",
+      "blob": "4cbc393813460d2f2b1a97224fd2b9dff21b5fb9"
+    },
+    {
+      "file": "20261217210000_require_signup_attestation.sql",
+      "blob": "643dd22ad5ae7f692587e3d07d6d99a241c0586c"
+    },
+    {
+      "file": "20261221080302_expand_marketplace_categories.sql",
+      "blob": "293ddd2bca41b00949f65f658ea7dfcb20dcca2b"
+    },
+    {
+      "file": "20261223044153_unread_message_counts.sql",
+      "blob": "4a8e61bd7340f7f14911a5383477a0c51d4bee73"
+    }
+  ]
+}

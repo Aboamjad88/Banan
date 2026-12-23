@@ -105,3 +105,36 @@ configuration, API exposure, object contents, data-level changes and old URLs
 still require separate verification. Matching fingerprints cannot prove recovery,
 operational quiescence or enforcement through hosted APIs. Do not expose the
 public app or perform a migration based on this check alone.
+
+
+## Exact migration inventory gate (offline)
+
+The reviewed manifest pins 23 SQL files to source commit
+`d8cfcd0a408e41a9ec5427a0667c60baf0027173`. Obtain the migration history
+from the verified project using the read-only migration listing. Export only
+the version strings as a JSON array (14 digits per version), outside Git and
+CI. Never substitute guessed versions for an unavailable or failed listing.
+
+From the repository root:
+
+```sh
+node supabase/ops/verify-reviewed-migrations.cjs legacy-empty production-history.json
+node supabase/ops/verify-reviewed-migrations.cjs candidate-complete staging-history.json
+```
+
+Use the second mode for the fully migrated isolated recovery rehearsal and
+for the separately approved production post-check. The legacy mode accepts
+only an empty recorded migration history; this does not imply an empty
+database or safe automatic migration. Both modes require the exact filename
+inventory and exact SQL bytes (Git blob identity, not a signature or proof of
+database execution). Exit nonzero on any mismatch; stop rather than repair,
+mark, skip, rename or automatically apply any migration. Any intentional
+migration change requires a freshly reviewed manifest and a new rehearsal.
+The script never connects to a database and always reports
+`authorizedToApply: false` on success.
+
+The fresh Banana-Test recovery archive must also cover account-specific
+message read markers, which were absent from the older 54-table staging
+archive. Successful inventory verification does not prove schema equivalence,
+data recovery, API restrictions, or the ability to roll back. All existing
+production approval, backup, maintenance and visibility gates remain in force.
