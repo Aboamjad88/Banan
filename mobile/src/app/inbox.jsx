@@ -166,7 +166,7 @@ function Threads({ userId }) {
     </View>}
     renderItem={({ item }) =>
       <Pressable accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/chat/[id]', params: { id: item.id } }); }}
-        style={({ pressed }) => [styles.card, styles.thread, unread.byChat[item.id] && styles.unreadCard, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.card, styles.thread, unread.byChat[item.id] > 0 && styles.unreadCard, pressed && styles.pressed]}>
         <View style={styles.avatar}>
           {item.peerName ? <Text style={styles.initial}>{peerInitial(item.peerName)}</Text> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} size={24} tintColor="#184b35" />}
         </View>
@@ -177,7 +177,7 @@ function Threads({ userId }) {
             onError={() => setItems(previous => previous.map(thread => thread.id === item.id && thread.thumbnail === item.thumbnail ? { ...thread, thumbnail: undefined } : thread))} /> : null}
           {item.peerName ? <Text style={styles.listingTitle} numberOfLines={1}>{item.title}</Text> : null}
           </View>
-          <Text style={[styles.preview, unread.byChat[item.id] && styles.unreadPreview]} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
+          <Text style={[styles.preview, unread.byChat[item.id] > 0 && styles.unreadPreview]} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
         </View>
         <View style={styles.trailing}>
           {!!messageTime(item.last_at) && <Text style={styles.time}>{messageTime(item.last_at)}</Text>}
