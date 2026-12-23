@@ -74,7 +74,7 @@ test('inbox row owns its pressed styles and directly opens the selected chat', (
   const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
   const row = source.slice(source.indexOf('renderItem='));
   assert.match(row, /<Pressable accessibilityRole="link" onPress=\{\(\) => \{ Keyboard.dismiss\(\); router.push\(\{ pathname: '\/chat\/\[id\]', params: \{ id: item.id \} \}\); \}\}/);
-  assert.match(row, /style=\{\(\{ pressed \}\) => \[styles.card, styles.thread, pressed && styles.pressed\]\}/);
+  assert.match(row, /style=\{\(\{ pressed \}\) => \[styles.card, styles.thread, unread.byChat\[item.id\] && styles.unreadCard, pressed && styles.pressed\]\}/);
   assert.doesNotMatch(row, /<Link/);
   assert.match(row, /thread: \{ flexDirection: 'row'/);
   assert.match(source, /if \(!valid\(\)\) return;\s+const covers/);
@@ -127,4 +127,15 @@ test('composer and outbound API share message validation and length limit', () =
   assert.match(source, /disabled=\{busy \|\| !canSend\}/);
   assert.match(source, /maxLength=\{MAX_MESSAGE_LENGTH\}/);
   assert.match(source, /Tap Send again to retry/);
+});
+
+test('unread highlighting preserves selected thread and shows exact counted badge', () => {
+  const inbox = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
+  assert.match(inbox, /<UnreadBadge count=\{unread\.byChat\[item\.id\]\} \/>/);
+  assert.match(inbox, /<InboxNav count=\{unread\.total\} \/>/);
+  const chat = readFileSync(new URL('../mobile/src/app/chat/[id].jsx', import.meta.url), 'utf8');
+  assert.match(chat, /own: \{ backgroundColor: '#184b35'/);
+  assert.match(chat, /ownBody: \{ color: '#ffffff' \}/);
+  assert.match(chat, /ownTime: \{ color: '#dcebe2' \}/);
+  assert.match(chat, /send: \{[^\n]*backgroundColor: '#ffd21f'/);
 });
