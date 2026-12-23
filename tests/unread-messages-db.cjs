@@ -29,8 +29,8 @@ const c = '44444444-4444-4444-4444-444444444444';
     for (const file of readdirSync(migrations).filter(x => x.endsWith('.sql')).sort()) {
       await db.exec(readFileSync(join(migrations, file), 'utf8'));
     }
-    // Deliberately apply draft ONLY to an isolated in-memory fictional database.
-    await db.exec(readFileSync(join(__dirname, '../release/unread-messages-migration-draft.sql'), 'utf8'));
+    // The numbered unread migration is executed once with the existing suite above.
+    assert.equal((await q("select to_regclass('public.banana_message_reads') is not null as installed"))[0].installed,true);
     await q('insert into auth.users (id) values ($1),($2),($3),($4)', [seller, buyer, moderator, stranger]);
     await q('insert into banana_private.moderators values ($1)', [moderator]);
     await q("insert into public.profiles (id,name,city) values ($1,'Fixture seller','Bosaso')", [seller]);
