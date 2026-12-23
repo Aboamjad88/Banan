@@ -24,6 +24,48 @@ The app is operated by Harun Warsame as an individual. The first launch market i
 
 Source review found no device-location, camera, microphone or analytics SDK call in the current mobile app. The app selects photos using the photo library. Recheck the final dependency inventory, permissions and network traffic because SDK and platform behavior may change. Public seller names and cities are entered by users. Confirm whether each data type is linked to the account and which fields are optional.
 
+## Apple form answers to review
+
+These are proposed answers for the email-based production configuration.
+They are a worksheet for the owner, and remain subject to verification of
+the signed binary and service settings. The native privacy manifest and
+App Store Connect answers are separate records.
+
+For each row, the proposed purpose is App Functionality, linked to the
+user is Yes, and used for tracking is No. The tracking answer is provisional
+until all SDKs and provider practices have been checked. No advertising or
+analytics SDK was found in the reviewed app source.
+
+| Apple data type | Native manifest type | Purpose | Linked | Tracking | Source evidence |
+| --- | --- | --- | --- | --- | --- |
+| Name | NSPrivacyCollectedDataTypeName | App Functionality | Yes | No | User-entered seller profile name |
+| Email Address | NSPrivacyCollectedDataTypeEmailAddress | App Functionality | Yes | No | Email sign-in and account recovery |
+| User ID | NSPrivacyCollectedDataTypeUserID | App Functionality | Yes | No | Account IDs link profiles and marketplace activity |
+| Photos or Videos | NSPrivacyCollectedDataTypePhotosorVideos | App Functionality | Yes | No | Users upload listing photos; video upload was not observed |
+| Emails or Text Messages | NSPrivacyCollectedDataTypeEmailsOrTextMessages | App Functionality | Yes | No | Stored buyer and seller messages and report evidence |
+| Other User Content | NSPrivacyCollectedDataTypeOtherUserContent | App Functionality | Yes | No | Listings, saved items, reports and account requests |
+| Customer Support | NSPrivacyCollectedDataTypeCustomerSupport | App Functionality | Yes | No | Support email can contain account-linked request information |
+| Other Data Types | NSPrivacyCollectedDataTypeOtherDataTypes | App Functionality | Yes | No | Age and legal-capacity assertions and notice versions |
+
+Review the following before entering final answers.
+
+- City is entered by the user for listings and profiles. Confirm whether
+  the profile city describes the user's location under Apple's Coarse
+  Location definition. The app does not request device location. If the
+  definition applies, update both the manifest and the store worksheet.
+- Phone Number and CAPTCHA-related data are outside the current production
+  configuration. Reassess their collection and provider practices if phone
+  authentication is enabled.
+- Check actual production SDK and provider logging, diagnostics, identifiers,
+  retention, and tracking before answering. Include additional collected types
+  and purposes if the evidence warrants them.
+- Confirm whether support correspondence is retained and linked to an account.
+  Apple permits optional disclosure only when all of its criteria are met.
+- Confirm the final signed build, current privacy policy URL and owner approval
+  before entering or submitting answers in App Store Connect.
+
+Apple's definitions are at https://developer.apple.com/app-store/app-privacy-details/.
+
 ## Answers to confirm
 
 - **Verified hosting:** The production Supabase project is in South Asia
