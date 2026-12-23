@@ -3,8 +3,8 @@
   "locale": "en-US",
   "appName": "Banana Marketplace",
   "subtitle": "Buy and sell locally",
-  "promotionalText": "Find items near you, post what you no longer need, and connect with local buyers and sellers.",
-  "description": "Discover items for sale in your community with Banana Marketplace, a marketplace designed with Somalia in mind.\n\nBrowse listings by city or category, search for items, and save favorites to revisit later. Create a listing with up to four photos, a description and a price in US dollars. Manage your listings, update their details, or mark items sold and available again.\n\nContact sellers using in-app messages. Marketplace rules, reporting, blocking and safety tips help users make informed choices. Listings may be reviewed before they become visible to buyers.\n\nBanana Marketplace connects buyers and sellers. They arrange payment, delivery and collection directly. Use care when buying and selling, and meet in a safe public place. An account is required for marketplace participation, and users must meet the 18+ and applicable legal-capacity requirements.",
+  "promotionalText": "Browse items in your city, save favorites and contact local sellers.",
+  "description": "Discover items for sale in your community with Banana Marketplace, a marketplace designed with Somalia in mind.\n\nBrowse listings by city or category, search for items, and save favorites to revisit later. Create a listing with up to four photos, a description and a price in US dollars. Manage your listings, update their details, or mark items sold and available again.\n\nContact sellers using in-app messages. Marketplace rules, reporting, blocking and safety tips help users make informed choices. Listings appear in Browse after approval.\n\nBanana Marketplace connects buyers and sellers. They arrange payment, delivery and collection directly. Use care when buying and selling, and meet in a safe public place. An account is required for marketplace participation, and users must meet the 18+ and applicable legal-capacity requirements.",
   "keywords": "local,secondhand,classifieds,buy,sell,used,shopping,Somalia,Bosaso,market",
   "proposedPrimaryCategory": "Shopping",
   "proposedPrice": "Free",
@@ -22,18 +22,18 @@
   "appPrivacyDeclarationsCompleted": false,
   "screenshotsApproved": false,
   "ownerSubmissionApproved": false,
-  "reviewerNotesDraft": "Banana Marketplace is a marketplace for physical goods; buyers and sellers arrange transactions directly outside the app. Browsing is available without an account; posting, messaging and other participation require an eligible account. To exercise the signed-in flows, use the dedicated reviewer credentials provided in App Store Connect's secure review information. Explore Browse, open a listing, save it, create a new listing with a real test photo, edit it, and mark it sold or available. New listings may be pending moderation before appearing in the buyer feed. Use the two dedicated test accounts to verify messaging and reporting/blocking. The Me screen contains My listings, Saved listings, Blocked accounts, Marketplace rules, Request account deletion, and Help & support (also accessible when signed out). Do not delete the primary reviewer account; exercise deletion only using the separate disposable account supplied for that purpose. The app does not process purchases or payments inside the app.",
+  "reviewerNotesDraft": "Banana Marketplace connects buyers and sellers of physical goods. Transactions are arranged directly between users. Browsing works without an account. Posting, messaging and other participation require an eligible account.\n\nUse the dedicated reviewer credentials supplied securely in App Store Connect. In Browse, open the approved sample listing, save it and contact the seller. Use the second dedicated account to reply. Open Me to find My listings, Saved listings, Blocked accounts, Marketplace rules, Request account deletion and Help & support.\n\nTo test selling, create a listing with a photo, title, city and USD price. New listings can be pending moderation and appear in Browse after approval. Use a separate disposable account for deletion testing. Keep the primary reviewer account intact. No purchases or payments take place in the app.",
   "reviewerAccountPlan": [
     "Dedicated ordinary buyer with no administrative privileges",
     "Dedicated ordinary seller with an approved fictional listing and non-personal photos",
     "Separate disposable eligible account for account-deletion testing"
   ],
   "screenshotPlan": [
-    "Browse approved fictional listings with legitimate item photos",
-    "Listing detail showing price, city, description and seller contact",
-    "Create listing with fictional item photographs",
-    "Messages using fictional conversation data",
-    "Account and saved listings using dedicated test identities"
+    "Browse in a selected city using approved fictional listings with non-personal photos",
+    "Listing detail showing title, USD price, city and seller contact using fictional data",
+    "Create listing with fictional item photos and a sample price",
+    "Messages using two dedicated test accounts and fictional conversation data",
+    "Me and saved listings using a dedicated test identity"
   ],
   "requirementsSources": [
     "https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/",
