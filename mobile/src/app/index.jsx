@@ -13,6 +13,9 @@ import { BananaButton } from '../BananaButton';
 import { browseGrid, GRID_PADDING, GRID_GAP } from '../browseGrid';
 import { SymbolView } from 'expo-symbols';
 import { useSession } from '../useSession';
+import { useUnreadMessages } from '../useUnreadMessages';
+import { UnreadBadge } from '../UnreadBadge';
+import { unreadLabel } from '../unreadMessages';
 
 export default function Marketplace() {
   const userId = useSession()?.user.id;
@@ -22,6 +25,7 @@ export default function Marketplace() {
 
 /** @param {{userId?: string}} props */
 function MarketplaceFeed({ userId }) {
+  const unread = useUnreadMessages(userId, 'browse');
   const { fontScale, width } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
   const { columns, cardWidth } = browseGrid(measuredWidth || width, fontScale);
@@ -200,8 +204,8 @@ function MarketplaceFeed({ userId }) {
         <Link href="/sell" asChild><Pressable style={styles.navItem} accessibilityRole="link">
           <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: "plus", android: "add", web: "add" }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
         </Pressable></Link>
-        <Link href="/inbox" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <View style={styles.navIcon}><SymbolView name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Messages</Text>
+        <Link href="/inbox" asChild><Pressable style={styles.navItem} accessibilityRole="link" accessibilityLabel={unread.total ? "Messages, " + unreadLabel(unread.total) : "Messages"}>
+          <View style={styles.navIcon}><SymbolView name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }} tintColor="#173b2b" size={23} /><UnreadBadge count={unread.total} overlay /></View><Text style={styles.navLabel}>Messages</Text>
         </Pressable></Link>
         <Link href="/account" asChild><Pressable style={styles.navItem} accessibilityRole="link">
           <View style={styles.navIcon}><SymbolView name={{ ios: "person.crop.circle", android: "account_circle", web: "account_circle" }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Me</Text>
