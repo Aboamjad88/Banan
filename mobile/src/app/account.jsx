@@ -11,6 +11,7 @@ import { submitVerifiedDeletionRequest } from '../accountDeletion';
 import { useSession } from '../useSession';
 import { registrationAcceptance } from '../registrationEligibility';
 import { accountAuthFailureMessage, RESET_REQUEST_NOTICE } from '../accountAuthFeedback';
+import { parseAccountAuthLink, startAccountAuthExchange } from '../accountAuthLink';
 import { phoneAuthEnabled } from '../phoneAuth';
 import { PhoneAuth } from '../PhoneAuth';
 
@@ -19,7 +20,6 @@ const emailRedirect = Linking.createURL('account');
 export default function Account() {
   const session = useSession();
   const url = Linking.useURL();
-  const seenCode = useRef('');
   const pending = useRef(false);
   const currentAccountId = useRef(session?.user.id ?? null);
   useEffect(() => { currentAccountId.current = session?.user.id ?? null; }, [session?.user.id]);
@@ -45,18 +45,16 @@ export default function Account() {
   useEffect(() => {
     const client = backend;
     if (!client || !url) return;
-    const parsed = Linking.parse(url);
-    const code = parsed.queryParams?.code;
-    if ((parsed.path !== 'account' && parsed.hostname !== 'account') ||
-      typeof code !== 'string' || code === seenCode.current) return;
-    seenCode.current = code;
-    let recovery = false;
-    const { data: listener } = client.auth.onAuthStateChange(event => {
-      if (event === 'PASSWORD_RECOVERY') recovery = true;
-    });
-    client.auth.exchangeCodeForSession(code).then(({ error }) => {
-      if (error) setStatus('This email link could not be used. Request a new one on this device.');
-      else if (recovery) {
+    const link = parseAccountAuthLink(url, emailRedirect);
+    if (!link) return;
+    const invalid = 'This email link could not be used. Request a new one on this device.';
+    const exchange = link.kind === 'code' ? startAccountAuthExchange(client.auth, link.code, link.flowId) : null;
+    let active = true;
+    void (exchange?.promise ?? Promise.resolve('invalid')).then(result => {
+      if (!active || exchange?.delivered) return;
+      if (exchange) exchange.delivered = true;
+      if (result === 'invalid') setStatus(invalid);
+      else if (result === 'recovery') {
         setPhoneMode(null);
         setMode('changePassword');
         setStatus('Set a new password.');
@@ -64,8 +62,8 @@ export default function Account() {
         setMode('signIn');
         setStatus('Email confirmed.');
       }
-    }).catch(() => setStatus('Could not verify that email link. Try again.'))
-      .finally(() => listener.subscription.unsubscribe());
+    });
+    return () => { active = false; };
   }, [url]);
 
   /** @param {string} action */
