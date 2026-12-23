@@ -1,4 +1,12 @@
 /** @typedef {{total: number, byChat: Record<string, number>}} UnreadCounts */
+// Supabase reuses channels with the same topic. Each focused subscription
+// needs its own topic while the previous channel is being removed.
+let unreadChannelSequence = 0;
+/** @param {string} screen @param {string} userId @param {number} refresh */
+export function createUnreadChannelTopic(screen, userId, refresh) {
+  return 'native-unread:' + screen + ':' + userId + ':' + refresh + ':' + (++unreadChannelSequence);
+}
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const emptyUnread = () => /** @type {UnreadCounts} */ ({ total: 0, byChat: {} });
 

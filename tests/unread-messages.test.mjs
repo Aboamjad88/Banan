@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { emptyUnread, validateUnread, unreadBadge, unreadLabel, markLoadedRead, fetchUnread } from '../mobile/src/unreadMessages.js';
+import { createUnreadChannelTopic, emptyUnread, validateUnread, unreadBadge, unreadLabel, markLoadedRead, fetchUnread } from '../mobile/src/unreadMessages.js';
 
 const user = '11111111-1111-1111-1111-111111111111';
 const peer = '22222222-2222-2222-2222-222222222222';
@@ -40,4 +40,14 @@ test('batched reads stop on a hidden view or changed account', async () => {
   let active = true, calls = 0;
   await markLoadedRead({ rpc: async (_op, args) => { calls++; assert.equal(args.p_message_ids.length, 100); active = false; return {}; } }, user, rows, () => active);
   assert.equal(calls, 1);
+});
+
+test('each focused subscription gets a fresh account-scoped topic', () => {
+  const first = createUnreadChannelTopic('browse', user, 0);
+  const refocused = createUnreadChannelTopic('browse', user, 0);
+  const resumed = createUnreadChannelTopic('browse', user, 1);
+  const otherAccount = createUnreadChannelTopic('browse', peer, 0);
+  assert.equal(new Set([first, refocused, resumed, otherAccount]).size, 4);
+  assert.ok(first.startsWith('native-unread:browse:' + user + ':0:'));
+  assert.ok(otherAccount.startsWith('native-unread:browse:' + peer + ':0:'));
 });

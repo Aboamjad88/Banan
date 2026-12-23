@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { backend } from './backend';
 import { usePrivateView } from './usePrivateView';
 import { isPrivateViewCurrent } from './privateViewGate';
-import { emptyUnread, fetchUnread } from './unreadMessages';
+import { createUnreadChannelTopic, emptyUnread, fetchUnread } from './unreadMessages';
 
 /** Account-scoped, foreground-only counts. Realtime is a refresh hint, never
  * proof of authorization. Polling also reconciles reads on another device.
@@ -30,7 +30,7 @@ export function useUnreadMessages(userId, screen) {
       } catch { if (valid()) setUnread(emptyUnread()); }
     }
     void load();
-    const channel = client.channel('native-unread:' + screen + ':' + userId)
+    const channel = client.channel(createUnreadChannelTopic(screen, userId, request))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { void load(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chats' }, () => { void load(); })
       .subscribe(status => { if (status === 'SUBSCRIBED') void load(); });
