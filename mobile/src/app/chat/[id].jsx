@@ -13,6 +13,7 @@ import { BananaButton as Button } from '../../BananaButton';
 import { sendChatMessage, isValidMessageBody, MAX_MESSAGE_LENGTH } from '../../chatApi';
 import { fetchMessagePage, refreshMessageHistory } from '../../messagePages';
 import { useSession } from '../../useSession';
+import { markLoadedRead } from '../../unreadMessages';
 import { usePrivateView } from '../../usePrivateView';
 import { isPrivateViewCurrent } from '../../privateViewGate';
 import { submitConfirmedChatSafetyAction } from '../../chatSafetyApi';
@@ -99,6 +100,7 @@ function Thread({ id, userId }) {
           setOlder(messages.older);
           setCursor(messages.next);
           setItems(messages.items);
+          void markLoadedRead(client, userId, [...messages.older, ...messages.items], isCurrent).catch(() => {});
           setNotice('');
           setContext({});
           // Public profile and cover are optional; all reads use the signed-in user's existing access.
@@ -164,6 +166,7 @@ function Thread({ id, userId }) {
       // A cursor implies an older row existed. An empty page may mean access was revoked.
       if (page.items.length === 0) throw new Error('Conversation history unavailable');
       setOlder(previous => [...page.items, ...previous]);
+      void markLoadedRead(backend, userId, page.items, () => request === historyRequest.current && current === generation.current && isPrivateViewCurrent(gate.current, epoch)).catch(() => {});
       historyDepth.current++;
       setCursor(page.next);
       setNotice('');
