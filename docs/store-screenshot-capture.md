@@ -12,6 +12,7 @@ workspace, so the screenshot set remains open.
 | 02-listing | Listing details | Show title, price and city on a test listing. |
 | 03-sell | Create listing | Use fictional content and test photos. |
 | 04-inbox | Inbox or conversation | Use two dedicated test accounts and fictional messages. |
+| 05-account | Me or saved listings | Use a dedicated test identity with no personal details. |
 
 Use Banana-Test and a clean test account. Hide notifications and avoid real
 names, email addresses, phone numbers, private messages and location metadata.
@@ -69,6 +70,18 @@ node mobile/scripts/verify-store-assets.cjs --require-ios-screenshots
 node mobile/scripts/verify-store-assets.cjs --require-ios-screenshots --supports-ipad
 node mobile/scripts/verify-store-assets.cjs --require-screenshots
 ```
+
+The separate iOS inventory check accepts explicit PNG or JPEG capture paths.
+Use `--supports-ipad` instead of `--iphone-only` when the signed app supports iPad.
+
+~~~sh
+node release/validate-ios-screenshot-inventory.mjs --iphone-only mobile/store/screenshots/ios/*.png
+~~~
+
+PNG files are checked for checksums, nontransparent RGB pixel data and consistent
+dimensions within each display group. JPEG files receive header checks only and
+need a full image decode during review. Visually inspect every capture for private
+data and accuracy before approving it.
 
 Use `--supports-ipad` when the final IPA supports iPad. The last command
 requires both Android and iPhone sets. Add `--supports-ipad` to require iPad

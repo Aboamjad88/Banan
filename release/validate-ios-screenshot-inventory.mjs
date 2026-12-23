@@ -4,13 +4,17 @@
  * https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/
  * Conservative pack: Dynamic Island medium, plus Dynamic Island large OR Face ID large,
  * and 13-inch iPad if the signed app supports iPad. Check current App Store Connect
- * requirements before upload. This checks headers, counts and duplicate bytes only:
- * it does NOT decode pixels, establish screenshot authenticity or approve content.
+ * requirements before upload. PNGs are checked for data integrity. JPEGs receive
+ * header checks only. Neither establishes authenticity or approves content.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const { verifyScreenshotPng } = require('../mobile/scripts/verify-store-assets.cjs');
 
 const groups = {
   'iphone-dynamic-medium': ['1179x2556', '1206x2622'],
@@ -56,18 +60,25 @@ export function validateInventory(files, { supportsIpad }) {
   if (typeof supportsIpad !== 'boolean') throw new Error('Explicit signed device family required');
   const counts = Object.fromEntries(Object.keys(groups).map(key=>[key,0]));
   const seen = new Set();
+  const dimensions = new Map();
   for (const bytes of files) {
     if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > maxBytes) {
       throw new Error('Screenshot must be a nonempty buffer under the local 20 MiB limit');
     }
-    const { width,height } = imageHeader(bytes);
+    const { format,width,height } = imageHeader(bytes);
     const group = Object.keys(groups).find(key=>groups[key].includes(width+'x'+height));
     if (!group) throw new Error('Unsupported portrait screenshot dimensions: '+width+'x'+height);
     if (!supportsIpad && group === 'ipad-13') throw new Error('iPad capture provided for iPhone-only target');
+    const size = width+'x'+height;
+    if (dimensions.has(group) && dimensions.get(group) !== size) {
+      throw new Error('Screenshots in '+group+' must use one display size');
+    }
+    dimensions.set(group, size);
     const digest = createHash('sha256').update(bytes).digest('hex');
     if (seen.has(digest)) throw new Error('Duplicate screenshot bytes');
     seen.add(digest);
     if (++counts[group] > 10) throw new Error('More than 10 captures in '+group);
+    if (format === 'png') verifyScreenshotPng(bytes, (w,h) => w === width && h === height);
   }
   if (!counts['iphone-dynamic-medium']) throw new Error('Missing Dynamic Island medium screenshot');
   if (!counts['iphone-dynamic-large'] && !counts['iphone-face-large']) {
@@ -89,7 +100,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       return readFileSync(path);
     });
     const counts = validateInventory(files,{ supportsIpad:mode === '--supports-ipad' });
-    console.log(JSON.stringify({headerChecks:'passed',counts,contentReview:'REQUIRED',appStoreConnectUpload:'NOT VERIFIED'},null,2));
+    console.log(JSON.stringify({pngIntegrity:'checked for PNG files',jpegChecks:'header only',counts,contentReview:'REQUIRED',appStoreConnectUpload:'NOT VERIFIED'},null,2));
   } catch(error) {
     console.error('Screenshot preflight failed:',error.message);
     process.exitCode = 1;
