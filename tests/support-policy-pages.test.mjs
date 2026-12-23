@@ -94,3 +94,13 @@ test('deletion operator draft separates receipt, completion, and actual notices'
   assert.match(text, /reapply required deletions/i);
   assert.match(text, /do not claim that all stored copies are erased/i);
 });
+
+test('privacy drafts cover account-specific unread markers without claiming read receipts', () => {
+  for (const name of ['privacy.html', '../mobile/src/app/privacy.jsx', '../docs/privacy-policy-for-approval-20261216.md', '../docs/store-privacy-disclosures.md']) {
+    const text = readFileSync(resolve(dir, name), 'utf8');
+    assert.match(text, /unread-message count/i);
+    assert.match(text, /account-specific read markers/i);
+    assert.match(text, /not shown to other users as read receipts/i);
+    assert.match(text, /associated message or account is deleted/i);
+  }
+});
