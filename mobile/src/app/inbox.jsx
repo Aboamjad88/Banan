@@ -7,6 +7,8 @@ import { backend, backendUrl } from '../backend';
 import { signListingPhotos } from '../listingApi';
 import { filterInboxThreads, messageTime, peerInitial } from '../chatPresentation';
 import { useSession } from '../useSession';
+import { useUnreadMessages } from '../useUnreadMessages';
+import { UnreadBadge } from '../UnreadBadge';
 import { usePrivateView } from '../usePrivateView';
 import { isPrivateViewCurrent } from '../privateViewGate';
 
@@ -38,7 +40,8 @@ function InboxHeader({ query = '', onChange }) {
   </View>;
 }
 
-function InboxNav() {
+/** @param {{count?: number}} props */
+function InboxNav({ count = 0 }) {
   return <View style={styles.nav}>
     <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.dismissTo('/'); }}>
       <View style={styles.navIcon}><SymbolView name={{ ios: 'house.fill', android: 'home', web: 'home' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Browse</Text>
@@ -47,7 +50,7 @@ function InboxNav() {
       <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
     </Pressable>
     <View style={styles.navItem} accessibilityRole="tab" accessibilityState={{ selected: true }}>
-      <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} tintColor="#ffffff" size={23} /></View><Text style={styles.navLabel}>Messages</Text>
+      <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} tintColor="#ffffff" size={23} /><UnreadBadge count={count} overlay /></View><Text style={styles.navLabel}>Messages</Text>
     </View>
     <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.replace('/account'); }}>
       <View style={styles.navIcon}><SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Me</Text>
@@ -57,6 +60,7 @@ function InboxNav() {
 
 /** @param {{userId: string}} props */
 function Threads({ userId }) {
+  const unread = useUnreadMessages(userId, 'inbox');
   const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string, peerName?: string}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
   const [request, setRequest] = useState(0);
@@ -162,7 +166,7 @@ function Threads({ userId }) {
     </View>}
     renderItem={({ item }) =>
       <Pressable accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/chat/[id]', params: { id: item.id } }); }}
-        style={({ pressed }) => [styles.card, styles.thread, pressed && styles.pressed]}>
+        style={({ pressed }) => [styles.card, styles.thread, unread.byChat[item.id] && styles.unreadCard, pressed && styles.pressed]}>
         <View style={styles.avatar}>
           {item.peerName ? <Text style={styles.initial}>{peerInitial(item.peerName)}</Text> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} size={24} tintColor="#184b35" />}
         </View>
@@ -173,14 +177,14 @@ function Threads({ userId }) {
             onError={() => setItems(previous => previous.map(thread => thread.id === item.id && thread.thumbnail === item.thumbnail ? { ...thread, thumbnail: undefined } : thread))} /> : null}
           {item.peerName ? <Text style={styles.listingTitle} numberOfLines={1}>{item.title}</Text> : null}
           </View>
-          <Text style={styles.preview} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
+          <Text style={[styles.preview, unread.byChat[item.id] && styles.unreadPreview]} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
         </View>
         <View style={styles.trailing}>
           {!!messageTime(item.last_at) && <Text style={styles.time}>{messageTime(item.last_at)}</Text>}
-        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#5b665d" />
+        {unread.byChat[item.id] ? <UnreadBadge count={unread.byChat[item.id]} /> : <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#5b665d" />}
         </View>
       </Pressable>} />
-    <InboxNav />
+    <InboxNav count={unread.total} />
   </SafeAreaView>;
 }
 
@@ -215,6 +219,8 @@ const styles = StyleSheet.create({
   threadText: { flex: 1, minWidth: 0 },
   cover: { width: 22, height: 22, borderRadius: 5 },
   avatar: { width: 52, height: 52, borderRadius: 26, overflow: 'hidden', backgroundColor: '#fff2ae', alignItems: 'center', justifyContent: 'center' },
+  unreadCard: { backgroundColor: '#fff9df', borderColor: '#e4cc53' },
+  unreadPreview: { color: '#173b2b', fontWeight: '700' },
   preview: { color: '#5b665d' },
   title: { fontWeight: '700', marginBottom: 4, fontSize: 16, color: '#173b2b' },
 });
