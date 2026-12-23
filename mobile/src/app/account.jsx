@@ -10,6 +10,7 @@ import { backend, backendUrl, cities, createDeletionRequestClient } from '../bac
 import { submitVerifiedDeletionRequest } from '../accountDeletion';
 import { useSession } from '../useSession';
 import { registrationAcceptance } from '../registrationEligibility';
+import { accountAuthFailureMessage, RESET_REQUEST_NOTICE } from '../accountAuthFeedback';
 import { phoneAuthEnabled } from '../phoneAuth';
 import { PhoneAuth } from '../PhoneAuth';
 
@@ -82,7 +83,7 @@ export default function Account() {
       } else if (action === 'reset') {
         const { error } = await backend.auth.resetPasswordForEmail(email.trim(), { redirectTo: emailRedirect });
         if (error) throw error;
-        setStatus('If an account matches that email, you will receive a reset link.');
+        setStatus(RESET_REQUEST_NOTICE);
       } else if (action === 'changePassword') {
         const { error } = await backend.auth.updateUser({ password });
         if (error) throw error;
@@ -104,8 +105,8 @@ export default function Account() {
         if (error) throw error;
       }
       setPassword('');
-    } catch {
-      setStatus('Could not complete that request. Check your details and connection.');
+    } catch (error) {
+      setStatus(accountAuthFailureMessage(action, error));
     } finally {
       pending.current = false;
       setBusy(false);
