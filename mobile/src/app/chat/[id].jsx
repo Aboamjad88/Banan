@@ -299,9 +299,9 @@ function Thread({ id, userId }) {
       ListEmptyComponent={peer && !notice ? <View style={styles.empty}><Text style={styles.noticeText}>{archived ? 'No messages in this conversation.' : 'Start the conversation with a message.'}</Text></View> : undefined}
       onRefresh={() => setRequest(value => value + 1)}
       renderItem={({ item }) => <View style={[styles.bubble, item.sender_id === userId && styles.own]}>
-        <Text style={styles.body}>{item.body}</Text>
+        <Text style={[styles.body, item.sender_id === userId && styles.ownBody]}>{item.body}</Text>
         <View style={styles.messageMeta}>
-          {!!messageTime(item.created_at) && <Text style={styles.time}>{messageTime(item.created_at)}</Text>}
+          {!!messageTime(item.created_at) && <Text style={[styles.time, item.sender_id === userId && styles.ownTime]}>{messageTime(item.created_at)}</Text>}
           {item.sender_id !== userId && <Pressable accessibilityRole="button" accessibilityLabel="Report message" disabled={busy} onPress={() => report(item.id)} style={styles.report}><Text style={styles.reportText}>Report</Text></Pressable>}
         </View>
       </View>} />
@@ -333,13 +333,15 @@ const styles = StyleSheet.create({
   messageList: { flex: 1, minHeight: 0 },
   messages: { paddingHorizontal: 16, paddingVertical: 10 },
   empty: { paddingVertical: 24 },
-  bubble: { backgroundColor: 'white', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 7, marginVertical: 5, borderRadius: 16, borderBottomLeftRadius: 4, alignSelf: 'flex-start', maxWidth: '88%', borderWidth: 1, borderColor: '#e1e7e1' },
-  body: { color: '#173b2b', fontSize: 16, lineHeight: 23 },
+  bubble: { backgroundColor: 'white', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, marginVertical: 3, borderRadius: 16, borderBottomLeftRadius: 4, alignSelf: 'flex-start', maxWidth: '88%', borderWidth: 1, borderColor: '#e1e7e1' },
+  body: { color: '#173b2b', fontSize: 16, lineHeight: 22 },
+  ownBody: { color: '#ffffff' },
   messageMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', columnGap: 10 },
   time: { color: '#5b665d', fontSize: 11 },
-  report: { minHeight: 40, justifyContent: 'center' },
+  ownTime: { color: '#dcebe2' },
+  report: { minHeight: 44, justifyContent: 'center' },
   reportText: { color: '#5b665d', fontSize: 12, textDecorationLine: 'underline' },
-  own: { backgroundColor: '#ffe37d', alignSelf: 'flex-end', borderColor: '#e6c747', borderBottomLeftRadius: 16, borderBottomRightRadius: 4 },
+  own: { backgroundColor: '#184b35', alignSelf: 'flex-end', borderColor: '#184b35', borderBottomLeftRadius: 16, borderBottomRightRadius: 4 },
   compose: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, backgroundColor: '#fff', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: 1, borderColor: '#dce3dd' },
   input: { flex: 1, minHeight: 46, backgroundColor: '#f7f8f5', color: '#173b2b', fontSize: 16, borderColor: '#dce3dd', borderWidth: 1, borderRadius: 22, paddingHorizontal: 14, paddingVertical: 11, maxHeight: 120 },
   send: { width: 46, height: 46, backgroundColor: '#ffd21f', borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
