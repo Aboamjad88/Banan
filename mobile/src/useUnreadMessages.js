@@ -21,7 +21,7 @@ export function useUnreadMessages(userId, screen) {
     const epoch = gate.current.version;
     let current = true, version = 0;
     async function load() {
-      if (!current || !isPrivateViewCurrent(gate.current, epoch)) return;
+      if (!client || !userId || !current || !isPrivateViewCurrent(gate.current, epoch)) return;
       const started = ++version;
       const valid = () => current && started === version && isPrivateViewCurrent(gate.current, epoch);
       try {
