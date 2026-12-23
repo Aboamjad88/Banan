@@ -1,0 +1,35 @@
+name: Banana unread migration scaffold
+on:
+  push:
+    branches: [release-prep/unread-migration-scaffold-20261222]
+    paths: ['.github/workflows/banana-unread-migration-scaffold.yml']
+permissions:
+  contents: read
+jobs:
+  scaffold:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/unread-migration-scaffold-20261222'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate migration filename offline with supported CLI
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/banana-cli" --no-save --no-package-lock supabase@2.81.3
+          cli="$RUNNER_TEMP/banana-cli/node_modules/.bin/supabase"
+          "$cli" --version
+          "$cli" migration new --help
+          cd "$RUNNER_TEMP"
+          mkdir -p banana-unread-scaffold
+          cd banana-unread-scaffold
+          "$cli" migration new unread_message_counts
+          file="$(find supabase/migrations -maxdepth 1 -type f -name '*_unread_message_counts.sql')"
+          [[ "$file" =~ ^supabase/migrations/[0-9]{14}_unread_message_counts\.sql$ ]]
+          test -f "$file"
+          echo "GENERATED_UNREAD_MIGRATION=$file"
+          # No linked project, credentials, remote operations or database writes.
