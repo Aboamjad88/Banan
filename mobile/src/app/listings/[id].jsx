@@ -14,6 +14,8 @@ import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
 
 import { deleteOwnedListing, signListingPhotos, updateOwnedListing } from '../../listingApi';
 import { useSession } from '../../useSession';
+import { ProfileAvatar } from '../../ProfileAvatar';
+import { profilePictures } from '../../profilePicture';
 import { observeListingExtra } from '../../listingExtras';
 
 const reportReasons = [
@@ -32,6 +34,7 @@ export default function Listing() {
 /** @param {{id: string, userId: string}} props */
 function ListingDetails({ id, userId }) {
   const [listing, setListing] = useState(/** @type {(import('../../backend').Listing & {urls: string[]})|null} */ (null));
+  const [seller, setSeller] = useState(/** @type {{name:string,uri?:string}|null} */ (null));
   const [status, setStatus] = useState('loading');
 
   const [reason, setReason] = useState('');
@@ -51,6 +54,7 @@ function ListingDetails({ id, userId }) {
     setStatus('loading');
     if (request) setNotice('');
     setListing(null);
+    setSeller(null);
     setPhotosLoading(true);
     setPhotosUnavailable(false);
     setSaved(null);
@@ -74,6 +78,17 @@ function ListingDetails({ id, userId }) {
         setListing({ ...listingData, urls: [] });
         setStatus('ready');
 
+        if (userId && listingData.seller_id && listingData.seller_id !== 'seed') {
+          const sellerId = listingData.seller_id;
+          void (async () => {
+            try {
+              const profile = await client.from('profiles').select('name').eq('id',sellerId).maybeSingle();
+              const pictures = await profilePictures(client,[sellerId]);
+              if (current === focus.current && profile.data?.name)
+                setSeller({name:profile.data.name,uri:pictures.get(sellerId)?.approved ? pictures.get(sellerId)?.uri : undefined});
+            } catch { /* Listing remains usable. */ }
+          })();
+        }
         const photos = (async () => {
           const { data, error } = await client.from('listing_photos').select('path').eq('listing_id', id).order('position').limit(4);
           if (error) throw error;
@@ -257,6 +272,9 @@ function ListingDetails({ id, userId }) {
             {(owner || listing.sold) && <ListingBadge listing={listing} showAvailability={owner} />}
             <Text style={styles.meta}>{listing.city} · {listing.category}</Text>
           </View>
+          {seller && <View style={[styles.summary,{flexDirection:'row',alignItems:'center',gap:10}]}>
+            <ProfileAvatar name={seller.name} uri={seller.uri} size={44}/><View><Text style={styles.section}>{seller.name}</Text><Text style={styles.meta}>Seller</Text></View>
+          </View>}
           {owner && sellerReviewMessage(listing) && <Text style={styles.description}>{sellerReviewMessage(listing)}</Text>}
           {listing.description ? <View style={styles.summary}><Text style={styles.section}>Description</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
           {saved !== null && <Button selected={saved} title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
