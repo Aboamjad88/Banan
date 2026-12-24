@@ -1,0 +1,81 @@
+name: Banana production iOS signing metadata (read only)
+on:
+  push:
+    branches: [release-prep/ios-production-signing-metadata-20261224]
+    paths: ['.github/workflows/ios-production-signing-metadata.yml']
+permissions: {}
+jobs:
+  verify:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/ios-production-signing-metadata-20261224'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check stored production signing metadata without fetching keys or profiles
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const accountName = 'aboamjad';
+          const projectFullName = '@aboamjad/banana-marketplace';
+          const projectId = '0b642f87-9adb-4b60-a27d-0a4ac543adbb';
+          const teamId = '9W4A6GZUKJ';
+          const targets = [['Production', 'com.bananamarketplace.app'], ['Staging control', 'com.bananamarketplace.app.staging']];
+          const token = process.env.EXPO_TOKEN;
+          if (!token) { console.log('EXPO_TOKEN unavailable; no request sent.'); process.exit(1); }
+          async function query(q, variables) {
+            const response = await fetch('https://api.expo.dev/graphql', {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+              headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+              body: JSON.stringify({query: q, variables})
+            });
+            if (!response.ok) throw Error('API query unavailable');
+            const body = await response.json();
+            if (body.errors?.length || !body.data) throw Error('API query unavailable');
+            return body.data;
+          }
+          function matchesDate(x,y) { const a=Date.parse(x),b=Date.parse(y); return Number.isFinite(a)&&Number.isFinite(b)&&a<=Date.now()&&b>Date.now(); }
+          async function checkTarget(label, bundleIdentifier) {
+            const row = (await query(`query AppIdentifier($accountName: String!, $bundleIdentifier: String!) {
+              account { byName(accountName: $accountName) { appleAppIdentifiers(bundleIdentifier: $bundleIdentifier) { id bundleIdentifier } } }
+            }`, {accountName,bundleIdentifier})).account.byName.appleAppIdentifiers;
+            const exact = row.filter(r => r.bundleIdentifier === bundleIdentifier);
+            if (exact.length !== 1) { console.log(label + ': ' + (exact.length === 0 ? 'NO EXACT APP IDENTIFIER' : 'AMBIGUOUS IDENTIFIER')); return false; }
+            const appleAppIdentifierId=exact[0].id;
+            const app = (await query(`query SigningMetadata($projectFullName: String!, $appleAppIdentifierId: String!, $iosDistributionType: IosDistributionType!) {
+              app { byFullName(fullName: $projectFullName) { id ownerAccount { name }
+                iosAppCredentials(filter: {appleAppIdentifierId: $appleAppIdentifierId}) {
+                  id appleAppIdentifier { bundleIdentifier }
+                  iosAppBuildCredentialsList(filter: {iosDistributionType: $iosDistributionType}) {
+                    iosDistributionType
+                    distributionCertificate { validityNotBefore validityNotAfter appleTeam { appleTeamIdentifier } }
+                    provisioningProfile { expiration status appleAppIdentifier { bundleIdentifier } appleTeam { appleTeamIdentifier } }
+                  }
+                }
+              } }
+            }`, {projectFullName,appleAppIdentifierId,iosDistributionType:'APP_STORE'})).app.byFullName;
+            if (app.id !== projectId || app.ownerAccount.name !== accountName) throw Error('Project identity mismatch');
+            const credentials=app.iosAppCredentials.filter(c=>c.appleAppIdentifier.bundleIdentifier===bundleIdentifier);
+            if (credentials.length !== 1) { console.log(label+': '+(credentials.length === 0 ? 'NO PROJECT APP CREDENTIALS' : 'AMBIGUOUS PROJECT CREDENTIALS')); return false; }
+            const records=credentials[0].iosAppBuildCredentialsList.filter(c=>c.iosDistributionType==='APP_STORE');
+            if (records.length !== 1) {console.log(label+': '+(records.length === 0?'NO APP STORE SIGNING RECORD':'AMBIGUOUS APP STORE SIGNING RECORD'));return false;}
+            const {distributionCertificate:cert,provisioningProfile:profile}=records[0];
+            const certCurrent=!!cert && matchesDate(cert.validityNotBefore,cert.validityNotAfter);
+            const profileCurrent=!!profile && Number.isFinite(Date.parse(profile.expiration)) && Date.parse(profile.expiration)>Date.now();
+            const profileExact=!!profile && profile.appleAppIdentifier?.bundleIdentifier===bundleIdentifier;
+            const teamCorrect=!!profile && profile.appleTeam?.appleTeamIdentifier===teamId && (!cert?.appleTeam || cert.appleTeam.appleTeamIdentifier===teamId);
+            const profileActive=!!profile && /^(ACTIVE|VALID)$/i.test(profile.status);
+            const checks={certificatePresent:!!cert,certificateCurrent:certCurrent,profilePresent:!!profile,profileCurrent,profileExact,teamCorrect,profileActive};
+            console.log(label+': '+Object.entries(checks).map(([k,v])=>k+'='+ (v?'PASS':'BLOCKED')).join(', '));
+            return Object.values(checks).every(Boolean);
+          }
+          try {
+            const user=(await query('query Owner { meActor { ... on UserActor { username } } }',{})).meActor;
+            if(user?.username!==accountName) throw Error('Expo owner mismatch');
+            console.log('Expo owner verified. No credential contents requested.');
+            const results=[];
+            for (const target of targets) results.push(await checkTarget(...target));
+            console.log('Production stored signing metadata: '+(results[0]?'PASS':'BLOCKED'));
+            console.log('Staging control metadata: '+(results[1]?'PASS':'BLOCKED'));
+            if (!results[0]) process.exitCode=2;
+          } catch { console.log('READ-ONLY CHECK FAILED: authenticated metadata query unavailable or inconsistent; no credential changes.'); process.exitCode=1; }
+          NODE
