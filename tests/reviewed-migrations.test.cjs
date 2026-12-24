@@ -42,6 +42,14 @@ test('checked-out candidate SQL inventory matches reviewed manifest exactly',()=
   const manifest=require('../supabase/ops/reviewed-migration-manifest.json');
   const fixtureHistory=manifest.files.map(entry=>entry.file.slice(0,14));
   const result=verify(manifest,directory,fixtureHistory,'candidate-complete');
-  assert.equal(result.reviewedFiles,23);
+  assert.equal(result.reviewedFiles,24);
   assert.equal(result.authorizedToApply,false);
+});
+
+test('listing approval uses a distinct owner variable despite storage.objects.owner_id',()=>{
+  const sql=fs.readFileSync(path.resolve(__dirname,'../supabase/migrations/20261224011619_fix_listing_review_owner_variable.sql'),'utf8');
+  assert.match(sql,/\bv_listing_owner_id uuid;/);
+  assert.match(sql,/into v_listing_owner_id from public\.listings l/);
+  assert.match(sql,/o\.name like v_listing_owner_id::text/);
+  assert.doesNotMatch(sql,/\bowner_id\s*(?:uuid;|::text)/);
 });
