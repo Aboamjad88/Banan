@@ -96,6 +96,10 @@
     {
       "file": "20261224011619_fix_listing_review_owner_variable.sql",
       "blob": "23d3f962acbb1e569dc40545d29a646489d24e7f"
+    },
+    {
+      "file": "20261224013321_profile_pictures.sql",
+      "blob": "9493b6a33bbd2719d1a9dbba3b74f72fd296d8cd"
     }
   ]
 }
