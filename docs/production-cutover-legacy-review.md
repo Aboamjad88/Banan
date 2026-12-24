@@ -138,3 +138,9 @@ message read markers, which were absent from the older 54-table staging
 archive. Successful inventory verification does not prove schema equivalence,
 data recovery, API restrictions, or the ability to roll back. All existing
 production approval, backup, maintenance and visibility gates remain in force.
+
+## Project-bound migration evidence (offline)
+
+Before any separately approved cutover, capture a fresh migration inventory directly from the verified project dashboard or trusted management connection. Keep project-specific inventory files private. Record the observed project reference with the returned migration rows as an object with `projectRef` and `migrations` (each row has `version` and `name`). Obtain the expected project reference separately from the operator-approved target; never copy it blindly from the captured inventory.
+
+Run `node supabase/ops/verify-target-migrations.cjs legacy-empty EXPECTED_PROJECT_REF PRIVATE_INVENTORY_JSON` for a verified legacy-empty history, or use `candidate-complete` for a fully recorded candidate. The checker verifies the declared project reference, exact migration version/name set and reviewed Git blob identities. It rejects unknown, partial, duplicate, or mismatched histories. Its result never authorizes applying migrations. This is a consistency check, not cryptographic proof of inventory origin, proof of actual database schema parity, or a migration/rollback command. An empty migration history does not mean an empty database. Stop on any mismatch and conduct separately authorized catalog and data review; never repair the history or apply automatically.
