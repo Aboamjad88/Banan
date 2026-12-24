@@ -104,3 +104,25 @@ test('privacy drafts cover account-specific unread markers without claiming read
     assert.match(text, /associated message or account is deleted/i);
   }
 });
+
+test('Build 33 optional reviewed profile pictures are disclosed consistently in policy and support drafts', () => {
+  for (const name of ['privacy.html', '../docs/privacy-policy-for-approval-20261216.md']) {
+    const content = readFileSync(resolve(dir, name), 'utf8');
+    assert.match(content, /Optional profile pictures are reduced to small JPEG thumbnails/i);
+    assert.match(content, /Moderators review them/i);
+    assert.match(content, /signed-in buyers and conversation partners where permitted/i);
+    assert.match(content, /Pending pictures are not displayed to other ordinary users/i);
+    assert.match(content, /replace or remove your picture in Account/i);
+    assert.match(content, /replacement requires review again/i);
+    assert.match(content, /not identity or age verification/i);
+    assert.match(content, /Active thumbnails are deleted when the account is deleted/i);
+    assert.match(content, /backup copies follow the proposed backup retention policy/i);
+  }
+  const support = readFileSync(resolve(dir, 'support.html'), 'utf8');
+  assert.match(support, /optional profile picture from your photo library/i);
+  assert.match(support, /Wait for moderator review/i);
+  assert.match(support, /not identity or age verification/i);
+  const deletion = readFileSync(resolve(dir, 'account-deletion.html'), 'utf8');
+  assert.match(deletion, /without deleting the account/i);
+  assert.match(deletion, /Account deletion also removes the active profile thumbnail/i);
+});
