@@ -16,6 +16,7 @@ The app is operated by Harun Warsame as an individual. The first launch market i
 | Email, account ID | Sign-in, recovery and account ownership | Email Address, User ID | Email address, User IDs |
 | Public seller name and city entered by user | Seller profile and listing location; no device-GPS request found in the current app source | Name and Other User Content; do not report device location based only on a user-entered city | Name and user-generated content; check Play data-type definitions before submission |
 | Listing title, description, price, photos | User posts and moderation | Other User Content, Photos or Videos | Other user-generated content, Photos |
+| Optional profile photo, review state and revision | Small JPEG thumbnail linked to account, moderation before display to eligible signed-in buyers or conversation partners; active thumbnail removable by owner and cascades on account deletion | Photos or Videos, Other User Content, User ID | Photos, Other user-generated content, User IDs |
 | Messages | Buyer and seller conversations, reported message copies | Emails or Text Messages | Other in-app messages |
 | Account-specific read markers (account and incoming message IDs) | Unread-message count; not shown to other users as read receipts; active rows removed when associated message or account is deleted | Product Interaction or Other Usage Data; linked to account, app functionality; verify final Apple category | App interactions; linked to account, app functionality; verify final classification |
 | Saved listings, blocked accounts | Personal preferences and safety | Other User Content or Other Data | App activity and user-generated content as applicable |
@@ -42,13 +43,15 @@ analytics SDK was found in the reviewed app source.
 | Name | NSPrivacyCollectedDataTypeName | App Functionality | Yes | No | User-entered seller profile name |
 | Email Address | NSPrivacyCollectedDataTypeEmailAddress | App Functionality | Yes | No | Email sign-in and account recovery |
 | User ID | NSPrivacyCollectedDataTypeUserID | App Functionality | Yes | No | Account IDs link profiles and marketplace activity |
-| Photos or Videos | NSPrivacyCollectedDataTypePhotosorVideos | App Functionality | Yes | No | Users upload listing photos; video upload was not observed |
+| Photos or Videos | NSPrivacyCollectedDataTypePhotosorVideos | App Functionality | Yes | No | Users upload listing photos and optional reviewed profile-photo thumbnails; video upload was not observed |
 | Emails or Text Messages | NSPrivacyCollectedDataTypeEmailsOrTextMessages | App Functionality | Yes | No | Stored buyer and seller messages and report evidence |
-| Other User Content | NSPrivacyCollectedDataTypeOtherUserContent | App Functionality | Yes | No | Listings, saved items, reports, account requests and account-specific read markers |
+| Other User Content | NSPrivacyCollectedDataTypeOtherUserContent | App Functionality | Yes | No | Listings, saved items, reports, profile-photo review state, account requests and account-specific read markers |
 | Customer Support | NSPrivacyCollectedDataTypeCustomerSupport | App Functionality | Yes | No | Support email can contain account-linked request information |
 | Other Data Types | NSPrivacyCollectedDataTypeOtherDataTypes | App Functionality | Yes | No | Age and legal-capacity assertions and notice versions |
 
 Review the following before entering final answers.
+
+- Build 33 permits optional profile pictures selected from the photo library and reduced to JPEG thumbnails. Pending photos are visible to their owner and authorized moderators; approved images have authenticated, relationship- and block-aware access. No identity or age verification or biometric matching is provided. Verify active removal, revision/re-review, deletion cascade, database backup scope, backup expiry and actual signed-device behavior. Do not promise deletion of backup copies before the applicable retention period. This is a staging-source observation, not verified production practice.
 
 - City is entered by the user for listings and profiles. Confirm whether
   the profile city describes the user's location under Apple's Coarse
