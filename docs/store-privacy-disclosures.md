@@ -26,6 +26,43 @@ The app is operated by Harun Warsame as an individual. The first launch market i
 
 Source review found no device-location, camera, microphone or analytics SDK call in the current mobile app. The app selects photos using the photo library. Recheck the final dependency inventory, permissions and network traffic because SDK and platform behavior may change. Public seller names and cities are entered by users. Confirm whether each data type is linked to the account and which fields are optional.
 
+## Production-only draft after December 24 provider-log review
+
+This extends the eight staging/provisional form rows below. It is an
+**owner-review draft, not submitted store answers**; no staging manifest or
+real production build is changed. The separate `release/ios-production-privacy-manifest-draft.json`
+includes the eight existing categories and these five additional conservative
+App Functionality categories, linked to the user when the service can associate
+requests with accounts, and provisionally not used for advertising tracking.
+
+| Apple data type | Native manifest type | Evidence |
+| --- | --- | --- |
+| Coarse Location | NSPrivacyCollectedDataTypeCoarseLocation | Seller/listing cities; provider network-derived city/country in gateway logs; no device GPS permission |
+| Product Interaction | NSPrivacyCollectedDataTypeProductInteraction | Favorites and account-specific read markers |
+| Search History | NSPrivacyCollectedDataTypeSearchHistory | Browse sends title search as a REST query; an anonymous fictional search returned HTTP 200 and its marker was independently found in retained production gateway logs |
+| Performance Data | NSPrivacyCollectedDataTypePerformanceData | Production gateway stores response timing |
+| Other Diagnostic Data | NSPrivacyCollectedDataTypeOtherDiagnosticData | Gateway stores network IP, user agent, connection fingerprint and security/diagnostic metadata; some events have account linkage |
+
+Only aggregate field-presence counts and a fictional search marker were checked;
+no customer values or raw logs were exported. Current Supabase documentation
+states that the Free plan retains API and database logs for one day; this does
+not prove deletion of every provider-internal record. Supabase's transfer FAQ
+explains that operational telemetry and logs may be processed outside the
+selected database region. Do not claim that no technical information is collected.
+Review whether any additional provider identifiers, support/email service,
+retention, non-functional purpose or tracking disclosure applies. No evidence
+was established of an advertising identifier or a unique device identifier
+being used to identify a device; do not equate a TLS connection fingerprint with
+a verified device identifier. Apple directs developers to classify stored IP
+addresses by use (for example coarse location or diagnostics), and to disclose
+retained third-party collection. Review final signed-app behavior and reconcile
+the final store answers, policy and manifest before submission.
+
+Sources: https://supabase.com/docs/guides/observability/logs ;
+https://supabase.com/docs/guides/observability/log-field-reference ;
+https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq ;
+https://developer.apple.com/app-store/app-privacy-details/ .
+
 ## Apple form answers to review
 
 These are proposed answers for the email-based production configuration.
