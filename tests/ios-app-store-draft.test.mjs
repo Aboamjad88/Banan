@@ -50,3 +50,13 @@ test('planned screenshots exclude personal data and use fictional listings', () 
   assert.equal(metadata.screenshotPlan.length, 5);
   assert.ok(metadata.screenshotPlan.every(x => /fictional|dedicated/i.test(x) || /listing detail/i.test(x)));
 });
+
+test('store copy describes city filters and approval accurately', () => {
+  const browse = readFileSync(new URL('../mobile/src/app/index.jsx', import.meta.url), 'utf8');
+  const sell = readFileSync(new URL('../mobile/src/app/sell.jsx', import.meta.url), 'utf8');
+  assert.match(browse, /banana_review_state', 'approved'/);
+  assert.ok(sell.includes('Price (USD)'));
+  assert.match(metadata.description, /Browse after approval/);
+  assert.doesNotMatch(metadata.promotionalText, /near you/i);
+  assert.match(metadata.reviewerNotesDraft, /second dedicated account/);
+});
