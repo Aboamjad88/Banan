@@ -68,6 +68,10 @@ class GeneratedIosTests(unittest.TestCase):
                 "PRODUCT_BUNDLE_IDENTIFIER = com.bananamarketplace.app;")
             info["CFBundleURLTypes"] = [{"CFBundleURLSchemes": ["bananamarket"]}]
             (app / "Info.plist").write_bytes(plistlib.dumps(info))
+            with self.assertRaises(ValueError):
+                verify(root, production=True)  # staging-only privacy categories are insufficient
+            production_manifest = json.loads((Path(__file__).resolve().parents[1] / "release" / "ios-production-privacy-manifest-draft.json").read_text())
+            (app / "PrivacyInfo.xcprivacy").write_bytes(plistlib.dumps(production_manifest))
             self.assertTrue(verify(root, production=True))
             with self.assertRaises(ValueError):
                 verify(root, production=True, phone_auth=True)
