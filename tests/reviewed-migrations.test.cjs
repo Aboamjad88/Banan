@@ -42,7 +42,7 @@ test('checked-out candidate SQL inventory matches reviewed manifest exactly',()=
   const manifest=require('../supabase/ops/reviewed-migration-manifest.json');
   const fixtureHistory=manifest.files.map(entry=>entry.file.slice(0,14));
   const result=verify(manifest,directory,fixtureHistory,'candidate-complete');
-  assert.equal(result.reviewedFiles,24);
+  assert.equal(result.reviewedFiles,25);
   assert.equal(result.authorizedToApply,false);
 });
 
