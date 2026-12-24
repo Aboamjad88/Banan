@@ -179,6 +179,7 @@ function ModerationQueue() {
     <View style={styles.controls}>
       {/** @type {[Queue, string][]} */ ([['listings', 'Listing reports'], ['new', 'New listings'], ['messages', 'Message reports'], ['accounts', 'Account deletion']])
         .map(([value, title]) => <Button key={value} title={title} disabled={queue === value} onPress={() => select(value)} />)}
+      {allowed && <Link href="/profile-picture-review">Profile pictures</Link>}
       {allowed && queue === 'listings' && <Button title={reviewed ? 'Show open reports' : 'Show reviewed reports'}
         onPress={() => { clear(); setNotice(''); setReviewed(value => !value); }} />}
       <Button title="Refresh" onPress={() => { clear(); setNotice(''); setRequest(value => value + 1); }} disabled={busy} />
