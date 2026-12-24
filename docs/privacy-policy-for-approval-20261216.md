@@ -1,6 +1,6 @@
 # Banana Marketplace privacy policy
 
-Approval draft revised December 21, 2026. This policy is not published. Retention targets below require implementation and verification before publication.
+Approval draft revised December 23, 2026. This policy is not published. Retention targets below require implementation and verification before publication.
 
 ## Who operates Banana
 
@@ -14,7 +14,9 @@ We process buyer-seller messages to deliver conversations. To show your unread-m
 
 We use this information to provide accounts and marketplace features, protect users, respond to requests and meet applicable legal duties. Where we rely on consent, you can withdraw it by contacting support. Withdrawal may affect features that need the information.
 
-The app lets you enter a city and select photos for listings. The current app does not request device GPS, camera or microphone access. Avoid including sensitive information in listings, photos and messages.
+The app lets you enter a city and select photos for listings and optional profile pictures. The current app does not request device GPS, camera or microphone access. Avoid including sensitive information in listings, photos and messages.
+
+Optional profile pictures are reduced to small JPEG thumbnails. Moderators review them before they can be seen by signed-in buyers and conversation partners where permitted. Pending pictures are not displayed to other ordinary users. You can replace or remove your picture in Account. A replacement requires review again. Profile pictures are not identity or age verification. Active thumbnails are deleted when the account is deleted; backup copies follow the proposed backup retention policy.
 
 ## How information is shared
 
