@@ -1,0 +1,25 @@
+name: Fictional atomic cutover rehearsal
+on:
+  push:
+    branches: [release-prep/atomic-cutover-20261224]
+    paths: ['.github/workflows/atomic-cutover-fixture.yml']
+permissions:
+  contents: read
+jobs:
+  atomic-fixture:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/atomic-cutover-20261224' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned in-memory PostgreSQL
+        run: npm install --prefix "$RUNNER_TEMP/banana-db-test" --ignore-scripts --no-save --no-package-lock @electric-sql/pglite@0.3.14
+      - name: Rehearse rollback and atomic migration hold
+        env:
+          BANAN_PGLITE_MODULE: ${{ runner.temp }}/banana-db-test/node_modules/@electric-sql/pglite
+        run: node tests/atomic-cutover-fixture-db.cjs
