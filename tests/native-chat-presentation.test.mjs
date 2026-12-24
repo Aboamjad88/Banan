@@ -83,7 +83,8 @@ test('inbox row owns its pressed styles and directly opens the selected chat', (
 test('conversation metadata is optional, gate-checked, and cleared on access loss', () => {
   const source = readFileSync(new URL('../mobile/src/app/chat/[id].jsx', import.meta.url), 'utf8');
   assert.match(source, /setPeer\(''\);\s+setContext\(\{\}\)/);
-  assert.match(source, /if \(isCurrent\(\)\) setContext\(\{ \.\.\.info, thumbnail:/);
+  assert.match(source, /if \(isCurrent\(\)\) setContext\(previous => \(\{ \.\.\.previous, thumbnail:/);
+  assert.match(source, /profilePictures\(client,\[peerId\]\)\.then\(pictures=>\{ if\(isCurrent\(\)\)setContext\(previous=>\(\{\.\.\.previous,profilePhoto:/);
   assert.match(source, /client.from\('profiles'\).select\('name'\).eq\('id', peerId\)/);
   assert.match(source, /if \(!isCurrent\(\) \|\| photos.error\) return;/);
 });
