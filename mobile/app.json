@@ -23,7 +23,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose photos to show on your Banana Marketplace listing.",
+          "photosPermission": "Choose photos for your Banana Marketplace listing or optional profile picture.",
           "cameraPermission": false,
           "microphonePermission": false
         }
