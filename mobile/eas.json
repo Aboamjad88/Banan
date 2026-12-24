@@ -59,5 +59,12 @@
         "BANANA_TESTFLIGHT_TARGET": "true"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6850812966"
+      }
+    }
   }
 }
