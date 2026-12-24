@@ -17,7 +17,7 @@ create table public.chats(id uuid primary key,buyer_id uuid,seller_id uuid);
 create table public.banana_user_blocks(blocker_id uuid,blocked_id uuid);
 create table banana_private.moderators(user_id uuid primary key);
 `);
-await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261224013321_profile_pictures.sql'),'utf8'));
+await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261224014624_profile_pictures.sql'),'utf8'));
 const seller='00000000-0000-4000-8000-000000000001',buyer='00000000-0000-4000-8000-000000000002',mod='00000000-0000-4000-8000-000000000003',other='00000000-0000-4000-8000-000000000004';
 for(const id of [seller,buyer,mod,other]){await db.query('insert into auth.users values ($1)',[id]);await db.query('insert into public.profiles values ($1,$2)',[id,'Synthetic']);}
 await db.query('insert into banana_private.moderators values($1)',[mod]);
