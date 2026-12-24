@@ -55,6 +55,9 @@ def verify(root, phone_auth=False, production=False):
             "Name", "EmailAddress", "UserID", "PhotosorVideos",
             "EmailsOrTextMessages", "OtherUserContent", "CustomerSupport", "OtherDataTypes")
     }
+    if production:
+        required_types.update("NSPrivacyCollectedDataType" + name for name in (
+            "CoarseLocation", "ProductInteraction", "SearchHistory", "PerformanceData", "OtherDiagnosticData"))
     if phone_auth:
         required_types.add("NSPrivacyCollectedDataTypePhoneNumber")
     entries = privacy.get("NSPrivacyCollectedDataTypes", [])
