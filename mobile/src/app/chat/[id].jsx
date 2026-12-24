@@ -5,6 +5,8 @@ import { Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Platform, Press
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { backend, backendUrl, createChatSafetyClient } from '../../backend';
+import { ProfileAvatar } from '../../ProfileAvatar';
+import { profilePictures } from '../../profilePicture';
 import { signListingPhotos } from '../../listingApi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
@@ -46,7 +48,7 @@ function Thread({ id, userId }) {
   const [text, setText] = useState('');
   const [notice, setNotice] = useState('Loading conversation…');
   const [peer, setPeer] = useState('');
-  const [context, setContext] = useState(/** @type {{title?: string, name?: string, thumbnail?: string}} */ ({}));
+  const [context, setContext] = useState(/** @type {{title?: string, name?: string, thumbnail?: string, profilePhoto?: string}} */ ({}));
   const [archived, setArchived] = useState(false);
   const [busy, setBusy] = useState(false);
   const [request, setRequest] = useState(0);
@@ -114,11 +116,12 @@ function Thread({ id, userId }) {
               if (!isCurrent()) return;
               const info = { name: profile.data?.name || undefined, title: listing?.data?.title || undefined };
               setContext(info);
+              void profilePictures(client,[peerId]).then(pictures=>{ if(isCurrent())setContext(previous=>({...previous,profilePhoto:pictures.get(peerId)?.uri})); }).catch(()=>{});
               if (!listing?.data || !listingId) return;
               const photos = await client.from('listing_photos').select('path').eq('listing_id', listingId).eq('position', 0);
               if (!isCurrent() || photos.error) return;
               const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
-              if (isCurrent()) setContext({ ...info, thumbnail: urls.get(photos.data[0]?.path) });
+              if (isCurrent()) setContext(previous => ({ ...previous, thumbnail: urls.get(photos.data[0]?.path) }));
             } catch { /* Message history works even without listing context. */ }
           })();
         }
@@ -276,8 +279,8 @@ function Thread({ id, userId }) {
     {peer ? <View style={styles.toolbar}>
       <View style={styles.toolbarInfo}>
         <View style={styles.toolbarAvatar}>
-          <SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={20} tintColor="#184b35" />
-          {context.thumbnail ? <Image source={{ uri: context.thumbnail }} style={styles.cover} accessible={false}
+          <ProfileAvatar uri={context.profilePhoto} name={context.name} size={40} />
+          {!context.profilePhoto && context.thumbnail ? <Image source={{ uri: context.thumbnail }} style={styles.cover} accessible={false}
             onError={() => setContext(previous => previous.thumbnail === context.thumbnail ? { ...previous, thumbnail: undefined } : previous)} /> : null}
         </View>
         <View style={styles.toolbarLabels}>
