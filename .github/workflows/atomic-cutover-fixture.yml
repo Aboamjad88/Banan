@@ -1,4 +1,4 @@
-name: Fictional atomic cutover rehearsal
+name: Fictional production-shaped maintenance rehearsal
 on:
   push:
     branches: [release-prep/atomic-cutover-20261224]
@@ -19,7 +19,7 @@ jobs:
           node-version: '22'
       - name: Install pinned in-memory PostgreSQL
         run: npm install --prefix "$RUNNER_TEMP/banana-db-test" --ignore-scripts --no-save --no-package-lock @electric-sql/pglite@0.3.14
-      - name: Rehearse rollback and atomic migration hold
+      - name: Verify temporary Storage barrier and production-shaped atomic cutover
         env:
           BANAN_PGLITE_MODULE: ${{ runner.temp }}/banana-db-test/node_modules/@electric-sql/pglite
         run: node tests/atomic-cutover-fixture-db.cjs
