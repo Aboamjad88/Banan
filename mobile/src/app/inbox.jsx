@@ -4,8 +4,10 @@ import { Link, router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { backend, backendUrl } from '../backend';
+import { ProfileAvatar } from '../ProfileAvatar';
+import { profilePictures } from '../profilePicture';
 import { signListingPhotos } from '../listingApi';
-import { filterInboxThreads, messageTime, peerInitial } from '../chatPresentation';
+import { filterInboxThreads, messageTime } from '../chatPresentation';
 import { useSession } from '../useSession';
 import { useUnreadMessages } from '../useUnreadMessages';
 import { UnreadBadge } from '../UnreadBadge';
@@ -61,7 +63,7 @@ function InboxNav({ count = 0 }) {
 /** @param {{userId: string}} props */
 function Threads({ userId }) {
   const unread = useUnreadMessages(userId, 'inbox');
-  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string, peerName?: string}[]} */ ([]));
+  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string, peerName?: string, peerPhoto?: string}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
   const [request, setRequest] = useState(0);
   const [query, setQuery] = useState('');
@@ -120,6 +122,14 @@ function Threads({ userId }) {
             return { ...thread, peerName: peer ? peerNames.get(peer) || undefined : undefined };
           }));
         } catch { /* A missing public name never blocks a thread. */ }
+        // Approved profile thumbnails never block the authorized inbox.
+        void (async () => {
+          try {
+            const byChat = new Map(rows.map(row => [row.id, row.buyer_id === userId ? row.seller_id : row.buyer_id]));
+            const pictures = await profilePictures(client, [...byChat.values()]);
+            if (valid()) setItems(previous => previous.map(thread => ({ ...thread, peerPhoto: pictures.get(byChat.get(thread.id))?.uri })));
+          } catch { /* Retain initials. */ }
+        })();
         // Covers are optional and must never delay or prevent opening a conversation.
         try {
           const visibleIds = [...names.keys()];
@@ -168,7 +178,7 @@ function Threads({ userId }) {
       <Pressable accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/chat/[id]', params: { id: item.id } }); }}
         style={({ pressed }) => [styles.card, styles.thread, unread.byChat[item.id] > 0 && styles.unreadCard, pressed && styles.pressed]}>
         <View style={styles.avatar}>
-          {item.peerName ? <Text style={styles.initial}>{peerInitial(item.peerName)}</Text> : <SymbolView name={{ ios: 'person.fill', android: 'person', web: 'person' }} size={24} tintColor="#184b35" />}
+          <ProfileAvatar uri={item.peerPhoto} name={item.peerName} />
         </View>
         <View style={styles.threadText}>
           <Text style={styles.title} numberOfLines={1}>{item.peerName || item.title}</Text>
