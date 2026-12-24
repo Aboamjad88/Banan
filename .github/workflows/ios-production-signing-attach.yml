@@ -1,0 +1,72 @@
+name: Attach exact production iOS profile to Expo
+on:
+  push:
+    branches: [release-prep/ios-production-signing-attach-20261224]
+    paths: ['.github/workflows/ios-production-signing-attach.yml']
+permissions: {}
+jobs:
+  attach:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/ios-production-signing-attach-20261224'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify and associate existing production provisioning profile and certificate
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          BANANA_PRODUCTION_IOS_PROFILE_TEMP: ${{ secrets.BANANA_PRODUCTION_IOS_PROFILE_TEMP }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          const accountName='aboamjad';
+          const projectFullName='@aboamjad/banana-marketplace';
+          const expectedProject='0b642f87-9adb-4b60-a27d-0a4ac543adbb';
+          const production='com.bananamarketplace.app';
+          const staging='com.bananamarketplace.app.staging';
+          const expectedTeam='9W4A6GZUKJ';
+          const expectedSerial='57D7E7F523CD31410398079E46BC635F';
+          const expectedSha='b2bb40826ed33815b7576a60032fc0da87efb183eef1226adb028c3986fde3f6';
+          const token=process.env.EXPO_TOKEN;
+          const profile=process.env.BANANA_PRODUCTION_IOS_PROFILE_TEMP;
+          let phase='input validation';
+          function requireCheck(ok) { if(!ok) throw Error('check failed'); }
+          async function gql(operation,variables={}) {
+           const response=await fetch('https://api.expo.dev/graphql',{method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query:operation,variables})});
+           requireCheck(response.ok);const body=await response.json();requireCheck(!body.errors?.length&&!!body.data);return body.data;
+          }
+          async function appIdentifier(bundleIdentifier){return (await gql(`query AppIdentifier($accountName:String!,$bundleIdentifier:String!){account{byName(accountName:$accountName){id name appleAppIdentifiers(bundleIdentifier:$bundleIdentifier){id bundleIdentifier}}}}`,{accountName,bundleIdentifier})).account.byName;}
+          async function credentials(appleAppIdentifierId){return (await gql(`query SigningMetadata($projectFullName:String!,$appleAppIdentifierId:String!,$iosDistributionType:IosDistributionType!){app{byFullName(fullName:$projectFullName){id ownerAccount{name} iosAppCredentials(filter:{appleAppIdentifierId:$appleAppIdentifierId}){id appleAppIdentifier{bundleIdentifier} iosAppBuildCredentialsList(filter:{iosDistributionType:$iosDistributionType}){id iosDistributionType distributionCertificate{id serialNumber validityNotBefore validityNotAfter appleTeam{id appleTeamIdentifier}} provisioningProfile{id expiration status appleAppIdentifier{bundleIdentifier} appleTeam{id appleTeamIdentifier}}}}}}}`,{projectFullName,appleAppIdentifierId,iosDistributionType:'APP_STORE'})).app.byFullName;}
+          function exactBuild(app,bundle){requireCheck(app.id===expectedProject&&app.ownerAccount.name===accountName&&app.iosAppCredentials.length===1);const row=app.iosAppCredentials[0];requireCheck(row.appleAppIdentifier.bundleIdentifier===bundle&&row.iosAppBuildCredentialsList.length===1);const b=row.iosAppBuildCredentialsList[0];requireCheck(b.iosDistributionType==='APP_STORE'&&b.distributionCertificate&&b.provisioningProfile);return b;}
+          function validTime(v){return Number.isFinite(Date.parse(v))&&Date.parse(v)>Date.now();}
+          try {
+           requireCheck(token&&profile&&/^[A-Za-z0-9+/]+={0,2}$/.test(profile));
+           requireCheck(createHash('sha256').update(Buffer.from(profile,'base64')).digest('hex')===expectedSha);
+           phase='read-only owner, staging, and absence preflight';
+           requireCheck((await gql('query Owner{meActor{... on UserActor{username}}}')).meActor.username===accountName);
+           const st=await appIdentifier(staging), prod=await appIdentifier(production);
+           requireCheck(st.id===prod.id&&st.name===accountName&&prod.name===accountName&&st.appleAppIdentifiers.length===1&&st.appleAppIdentifiers[0].bundleIdentifier===staging&&prod.appleAppIdentifiers.length===0);
+           const stagingIdentifierId=st.appleAppIdentifiers[0].id;
+           const before=exactBuild(await credentials(stagingIdentifierId),staging);
+           const cert=before.distributionCertificate,team=before.provisioningProfile.appleTeam;
+           requireCheck(cert.serialNumber.toUpperCase()===expectedSerial && validTime(cert.validityNotAfter)&&Date.parse(cert.validityNotBefore)<=Date.now());
+           requireCheck(team?.appleTeamIdentifier===expectedTeam&&validTime(before.provisioningProfile.expiration)&&/^(ACTIVE|VALID)$/i.test(before.provisioningProfile.status));
+           requireCheck(!cert.appleTeam||cert.appleTeam.appleTeamIdentifier===expectedTeam);
+           console.log('Read-only preflight passed: owner, exact project, production absent, existing staging certificate and Apple team correct, profile digest exact.');
+           phase='register production Expo identifier';
+           const identifier=(await gql(`mutation CreateAppleAppIdentifierMutation($appleAppIdentifierInput:AppleAppIdentifierInput!,$accountId:ID!){appleAppIdentifier{createAppleAppIdentifier(appleAppIdentifierInput:$appleAppIdentifierInput,accountId:$accountId){id bundleIdentifier}}}`,{appleAppIdentifierInput:{bundleIdentifier:production,appleTeamId:team.id},accountId:prod.id})).appleAppIdentifier.createAppleAppIdentifier;
+           requireCheck(identifier.id&&identifier.bundleIdentifier===production);console.log('Production identifier created.');
+           phase='import exact Apple provisioning profile';
+           const provision=(await gql(`mutation CreateAppleProvisioningProfileMutation($appleProvisioningProfileInput:AppleProvisioningProfileInput!,$accountId:ID!,$appleAppIdentifierId:ID!){appleProvisioningProfile{createAppleProvisioningProfile(appleProvisioningProfileInput:$appleProvisioningProfileInput,accountId:$accountId,appleAppIdentifierId:$appleAppIdentifierId){id expiration status appleAppIdentifier{bundleIdentifier} appleTeam{id appleTeamIdentifier}}}}`,{appleProvisioningProfileInput:{appleProvisioningProfile:profile,developerPortalIdentifier:'SA964D4ZX3'},accountId:prod.id,appleAppIdentifierId:identifier.id})).appleProvisioningProfile.createAppleProvisioningProfile;
+           requireCheck(provision.id&&provision.appleAppIdentifier.bundleIdentifier===production&&provision.appleTeam.appleTeamIdentifier===expectedTeam&&validTime(provision.expiration)&&/^(ACTIVE|VALID)$/i.test(provision.status));console.log('Exact production Apple profile imported.');
+           phase='create production application credentials';
+           const appCredentials=(await gql(`mutation CreateIosAppCredentialsMutation($iosAppCredentialsInput:IosAppCredentialsInput!,$appId:ID!,$appleAppIdentifierId:ID!){iosAppCredentials{createIosAppCredentials(iosAppCredentialsInput:$iosAppCredentialsInput,appId:$appId,appleAppIdentifierId:$appleAppIdentifierId){id appleAppIdentifier{bundleIdentifier}}}}`,{iosAppCredentialsInput:{appleTeamId:team.id},appId:expectedProject,appleAppIdentifierId:identifier.id})).iosAppCredentials.createIosAppCredentials;
+           requireCheck(appCredentials.id&&appCredentials.appleAppIdentifier.bundleIdentifier===production);console.log('Production app credentials container created.');
+           phase='associate existing certificate and exact production profile';
+           const build=(await gql(`mutation CreateIosAppBuildCredentialsMutation($iosAppBuildCredentialsInput:IosAppBuildCredentialsInput!,$iosAppCredentialsId:ID!){iosAppBuildCredentials{createIosAppBuildCredentials(iosAppBuildCredentialsInput:$iosAppBuildCredentialsInput,iosAppCredentialsId:$iosAppCredentialsId){id iosDistributionType distributionCertificate{id} provisioningProfile{id}}}}`,{iosAppBuildCredentialsInput:{distributionCertificateId:cert.id,provisioningProfileId:provision.id,iosDistributionType:'APP_STORE'},iosAppCredentialsId:appCredentials.id})).iosAppBuildCredentials.createIosAppBuildCredentials;
+           requireCheck(build.id&&build.iosDistributionType==='APP_STORE'&&build.distributionCertificate.id===cert.id&&build.provisioningProfile.id===provision.id);console.log('Production App Store credentials attached; existing certificate reused.');
+           phase='independent post-write verification';
+           const after=exactBuild(await credentials(identifier.id),production),stagingAfter=exactBuild(await credentials(stagingIdentifierId),staging);
+           requireCheck(after.id===build.id&&after.distributionCertificate.id===cert.id&&after.provisioningProfile.id===provision.id&&after.provisioningProfile.appleAppIdentifier.bundleIdentifier===production&&after.provisioningProfile.appleTeam.appleTeamIdentifier===expectedTeam&&validTime(after.provisioningProfile.expiration)&&/^(ACTIVE|VALID)$/i.test(after.provisioningProfile.status));
+           requireCheck(JSON.stringify(stagingAfter)===JSON.stringify(before));
+           console.log('PASS: exact production App Store signing record, valid profile, reused certificate, staging unchanged. No build/submission requested.');
+          } catch { console.log('STOP at '+phase+'. Do not rerun or overwrite any partial production record; inspect read-only first. No raw response or secrets logged.');process.exitCode=1; }
+          NODE
