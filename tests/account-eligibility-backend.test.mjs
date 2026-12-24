@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const migration = readFileSync(new URL('../supabase/migrations/20261216000000_account_age_terms_backend_gate.sql', import.meta.url), 'utf8');
 const mobile = readFileSync(new URL('../mobile/src/app/rules.jsx', import.meta.url), 'utf8');
+const acceptance = readFileSync(new URL('../mobile/src/rulesAcceptance.js', import.meta.url), 'utf8');
 const web = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('database-owned eligibility acceptance is required by the server-side marketplace rules gate', () => {
@@ -21,11 +22,12 @@ test('database-owned eligibility acceptance is required by the server-side marke
 
 test('mobile and web request a signed-in age and legal-capacity attestation before marketplace rules acceptance', () => {
   assert.match(mobile, /accessibilityRole="checkbox"/);
-  assert.match(mobile, /eligibilityAccepted/);
-  assert.match(mobile, /banana_accept_account_eligibility/);
-  assert.match(mobile, /p_age_confirmed: true/);
-  assert.match(mobile, /p_capacity_confirmed: true/);
-  assert.match(mobile, /banana_accept_marketplace_rules/);
+  assert.match(mobile, /session \? <RulesConsent key=\{session\.user\.id\}/);
+  assert.match(mobile, /saved\?\.legal === true \|\| confirmed/);
+  assert.match(mobile, /!saved \|\| !checked/);
+  assert.match(mobile, /saveRulesAcceptance\(createRulesAcceptanceClient\(token\), saved\.legal, checked\)/);
+  assert.match(acceptance, /if \(!confirmed\) throw/);
+  assert.match(acceptance, /banana_accept_account_eligibility[\s\S]*p_age_confirmed: true[\s\S]*p_capacity_confirmed: true[\s\S]*legal\.data !== true[\s\S]*banana_accept_marketplace_rules/);
   assert.match(web, /banana_account_eligibility_accepted/);
   assert.match(web, /banana_accept_account_eligibility/);
   assert.match(web, /p_age_confirmed:true,p_capacity_confirmed:true/);
