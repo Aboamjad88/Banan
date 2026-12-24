@@ -35,6 +35,17 @@ export function createChatSafetyClient(token) {
   });
 }
 
+/** Private rules status/read and explicit acceptance only, bound to the initiating account.
+ * @param {string} token
+ */
+export function createRulesAcceptanceClient(token) {
+  if (!url || !key || !token) throw new Error('Rules session unavailable');
+  return createClient(url, key, {
+    accessToken: async () => token,
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+}
+
 /**
  * @typedef {object} Listing
  * @property {string} id
