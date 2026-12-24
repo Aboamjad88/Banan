@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const configure = require('../mobile/app.config.js');
 const base = require('../mobile/app.json').expo;
 const manifest = require('../mobile/config/ios-privacy-manifest.json');
+const productionDraft = require('../release/ios-production-privacy-manifest-draft.json');
 
 function withEnvironment(values, action) {
   const old = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
@@ -61,8 +62,10 @@ const offlineProduction = {
 test('offline production preflight generates provisional privacy manifest with production identity', () => {
   withEnvironment(offlineProduction, () => {
     const result = configure({ config: base });
-    assert.deepEqual(result.ios.privacyManifests, manifest);
-    assert.notEqual(result.ios.privacyManifests, manifest);
+    assert.deepEqual(result.ios.privacyManifests, productionDraft);
+    assert.notEqual(result.ios.privacyManifests, productionDraft);
+    assert.equal(result.ios.privacyManifests.NSPrivacyCollectedDataTypes.length, 13);
+    assert.equal(manifest.NSPrivacyCollectedDataTypes.length, 8);
     assert.equal(result.ios.bundleIdentifier, 'com.bananamarketplace.app');
     assert.equal(result.scheme, 'bananamarket');
     assert.equal(base.ios.privacyManifests, undefined);
