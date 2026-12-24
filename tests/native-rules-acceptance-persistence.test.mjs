@@ -45,3 +45,24 @@ test('failed eligibility stops before rules and failed rules is not success', as
   assert.equal(calls.length,1);
   await assert.rejects(saveRulesAcceptance(stub([ok(false)]).client,true,true));
 });
+
+test('a failed rules save can recover without rewriting stored eligibility', async () => {
+  const first = stub([ok(true), {data: null, error: new Error('offline')}]);
+  await assert.rejects(saveRulesAcceptance(first.client, false, true));
+  const second = stub([ok(true), ok(false), ok(true)]);
+  const saved = await readRulesAcceptance(second.client);
+  await saveRulesAcceptance(second.client, saved.legal, true);
+  assert.deepEqual(second.calls.map(c => c[0]), [
+    'banana_account_eligibility_accepted',
+    'banana_marketplace_rules_accepted',
+    'banana_accept_marketplace_rules',
+  ]);
+});
+test('different account clients never share the stored acceptance result', async () => {
+  const accepted = stub([ok(true), ok(true)]);
+  const fresh = stub([ok(false), ok(false)]);
+  const results = await Promise.all([readRulesAcceptance(accepted.client), readRulesAcceptance(fresh.client)]);
+  assert.deepEqual(results, [{legal:true,rules:true}, {legal:false,rules:false}]);
+  assert.equal(accepted.calls.length, 2);
+  assert.equal(fresh.calls.length, 2);
+});
