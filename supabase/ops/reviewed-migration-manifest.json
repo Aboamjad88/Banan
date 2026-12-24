@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "d8cfcd0a408e41a9ec5427a0667c60baf0027173",
+  "sourceCommit": "4f57ddaad47c8d23ae4dcf7533b35fee9d9621e0",
   "files": [
     {
       "file": "20261202063415_report_moderation.sql",
@@ -92,6 +92,10 @@
     {
       "file": "20261223044153_unread_message_counts.sql",
       "blob": "4a8e61bd7340f7f14911a5383477a0c51d4bee73"
+    },
+    {
+      "file": "20261224011619_fix_listing_review_owner_variable.sql",
+      "blob": "23d3f962acbb1e569dc40545d29a646489d24e7f"
     }
   ]
 }
