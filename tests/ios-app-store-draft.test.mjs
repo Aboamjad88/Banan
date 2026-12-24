@@ -60,3 +60,15 @@ test('store copy describes city filters and approval accurately', () => {
   assert.doesNotMatch(metadata.promotionalText, /near you/i);
   assert.match(metadata.reviewerNotesDraft, /second dedicated account/);
 });
+
+
+test('Build 33 draft covers optional profile photos without claiming identity verification', () => {
+  const privacy = readFileSync(new URL('../docs/store-privacy-disclosures.md', import.meta.url), 'utf8');
+  assert.match(metadata.description, /optional profile picture/);
+  assert.match(metadata.reviewerNotesDraft, /not identity or age verification/);
+  assert.match(metadata.reviewerNotesDraft, /fictional non-personal image/);
+  assert.match(metadata.reviewerNotesDraft, /Do not use actual personal photographs/);
+  assert.match(privacy, /Optional profile photo, review state and revision/);
+  assert.match(privacy, /optional reviewed profile-photo thumbnails/);
+  assert.match(privacy, /not verified production practice/);
+});
