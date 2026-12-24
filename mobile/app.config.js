@@ -21,7 +21,10 @@ module.exports = ({ config }) => {
         config.scheme !== 'bananamarket') {
       throw new Error('Production preflight requires offline CI, production identity and dummy credentials');
     }
-    return { ...config, ios: { ...config.ios, privacyManifests: structuredClone(iosPrivacyManifest) } };
+    // This production-specific declaration is still a draft. Only dummy-backend
+    // offline evaluation may use it until the real signing interlock is cleared.
+    const productionPrivacyDraft = require('../release/ios-production-privacy-manifest-draft.json');
+    return { ...config, ios: { ...config.ios, privacyManifests: structuredClone(productionPrivacyDraft) } };
   }
   const staging = process.env.EXPO_PUBLIC_SUPABASE_URL === testUrl;
   const testflight = profile === 'ios-testflight' || process.env.BANANA_TESTFLIGHT_TARGET === 'true';
