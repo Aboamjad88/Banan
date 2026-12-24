@@ -1,0 +1,60 @@
+name: Verify production privacy manifest with iOS CocoaPods (unsigned)
+on:
+  push:
+    branches: [release-prep/ios-production-native-privacy-20261224]
+    paths: ['.github/workflows/ios-production-native-privacy.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/ios-production-native-privacy-20261224'
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      CI: '1'
+      EXPO_OFFLINE: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EAS_BUILD_PROFILE: production
+      BANANA_IOS_PRODUCTION_PREFLIGHT: 'true'
+      EXPO_PUBLIC_SUPABASE_URL: https://banana-offline-production.invalid
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
+      EXPO_PUBLIC_PHONE_AUTH_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Locked dependencies and unsigned source generation
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          xcodebuild -version
+          ./node_modules/.bin/expo prebuild --no-install --platform ios
+          python3 scripts/verify_generated_ios.py ios --production
+      - name: Install pods to aggregate SDK privacy declarations (no signing)
+        run: pod install --project-directory=ios
+      - name: Verify aggregate production draft and SDK required reasons
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_generated_ios.py ios --production
+          python3 - <<'PY'
+          import json, plistlib
+          from pathlib import Path
+          candidates = list(Path('ios').glob('*/PrivacyInfo.xcprivacy'))
+          assert len(candidates) == 1
+          m = plistlib.loads(candidates[0].read_bytes())
+          draft = json.loads(Path('../release/ios-production-privacy-manifest-draft.json').read_text())
+          assert m['NSPrivacyCollectedDataTypes'] == draft['NSPrivacyCollectedDataTypes']
+          assert m['NSPrivacyTracking'] is False and not m.get('NSPrivacyTrackingDomains')
+          reasons = {x['NSPrivacyAccessedAPIType']: set(x['NSPrivacyAccessedAPITypeReasons']) for x in m.get('NSPrivacyAccessedAPITypes', [])}
+          core = {'NSPrivacyAccessedAPICategoryFileTimestamp': {'C617.1'}, 'NSPrivacyAccessedAPICategoryUserDefaults': {'CA92.1'}, 'NSPrivacyAccessedAPICategorySystemBootTime': {'35F9.1'}}
+          assert all(vals <= reasons.get(key,set()) for key,vals in core.items()), 'Missing expected RN core required reasons after aggregation'
+          print('Production draft: 13 expected data categories, tracking false in manifest; core required reasons present.')
+          for name, vals in sorted(reasons.items()): print(name, ','.join(sorted(vals)))
+          print('Unsigned CocoaPods privacy aggregation verified; no signed IPA, actual binary or final Apple privacy declaration certified.')
+          PY
