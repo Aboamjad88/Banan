@@ -40,9 +40,12 @@ async function run() {
     await db.exec(readFileSync(join(__dirname, 'fixtures/banana-test-schema.sql'), 'utf8'));
     await db.exec(`
       alter table public.listings drop column hidden;
-      alter publication supabase_realtime add table public.listings;
+      alter publication supabase_realtime add table public.chats, public.listing_photos, public.listings, public.messages, public.profiles;
       update storage.buckets set public = true where id = 'photos';
-      create policy fixture_legacy_read on storage.objects for select to authenticated using (bucket_id = 'photos');
+      create policy fixture_legacy_read on storage.objects for select to authenticated using (bucket_id = 'photos' and split_part(name,'/',1) = auth.uid()::text);
+      create policy fixture_legacy_insert on storage.objects for insert to authenticated with check (bucket_id = 'photos' and split_part(name,'/',1) = auth.uid()::text);
+      create policy fixture_legacy_update on storage.objects for update to authenticated using (bucket_id = 'photos' and split_part(name,'/',1) = auth.uid()::text) with check (bucket_id = 'photos' and split_part(name,'/',1) = auth.uid()::text);
+      create policy fixture_legacy_delete on storage.objects for delete to authenticated using (bucket_id = 'photos' and split_part(name,'/',1) = auth.uid()::text);
     `);
     assert.deepEqual(await checkPrerequisites(), { visibility: false, publication: false, privateBucket: false });
 
@@ -56,6 +59,26 @@ async function run() {
     await query('insert into public.chats(id,listing_id,buyer_id,seller_id) values ($1,$2,$3,$4)', [chat,listing,buyer,seller]);
     await query("insert into public.messages(id,chat_id,sender_id,body) values ($1,$2,$3,'Fixture message')", [message,chat,buyer]);
     const original = await snapshot();
+    const publication = async () => (await query("select tablename from pg_publication_tables where schemaname='public' and pubname='supabase_realtime' order by tablename")).map(r=>r.tablename);
+    const legacyPublication = ['chats','listing_photos','listings','messages','profiles'];
+    assert.deepEqual(await publication(),legacyPublication);
+    // Role-scoped temporary storage barrier, distinct from public URL privacy.
+    // Prove that even the legacy owner cannot read, replace or delete a photo,
+    // and cannot upload a new one. No real service or data is contacted.
+    const guardSql=readFileSync(join(__dirname,'../supabase/ops/storage-maintenance-guard.sql'),'utf8');
+    const releaseSql=readFileSync(join(__dirname,'../supabase/ops/storage-maintenance-release.sql'),'utf8');
+    await db.exec("set role authenticated; set request.jwt.claim.sub = '"+seller+"'");
+    assert.equal((await query("select name from storage.objects where bucket_id='photos'")).length,1);
+    await db.exec("reset role");
+    await db.exec(guardSql);
+    await db.exec("set role authenticated; set request.jwt.claim.sub = '"+seller+"'");
+    assert.deepEqual(await query("select name from storage.objects where bucket_id='photos'"),[]);
+    assert.deepEqual(await query("update storage.objects set name=name where bucket_id='photos' returning name"),[]);
+    assert.deepEqual(await query("delete from storage.objects where bucket_id='photos' returning name"),[]);
+    await assert.rejects(query("insert into storage.objects(bucket_id,name) values('photos',$1)",[seller+'/fictional.jpg']),{code:'42501'});
+    await db.exec("reset role");
+    assert.deepEqual(await snapshot(),original);
+    console.log('PASS: temporary restrictive storage guard blocks legacy owner reads, inserts, replacements and deletions without changing any original fixture rows.');
 
 
     // EXACT reviewed migration bytes; only their standalone outer wrappers may
@@ -91,7 +114,7 @@ async function run() {
       // not an assertion that these statements are appropriate for production.
       await db.exec(`
         alter table public.listings add column hidden boolean not null default false;
-        alter publication supabase_realtime drop table public.listings;
+        alter publication supabase_realtime drop table public.listing_photos, public.listings, public.profiles;
         update storage.buckets set public = false where id = 'photos';
       `);
       await db.exec('create temporary table banana_legacy_hold_manifest(listing_id uuid primary key,seller_id uuid) on commit drop');
@@ -108,6 +131,7 @@ async function run() {
     await db.exec('rollback');
     assert.deepEqual(await snapshot(),original);
     assert.deepEqual(await checkPrerequisites(),{visibility:false,publication:false,privateBucket:false});
+    assert.deepEqual(await publication(),legacyPublication);
     assert.deepEqual(await query("select to_regclass('public.banana_message_reads') is null as reads_absent, to_regclass('banana_private.listing_review_decisions') is null as decisions_absent"),[{reads_absent:true,decisions_absent:true}]);
     assert.deepEqual(await query("select to_regclass('pg_temp.banana_legacy_hold_manifest') is null as cleared"),[{cleared:true}]);
     console.log('PASS: late manifest rejection rolled back all 25 migrations and fixture normalization.');
@@ -117,6 +141,11 @@ async function run() {
     await db.exec('commit');
     assert.deepEqual(await snapshot(),original);
     assert.deepEqual(await checkPrerequisites(),{visibility:true,publication:true,privateBucket:true});
+    assert.deepEqual(await publication(),['chats','messages']);
+    await db.exec(releaseSql);
+    assert.deepEqual(await snapshot(),original);
+    assert.deepEqual(await query("select not exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='banana_cutover_storage_hold') as removed"),[{removed:true}]);
+    console.log('PASS: exact five-table legacy publication normalized to chats/messages; temporary storage guard removed only after private bucket and candidate policies verified.');
     assert.deepEqual(await query("select to_regclass('pg_temp.banana_legacy_hold_manifest') is null as cleared"),[{cleared:true}]);
     await db.exec("set role anon; set request.jwt.claim.sub = ''");
     assert.deepEqual(await query('select id from public.listings'),[]);
