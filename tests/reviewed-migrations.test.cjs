@@ -36,3 +36,12 @@ test('reject ambiguous baseline and malformed manifest',t=>{
   const {dir,manifest}=fixture(t);assert.throws(()=>verify(manifest,dir,[],'auto'));
   assert.throws(()=>verify({...manifest,files:[...manifest.files].reverse()},dir,[],'legacy-empty'));
 });
+
+test('checked-out candidate SQL inventory matches reviewed manifest exactly',()=>{
+  const directory=path.resolve(__dirname,'../supabase/migrations');
+  const manifest=require('../supabase/ops/reviewed-migration-manifest.json');
+  const fixtureHistory=manifest.files.map(entry=>entry.file.slice(0,14));
+  const result=verify(manifest,directory,fixtureHistory,'candidate-complete');
+  assert.equal(result.reviewedFiles,23);
+  assert.equal(result.authorizedToApply,false);
+});
