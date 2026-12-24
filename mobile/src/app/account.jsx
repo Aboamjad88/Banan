@@ -12,6 +12,7 @@ import { useSession } from '../useSession';
 import { registrationAcceptance } from '../registrationEligibility';
 import { accountAuthFailureMessage, RESET_REQUEST_NOTICE } from '../accountAuthFeedback';
 import { phoneAuthEnabled } from '../phoneAuth';
+import { ProfilePictureEditor } from '../ProfilePictureEditor';
 import { PhoneAuth } from '../PhoneAuth';
 
 const emailRedirect = Linking.createURL('account');
@@ -311,9 +312,10 @@ function SellerProfile({ userId }) {
     {state === 'loading' ? <Text>Loading profile…</Text> : state === 'error' ?
       <Button title="Could not load profile. Retry" onPress={() => { setState('loading'); setRequest(value => value + 1); }} /> : !editing ? <>
         <View style={styles.profileHeader}>
-          <View style={styles.avatar}><Text style={styles.initial}>{name.trim().slice(0, 1).toUpperCase() || '?'}</Text></View>
+          
           <View style={styles.profileCopy}><Text style={styles.sectionTitle}>{name}</Text><Text style={styles.muted}>{city} · Seller profile</Text></View>
         </View>
+        <ProfilePictureEditor userId={userId} name={name} />
         <Button title="Edit seller profile" onPress={() => { setEditing(true); setNotice(''); }} />
       </> : <>
         <Text style={styles.sectionTitle}>Public seller profile</Text>
