@@ -1,0 +1,69 @@
+name: One controlled production email delivery check
+on:
+  push:
+    branches: [release-prep/production-signup-mail-fixture-20261224]
+    paths: ['.github/workflows/production-signup-mail-fixture.yml']
+permissions: {}
+concurrency:
+  group: banana-one-controlled-production-mail-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'Aboamjad88/Banan' && github.actor == 'Aboamjad88' && github.run_attempt == 1 && github.ref == 'refs/heads/release-prep/production-signup-mail-fixture-20261224' && github.event.head_commit.message == 'Run one authorized synthetic production email delivery check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      PUBLIC_SUPABASE_KEY: sb_publishable_Wqpz0eG907sFI3ev4_0IWg_pMxSHBcp
+    steps:
+      - name: One marked synthetic signup request; no credential output
+        run: |
+          python3 - <<'PY'
+          import base64,datetime,hashlib,json,os,re,secrets,urllib.error,urllib.parse,urllib.request,uuid
+          assert os.environ['GITHUB_REPOSITORY'] == 'Aboamjad88/Banan'
+          assert os.environ['GITHUB_REF'] == 'refs/heads/release-prep/production-signup-mail-fixture-20261224'
+          assert os.environ['GITHUB_RUN_ATTEMPT'] == '1' and os.environ['GITHUB_EVENT_NAME'] == 'push'
+          run_id = os.environ['GITHUB_RUN_ID']
+          assert run_id.isdigit()
+          key = os.environ['PUBLIC_SUPABASE_KEY']
+          assert key.startswith('sb_publishable_') and len(key) < 200
+          local_part = 'bananamarketplace015'
+          marker = 'banana-release-mail-check-' + run_id
+          email = local_part + '+prodmailtest-' + run_id + '-' + secrets.token_hex(6) + '@gmail.com'
+          password = 'Aa1!' + secrets.token_urlsafe(36)
+          verifier = secrets.token_urlsafe(40)
+          challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
+          now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')
+          metadata = {'minimum_age_confirmed': True, 'legal_capacity_confirmed': True, 'minimum_age_confirmed_at': now, 'terms_version_accepted': '2026-12-15', 'privacy_notice_version_acknowledged': '2026-12-15', 'banana_release_email_test': marker, 'synthetic_fixture_only': True}
+          body = json.dumps({'email':email,'password':password,'data':metadata,'code_challenge':challenge,'code_challenge_method':'s256'}).encode()
+          origin = 'https://htmxeutnqgrzzrwchbpp.supabase.co'
+          target = origin + '/auth/v1/signup?' + urllib.parse.urlencode({'redirect_to':'bananamarket://account'})
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs): return None
+          opener = urllib.request.build_opener(NoRedirect())
+          request = urllib.request.Request(target, data=body, headers={'Content-Type':'application/json','apikey':key,'User-Agent':'BananaReleaseControlledEmailCheck/1'}, method='POST')
+          print('Synthetic fixture marker: ' + marker, flush=True)
+          try:
+              with opener.open(request, timeout=25) as response:
+                  status = response.status; raw = response.read(65536)
+          except urllib.error.HTTPError as exc:
+              print('Signup HTTP status: ' + str(exc.code), flush=True)
+              try:
+                  err=json.loads(exc.read(65536)); code=err.get('error_code', err.get('code', 'unknown'))
+                  if isinstance(code,str) and re.fullmatch(r'[a-zA-Z0-9_]{1,80}',code): print('Provider error code: '+code)
+              except Exception: pass
+              raise SystemExit(1)
+          except Exception as exc:
+              print('Signup request transport failure: ' + type(exc).__name__, flush=True); raise SystemExit(1)
+          print('Signup HTTP status: ' + str(status), flush=True)
+          data = json.loads(raw)
+          user = data.get('user', data)
+          uid = str(user.get('id','')) if isinstance(user,dict) else ''
+          try: uuid.UUID(uid)
+          except ValueError: raise SystemExit('No valid response user ID; inspect fixture marker privately')
+          session_present = bool(data.get('session') or data.get('access_token') or data.get('refresh_token'))
+          print('Response UUID: '+uid,flush=True)
+          print('Session returned: ' + str(session_present).lower(),flush=True)
+          print('Confirmation pending: ' + str(not user.get('email_confirmed_at')).lower(),flush=True)
+          if session_present or user.get('email_confirmed_at'): raise SystemExit('Unexpected authenticated response; stop and clean fixture')
+          print('Signup accepted; actual inbox delivery requires independent verification. No link opened or customer credentials used.',flush=True)
+          PY
