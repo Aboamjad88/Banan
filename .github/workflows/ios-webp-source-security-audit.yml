@@ -1,0 +1,70 @@
+name: Verify corrected iOS image dependency (unsigned)
+on:
+  push:
+    branches: [release-prep/ios-webp-source-security-20261226]
+    paths: ['.github/workflows/ios-webp-source-security-audit.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/ios-webp-source-security-20261226'
+    runs-on: macos-26
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      CI: '1'
+      EXPO_OFFLINE: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EAS_BUILD_PROFILE: production
+      BANANA_IOS_PRODUCTION_PREFLIGHT: 'true'
+      EXPO_PUBLIC_SUPABASE_URL: https://banana-offline-production.invalid
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
+      EXPO_PUBLIC_PHONE_AUTH_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Locked dependencies and unsigned source generation
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          xcodebuild -version
+          python3 -m unittest discover -s ../tests -p test_verify_ios_image_dependency.py
+          ./node_modules/.bin/expo prebuild --no-install --platform ios
+          python3 scripts/verify_generated_ios.py ios --production
+      - name: Install and verify exact source image pods
+        run: |
+          set -euo pipefail
+          pod install --project-directory=ios
+          python3 ../release/verify_ios_image_dependency.py .
+          python3 scripts/verify_generated_ios.py ios --production
+      - name: Compile unsigned iPhone device Release with dummy backend
+        run: |
+          set -euo pipefail
+          xcodebuild -quiet -workspace ios/BananaMarketplace.xcworkspace -scheme BananaMarketplace -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/banana-unsigned-ios" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Inspect unsigned device app without publishing artifacts
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/banana-unsigned-ios/Build/Products/Release-iphoneos/BananaMarketplace.app"
+          test -f "$APP/BananaMarketplace"
+          file "$APP/BananaMarketplace"
+          python3 - "$APP" <<'PY'
+          import pathlib, plistlib, sys
+          app = pathlib.Path(sys.argv[1])
+          info = plistlib.loads((app / 'Info.plist').read_bytes())
+          assert info['CFBundleIdentifier'] == 'com.bananamarketplace.app'
+          assert not (app / 'embedded.mobileprovision').exists()
+          old = {'ExpoImageManipulator.framework', 'SDWebImage.framework', 'SDWebImageWebPCoder.framework'}
+          assert not any(p.name in old for p in app.rglob('*.framework')), 'Unexpected precompiled-image framework name remains in device app; inspect provenance'
+          manifests = sorted(app.rglob('PrivacyInfo.xcprivacy'))
+          assert manifests, 'Missing app privacy manifests'
+          for manifest in manifests:
+              m = plistlib.loads(manifest.read_bytes())
+              print('Manifest:', manifest.relative_to(app), 'accessed APIs:', [x['NSPrivacyAccessedAPIType'] for x in m.get('NSPrivacyAccessedAPITypes', [])])
+          print('Unsigned device Release compiled; final signed IPA verification and approval remain separate.')
+          PY
