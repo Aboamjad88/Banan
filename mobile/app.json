@@ -21,6 +21,7 @@
         }
       ],
       "./config/with-ios-image-pod-pins.cjs",
+      "./config/with-ios-notice-review.cjs",
       [
         "expo-image-picker",
         {

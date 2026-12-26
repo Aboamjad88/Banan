@@ -1,0 +1,522 @@
+{
+  "review_only": true,
+  "source_documents": {
+    "root_review_git_blob": "c0a72186fa21df178d72b9da6ac4af0f6e568ee7",
+    "image_review_git_blob": "6178bbb0e83e5530e7daedc375789d1312b43a6d"
+  },
+  "candidate_sha256": "434a25425d1109c1914e113c9c04f76c407eed10ce6dc58275d46849838f52be",
+  "notice_blocks": 47,
+  "mapped_js_package_paths_checked": 56,
+  "source_notice_byte_spans": [
+    {
+      "number": 1,
+      "components": [
+        "node_modules/@radix-ui/react-compose-refs 1.1.7 / LICENSE",
+        "node_modules/@radix-ui/react-slot 1.5.4 / LICENSE",
+        "node_modules/@radix-ui/utils 0.0.6 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "start_byte": 906,
+      "end_byte_exclusive": 1969
+    },
+    {
+      "number": 2,
+      "components": [
+        "node_modules/react-freeze 1.0.4 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "19ba4296d3501ae3a71920bc9872a5c50ce94105bbf4c2a21d5172658cedd6ae",
+      "start_byte": 2158,
+      "end_byte_exclusive": 3241
+    },
+    {
+      "number": 3,
+      "components": [
+        "node_modules/react-fast-compare 3.2.4 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "1e187eec147d04bcbb3b7aef9f3b0ea82228961fa7d390d3efb9e57751dbe0cb",
+      "start_byte": 3436,
+      "end_byte_exclusive": 4545
+    },
+    {
+      "number": 4,
+      "components": [
+        "node_modules/tslib 2.8.1 / LICENSE.txt"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "210b19e543130388c68654b7497e967119ce17145f66ab7d85688fbd70f08751",
+      "start_byte": 4731,
+      "end_byte_exclusive": 5386
+    },
+    {
+      "number": 5,
+      "components": [
+        "node_modules/react-native-webview 14.0.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "22a28f29cff8f5ecf9f463301d9c03b8245a2952ebae0bcab633fd654c0792fb",
+      "start_byte": 5584,
+      "end_byte_exclusive": 6664
+    },
+    {
+      "number": 6,
+      "components": [
+        "node_modules/@supabase/auth-js 2.120.0 / LICENSE",
+        "node_modules/@supabase/functions-js 2.120.0 / LICENSE",
+        "node_modules/@supabase/postgrest-js 2.120.0 / LICENSE",
+        "node_modules/@supabase/realtime-js 2.120.0 / LICENSE",
+        "node_modules/@supabase/storage-js 2.120.0 / LICENSE",
+        "node_modules/@supabase/supabase-js 2.120.0 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "334dd6820e2eaeab2064e7c59001b810566728a28a41a7c1dbf69bbee17d0936",
+      "start_byte": 7071,
+      "end_byte_exclusive": 8136
+    },
+    {
+      "number": 7,
+      "components": [
+        "node_modules/expo/node_modules/@expo/cli 58.1.26 / LICENSE-third-party"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "377f1a9763b9dd9dad730c1534fe2f215496eda131553a16f3f9251f559e3a59",
+      "start_byte": 8354,
+      "end_byte_exclusive": 9430
+    },
+    {
+      "number": 8,
+      "components": [
+        "node_modules/@supabase/phoenix 0.4.5 / LICENSE.md"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "41a686069f0199ff369d7e5277d5267385cc54d9199f1efc960bacbe2e799255",
+      "start_byte": 9627,
+      "end_byte_exclusive": 10698
+    },
+    {
+      "number": 9,
+      "components": [
+        "node_modules/react-native-url-polyfill 4.0.0 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "44c9dad53093c40f55d0de5faf29797074d7c72003d158fff6bb6a69ba3a13dc",
+      "start_byte": 10900,
+      "end_byte_exclusive": 11976
+    },
+    {
+      "number": 10,
+      "components": [
+        "node_modules/regenerator-runtime 0.13.11 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "51887a3d47051ac2fce1210562e5b9fe0830a8a8fabeb272c2d586eeb18a05fd",
+      "start_byte": 12174,
+      "end_byte_exclusive": 13254
+    },
+    {
+      "number": 11,
+      "components": [
+        "node_modules/flow-enums-runtime 0.0.6 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85",
+      "start_byte": 13449,
+      "end_byte_exclusive": 14535
+    },
+    {
+      "number": 12,
+      "components": [
+        "node_modules/base64-js 1.5.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "5b37224c080cdcc97c871ada971c224e9926370fe74f11b539aa1cf9f3b1aca1",
+      "start_byte": 14721,
+      "end_byte_exclusive": 15802
+    },
+    {
+      "number": 13,
+      "components": [
+        "node_modules/escape-string-regexp 4.0.0 / license"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+      "start_byte": 15999,
+      "end_byte_exclusive": 17116
+    },
+    {
+      "number": 14,
+      "components": [
+        "node_modules/promise 8.3.0 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "5e733eb92ed0c571da3f27c5da203e0a9f975b4f96e7692c9fa3660ca54820ec",
+      "start_byte": 17300,
+      "end_byte_exclusive": 18359
+    },
+    {
+      "number": 15,
+      "components": [
+        "node_modules/react-native-screens 4.31.0 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "95b52e497653b738fd50e4bd3a8197dc41593c63129acb4f8069dbf49530ef82",
+      "start_byte": 18557,
+      "end_byte_exclusive": 19656
+    },
+    {
+      "number": 16,
+      "components": [
+        "node_modules/memoize-one 5.2.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "b1c501095de70182748cb8e8d97ac5577701a4ef3b755ba30d59fd87b24bdb0f",
+      "start_byte": 19844,
+      "end_byte_exclusive": 20917
+    },
+    {
+      "number": 17,
+      "components": [
+        "node_modules/whatwg-url-minimum 0.2.0 / LICENSE.md"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "c2ecf83f830f226f662c99d003162002c78edd8b59f1105621bdcc2c44043a7d",
+      "start_byte": 21115,
+      "end_byte_exclusive": 22258
+    },
+    {
+      "number": 18,
+      "components": [
+        "node_modules/whatwg-fetch 3.6.20 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "c887d1c97797646dbb216925ab44a93c6b3e7f03bbe6ef6e0f92b8b8ade63014",
+      "start_byte": 22448,
+      "end_byte_exclusive": 23509
+    },
+    {
+      "number": 19,
+      "components": [
+        "node_modules/tslib 2.8.1 / CopyrightNotice.txt"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "da16ddb65f8ca390998fb99223d0112498b56b45784d00afd77ff8ce1ac4de8b",
+      "start_byte": 23703,
+      "end_byte_exclusive": 24525
+    },
+    {
+      "number": 20,
+      "components": [
+        "node_modules/nanoid 3.3.20 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "da4db1480d9beea3483a2eda5c53b22238d0827d57da162b48f122e04d2d9987",
+      "start_byte": 24709,
+      "end_byte_exclusive": 25804
+    },
+    {
+      "number": 21,
+      "components": [
+        "node_modules/react 19.3.0 / LICENSE",
+        "node_modules/react-native 0.88.2 / LICENSE",
+        "node_modules/scheduler 0.28.0 / LICENSE",
+        "node_modules/@react-native/asset-utils 0.88.2 / monorepo LICENSE",
+        "node_modules/@react-native/js-polyfills 0.88.2 / monorepo LICENSE",
+        "node_modules/@react-native/normalize-colors 0.88.2 / monorepo LICENSE",
+        "node_modules/@react-native/virtualized-lists 0.88.2 / monorepo LICENSE",
+        "hermes-engine 260318099.0.5 / exact upstream LICENSE (identical to React Native root)"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+      "start_byte": 26364,
+      "end_byte_exclusive": 27452
+    },
+    {
+      "number": 22,
+      "components": [
+        "node_modules/@ungap/structured-clone 1.4.0 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "dc6d4961d8b6ee747231582ae9c53ce1d66bf76bc9f5a28f554c0e97210953bf",
+      "start_byte": 27652,
+      "end_byte_exclusive": 28417
+    },
+    {
+      "number": 23,
+      "components": [
+        "node_modules/nullthrows 1.1.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "dd5f97aa25431e25fea6654f12f4ce167dc19b3148ab515cc271aa8efe6eb0be",
+      "start_byte": 28604,
+      "end_byte_exclusive": 29683
+    },
+    {
+      "number": 24,
+      "components": [
+        "node_modules/stacktrace-parser 0.1.11 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "e1898814043cb5500483d9c8517edda824b352f696d35e5043fcfb537c221531",
+      "start_byte": 29878,
+      "end_byte_exclusive": 30954
+    },
+    {
+      "number": 25,
+      "components": [
+        "node_modules/iceberg-js 0.8.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "e6e972dba808fb9d80863fe90ca222a47710cb850f6e6e2af95cdc0d022f79bd",
+      "start_byte": 31141,
+      "end_byte_exclusive": 32206
+    },
+    {
+      "number": 26,
+      "components": [
+        "node_modules/base64-arraybuffer 1.0.2 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "f3eca6ff762533fa5a77caf954a143e48afa204668cf97dce758c45a9e006be3",
+      "start_byte": 32401,
+      "end_byte_exclusive": 33463
+    },
+    {
+      "number": 27,
+      "components": [
+        "node_modules/react-native-safe-area-context 5.11.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "f5c7a4d527258e11fdfe3d84eb73cd14fe6d64224ef051e59f6ee21fe378800c",
+      "start_byte": 33671,
+      "end_byte_exclusive": 34738
+    },
+    {
+      "number": 28,
+      "components": [
+        "node_modules/invariant 2.2.4 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "f657f99d3fb9647db92628e96007aabb46e5f04f33e49999075aab8e250ca7ce",
+      "start_byte": 34924,
+      "end_byte_exclusive": 36004
+    },
+    {
+      "number": 29,
+      "components": [
+        "node_modules/warn-once 0.1.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "f9a72660f8b9b8a9ae3773ecaab64f61d1412a4f1c9eb945e455d22608fdc348",
+      "start_byte": 36190,
+      "end_byte_exclusive": 37261
+    },
+    {
+      "number": 30,
+      "components": [
+        "node_modules/@expo/metro-runtime 58.0.19 / LICENSE",
+        "node_modules/expo 58.1.4 / LICENSE",
+        "node_modules/expo-asset 58.0.21 / LICENSE",
+        "node_modules/expo-constants 58.0.16 / LICENSE",
+        "node_modules/expo-crypto 58.0.9 / LICENSE",
+        "node_modules/expo-glass-effect 58.0.6 / LICENSE",
+        "node_modules/expo-image-manipulator 58.0.16 / LICENSE",
+        "node_modules/expo-image-picker 58.0.10 / LICENSE",
+        "node_modules/expo-linking 58.0.17 / LICENSE",
+        "node_modules/expo-modules-core 58.2.3 / LICENSE",
+        "node_modules/expo-secure-store 58.0.4 / LICENSE",
+        "node_modules/expo-status-bar 58.0.6 / LICENSE",
+        "node_modules/expo-symbols 58.0.5 / LICENSE",
+        "node_modules/expo/node_modules/@expo/cli 58.1.26 / LICENSE",
+        "node_modules/expo-router 58.1.1 / exact monorepo LICENSE",
+        "node_modules/@expo/dom-webview 58.0.2 / LICENSE",
+        "node_modules/expo-file-system 58.0.18 / LICENSE",
+        "node_modules/expo-font 58.0.12 / LICENSE",
+        "node_modules/expo-keep-awake 58.0.4 / LICENSE",
+        "node_modules/@expo/log-box 58.0.16 / LICENSE",
+        "node_modules/expo-modules-jsi 58.0.24 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "fb3ca4a837f5779e83cef89b78253a8949cfb9429c340309f62d0465ec6610b4",
+      "start_byte": 38176,
+      "end_byte_exclusive": 39282
+    },
+    {
+      "number": 31,
+      "components": [
+        "node_modules/standard-navigation 0.0.5 / MIT author notice from subsequent upstream LICENSE fix; historical package omitted this file"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "887f80b0b9ca1ec0fb56a435eaf25ca1a009a0f7",
+      "start_byte": 39563,
+      "end_byte_exclusive": 40649
+    },
+    {
+      "number": 32,
+      "components": [
+        "node_modules/react-native-gesture-handler 3.5.1 / LICENSE",
+        "node_modules/react-native-reanimated 4.7.1 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "f1ae22eddd3a96c3b7b8a494ef03749ae6a1e19574bacc9c195d83c916de09e2",
+      "start_byte": 40896,
+      "end_byte_exclusive": 41995
+    },
+    {
+      "number": 33,
+      "components": [
+        "node_modules/react-native-worklets 0.13.3 / LICENSE"
+      ],
+      "source_hash_type": "sha256",
+      "source_hash": "92c22d327a6644efda43527bfa6f136f4382359f40bc288eda0764f67be9c269",
+      "start_byte": 42194,
+      "end_byte_exclusive": 43256
+    },
+    {
+      "number": 34,
+      "components": [
+        "DoubleConversion 1.1.6 / COPYING"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "933718a9ef9dae4cb4afa56e490211760d8a949f",
+      "start_byte": 43449,
+      "end_byte_exclusive": 44976
+    },
+    {
+      "number": 35,
+      "components": [
+        "boost 1.84.0 / LICENSE_1_0.txt"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "36b7cd93cdfbac762f5be4c6ce276df2ea6305c2",
+      "start_byte": 45167,
+      "end_byte_exclusive": 46505
+    },
+    {
+      "number": 36,
+      "components": [
+        "fast_float 8.0.0 / LICENSE-MIT"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "2fb2a37ad7fda521092c8b7b16911176c3f8a81b",
+      "start_byte": 46696,
+      "end_byte_exclusive": 47775
+    },
+    {
+      "number": 37,
+      "components": [
+        "fmt 12.1.0 / LICENSE"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "1cd1ef92696b65b2ecb0e560e622f0a0e869dcf3",
+      "start_byte": 47956,
+      "end_byte_exclusive": 49387
+    },
+    {
+      "number": 38,
+      "components": [
+        "glog 0.3.5 / COPYING"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "38396b580b37b961f2fc72b254de161cbafdc060",
+      "start_byte": 49568,
+      "end_byte_exclusive": 52783
+    },
+    {
+      "number": 39,
+      "components": [
+        "SocketRocket 0.7.1 / LICENSE"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "032b20673877f53f482e3318ca31c550cf18f313",
+      "start_byte": 52972,
+      "end_byte_exclusive": 54504
+    },
+    {
+      "number": 40,
+      "components": [
+        "fast_float 8.0.0 / LICENSE-APACHE"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "26f4398f24999c3908a11653e3b5ba6f9d681123",
+      "start_byte": 54698,
+      "end_byte_exclusive": 65465
+    },
+    {
+      "number": 41,
+      "components": [
+        "fast_float 8.0.0 / LICENSE-BOOST"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "127a5bc39ba030c7cb99cc0aedc4f280ffe27310",
+      "start_byte": 65658,
+      "end_byte_exclusive": 66995
+    },
+    {
+      "number": 42,
+      "components": [
+        "RCT-Folly 2024.11.18.00 / LICENSE"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "48bdb12823618e257fa32c8e387c4933947a899f",
+      "start_byte": 67189,
+      "end_byte_exclusive": 78539
+    },
+    {
+      "number": 43,
+      "components": [
+        "Expo Router 58.1.1 vendored react-helmet-async / LICENSE (precautionary; actual distribution unconfirmed)"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "aa7a7d512e66c24abac5589084d11c3a6bdf6072",
+      "start_byte": 78805,
+      "end_byte_exclusive": 90161
+    },
+    {
+      "number": 44,
+      "components": [
+        "SDWebImage 5.21.6 / LICENSE"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "2f5785d2dd067d252967590e749d928fd524c344",
+      "start_byte": 90349,
+      "end_byte_exclusive": 91436
+    },
+    {
+      "number": 45,
+      "components": [
+        "SDWebImageWebPCoder 0.15.0 / LICENSE"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "2e8432d9cbabddc1e3d1e41a7fc393444376fee2",
+      "start_byte": 91633,
+      "end_byte_exclusive": 92694
+    },
+    {
+      "number": 46,
+      "components": [
+        "libwebp 1.6.0 / COPYING"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "7a6f99547d4d6b4c5e6d5321acfaeba313e08de3",
+      "start_byte": 92878,
+      "end_byte_exclusive": 94374
+    },
+    {
+      "number": 47,
+      "components": [
+        "libwebp 1.6.0 / PATENTS"
+      ],
+      "source_hash_type": "git_blob_sha1",
+      "source_hash": "caedf607e95ae4c3dc84d057fddcc301cd0e4863",
+      "start_byte": 94558,
+      "end_byte_exclusive": 95994
+    }
+  ],
+  "remaining": [
+    "Verify corrected native install inventory and actual compiled composite/prebuilt archives and asset notices.",
+    "Reconcile final signed IPA, copyright/asset rights and required notices; bundle verified distribution version.",
+    "This is source notice collation, not legal clearance or a signed artifact."
+  ]
+}
