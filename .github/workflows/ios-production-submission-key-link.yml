@@ -1,0 +1,65 @@
+name: Link existing Apple submission key to Banana production only
+on:
+  push:
+    branches: [release-prep/ios-production-submission-key-link-20261226]
+    paths: ['.github/workflows/ios-production-submission-key-link.yml']
+permissions: {}
+jobs:
+  link:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/ios-production-submission-key-link-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Link existing approved key only after matching production and staging metadata
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const accountName='aboamjad', project='@aboamjad/banana-marketplace', projectId='0b642f87-9adb-4b60-a27d-0a4ac543adbb';
+          const prod='com.bananamarketplace.app', staging='com.bananamarketplace.app.staging';
+          const keyIdentifier='KTFF2V6W3L', issuer='efe6e37b-42a0-4e3f-8e38-02d5c929f9e0', team='9W4A6GZUKJ';
+          const token=process.env.EXPO_TOKEN;
+          let phase='preflight';
+          function check(ok){if(!ok)throw Error('Guard failed');}
+          async function query(q,variables={}) {
+            const res=await fetch('https://api.expo.dev/graphql',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query:q,variables})});
+            check(res.ok); const body=await res.json(); check(!body.errors?.length&&body.data); return body.data;
+          }
+          async function readCredentials(bundle){
+            const rows=(await query('query ID($account:String!,$bundle:String!){account{byName(accountName:$account){appleAppIdentifiers(bundleIdentifier:$bundle){id bundleIdentifier}}}}',{account:accountName,bundle})).account.byName.appleAppIdentifiers;
+            check(rows.length===1&&rows[0].bundleIdentifier===bundle);
+            const app=(await query('query Metadata($project:String!,$identifier:String!){app{byFullName(fullName:$project){id ownerAccount{name} iosAppCredentials(filter:{appleAppIdentifierId:$identifier}){id appleAppIdentifier{bundleIdentifier} appStoreConnectApiKeyForSubmissions{id keyIdentifier} iosAppBuildCredentialsList{ id iosDistributionType distributionCertificate{id serialNumber validityNotBefore validityNotAfter appleTeam{appleTeamIdentifier}} provisioningProfile{id expiration status appleAppIdentifier{bundleIdentifier} appleTeam{appleTeamIdentifier}} }}}}}',{project,identifier:rows[0].id})).app.byFullName;
+            check(app.id===projectId&&app.ownerAccount.name===accountName&&app.iosAppCredentials.length===1);
+            const c=app.iosAppCredentials[0];check(c.appleAppIdentifier.bundleIdentifier===bundle);
+            const b=c.iosAppBuildCredentialsList.filter(x=>x.iosDistributionType==='APP_STORE');check(b.length===1);
+            check(b[0].provisioningProfile.appleAppIdentifier.bundleIdentifier===bundle&&b[0].provisioningProfile.appleTeam.appleTeamIdentifier===team&&Date.parse(b[0].provisioningProfile.expiration)>Date.now()&&/^(ACTIVE|VALID)$/i.test(b[0].provisioningProfile.status));
+            check(b[0].distributionCertificate.serialNumber.toUpperCase()==='57D7E7F523CD31410398079E46BC635F'&&Date.parse(b[0].distributionCertificate.validityNotAfter)>Date.now()&&Date.parse(b[0].distributionCertificate.validityNotBefore)<=Date.now());
+            return c;
+          }
+          try {
+            check(token);
+            const user=(await query('query Owner { meActor { ... on UserActor { username } } }')).meActor;check(user.username===accountName);
+            const account=(await query('query KeyMetadata($name:String!){account{byName(accountName:$name){appStoreConnectApiKeys {id keyIdentifier issuerIdentifier name roles appleTeam{appleTeamIdentifier}}}}}',{name:accountName})).account.byName;
+            const keys=account.appStoreConnectApiKeys.filter(x=>x.keyIdentifier===keyIdentifier&&x.issuerIdentifier===issuer&&x.name==='Banana TestFlight Upload');
+            check(keys.length===1&&(!keys[0].appleTeam||keys[0].appleTeam.appleTeamIdentifier===team));
+            const key=keys[0],beforeP=await readCredentials(prod),beforeS=await readCredentials(staging);
+            check(beforeP.id!==beforeS.id&&beforeS.appStoreConnectApiKeyForSubmissions?.id===key.id&&beforeS.appStoreConnectApiKeyForSubmissions.keyIdentifier===keyIdentifier);
+            check(beforeP.appStoreConnectApiKeyForSubmissions==null||beforeP.appStoreConnectApiKeyForSubmissions?.id===key.id);
+            console.log('PASS: exact account, project, production/staging bundle and active signing profiles; existing key matches staging; no private key requested.');
+            phase='set existing production submission key once';
+            if(beforeP.appStoreConnectApiKeyForSubmissions==null){
+              const result=(await query('mutation SetAppStoreConnectApiKeyForSubmissionsMutation($iosAppCredentialsId:ID!,$ascApiKeyId:ID!){iosAppCredentials{setAppStoreConnectApiKeyForSubmissions(id:$iosAppCredentialsId,ascApiKeyId:$ascApiKeyId){id appleAppIdentifier{bundleIdentifier} appStoreConnectApiKeyForSubmissions{id keyIdentifier}}}}',{iosAppCredentialsId:beforeP.id,ascApiKeyId:key.id})).iosAppCredentials.setAppStoreConnectApiKeyForSubmissions;
+              check(result.id===beforeP.id&&result.appleAppIdentifier.bundleIdentifier===prod&&result.appStoreConnectApiKeyForSubmissions.id===key.id);
+              console.log('Existing key linked to production submission record only.');
+            } else {console.log('Existing key already linked; no mutation.');}
+            phase='independent verification';
+            const afterP=await readCredentials(prod),afterS=await readCredentials(staging);
+            check(JSON.stringify(afterS)===JSON.stringify(beforeS));
+            check(afterP.appStoreConnectApiKeyForSubmissions?.id===key.id&&afterP.appStoreConnectApiKeyForSubmissions.keyIdentifier===keyIdentifier);
+            const sansKey=x=>{const {appStoreConnectApiKeyForSubmissions,...r}=x;return r;};
+            check(JSON.stringify(sansKey(afterP))===JSON.stringify(sansKey(beforeP)));
+            const accountAfter=(await query('query KeyMetadata($name:String!){account{byName(accountName:$name){appStoreConnectApiKeys {id keyIdentifier issuerIdentifier name roles appleTeam{appleTeamIdentifier}}}}}',{name:accountName})).account.byName;
+            check(JSON.stringify(accountAfter)===JSON.stringify(account));
+            console.log('PASS: exact production submission key linked, both signing records unchanged, staging credential unchanged, account key inventory unchanged. No new key or transfer.');
+          }catch {console.log('STOP at '+phase+'. Verify metadata read-only before any retry. No raw response or secrets logged.');process.exitCode=1;}
+          NODE
