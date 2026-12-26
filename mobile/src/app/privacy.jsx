@@ -1,6 +1,10 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
+import { PublishedPolicyDocument } from '../PublishedPolicyDocument';
+import { productionPolicyForUrl } from '../productionPolicy';
 
 export default function Privacy() {
+  const policy = productionPolicyForUrl(process.env.EXPO_PUBLIC_SUPABASE_URL);
+  if (policy) return <PublishedPolicyDocument policy={policy} section="privacy" />;
   return <ScrollView contentContainerStyle={styles.content}>
     <Text style={styles.notice}>Unpublished draft · Revised December 21, 2026 · Requires final owner and legal review.</Text>
     <Text style={styles.heading}>Banana Marketplace Privacy</Text>

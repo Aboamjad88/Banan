@@ -1,6 +1,10 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
+import { PublishedPolicyDocument } from '../PublishedPolicyDocument';
+import { productionPolicyForUrl } from '../productionPolicy';
 
 export default function Terms() {
+  const policy = productionPolicyForUrl(process.env.EXPO_PUBLIC_SUPABASE_URL);
+  if (policy) return <PublishedPolicyDocument policy={policy} section="terms" />;
   return <ScrollView contentContainerStyle={styles.content}>
     <Text style={styles.notice}>Unpublished draft · December 15, 2026 · Requires owner and local legal review.</Text>
     <Text style={styles.heading}>Banana Marketplace Terms of Service</Text>
