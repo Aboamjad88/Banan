@@ -43,5 +43,14 @@
     "@expo/fingerprint": {
       "minimatch": "11.0.10"
     }
+  },
+  "expo": {
+    "autolinking": {
+      "ios": {
+        "buildFromSource": [
+          "expo-image-manipulator"
+        ]
+      }
+    }
   }
 }
