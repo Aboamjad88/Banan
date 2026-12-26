@@ -1,0 +1,47 @@
+name: Banana submission key metadata (read only)
+on:
+  push:
+    branches: [release-prep/ios-production-submission-key-audit-20261226]
+    paths: ['.github/workflows/ios-production-submission-key-audit.yml']
+permissions: {}
+jobs:
+  audit:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/ios-production-submission-key-audit-20261226'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check existing production and staging submission key links
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const accountName='aboamjad', project='@aboamjad/banana-marketplace', projectId='0b642f87-9adb-4b60-a27d-0a4ac543adbb';
+          const expected='KTFF2V6W3L';
+          const token=process.env.EXPO_TOKEN;
+          if(!token) throw Error('Existing authenticated connection unavailable');
+          async function query(q,variables={}) {
+            const res=await fetch('https://api.expo.dev/graphql',{method:'POST',redirect:'error',signal:AbortSignal.timeout(20000),headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query:q,variables})});
+            if(!res.ok) throw Error('Metadata request failed');
+            const body=await res.json(); if(body.errors?.length||!body.data) throw Error('Metadata unavailable'); return body.data;
+          }
+          try {
+            const user=(await query('query Owner { meActor { ... on UserActor { username } } }')).meActor;
+            if(user?.username!==accountName) throw Error('Owner mismatch');
+            const account=(await query('query KeyMetadata($name:String!){account{byName(accountName:$name){appStoreConnectApiKeys {id keyIdentifier name roles appleTeam{appleTeamIdentifier}}}}}',{name:accountName})).account.byName;
+            const keys=account.appStoreConnectApiKeys.filter(x=>x.keyIdentifier===expected);
+            if(keys.length!==1) throw Error('Existing key absent or ambiguous');
+            const key=keys[0];
+            console.log('Expected existing Expo key present: PASS; role metadata '+(key.roles?.length?'present':'not recorded')+'; team metadata '+(key.appleTeam?.appleTeamIdentifier==='9W4A6GZUKJ'?'matches':key.appleTeam?'different':'not recorded'));
+            for(const [label,bundle] of [['Production','com.bananamarketplace.app'],['Staging control','com.bananamarketplace.app.staging']]){
+              const rows=(await query('query Id($account:String!,$bundle:String!){account{byName(accountName:$account){appleAppIdentifiers(bundleIdentifier:$bundle){id bundleIdentifier}}}}',{account:accountName,bundle})).account.byName.appleAppIdentifiers.filter(x=>x.bundleIdentifier===bundle);
+              if(rows.length!==1) throw Error('Exact app record absent or ambiguous');
+              const app=(await query('query SubmissionMetadata($project:String!,$identifier:String!){app{byFullName(fullName:$project){id ownerAccount{name} iosAppCredentials(filter:{appleAppIdentifierId:$identifier}){id appleAppIdentifier{bundleIdentifier} appStoreConnectApiKeyForSubmissions{id keyIdentifier} iosAppBuildCredentialsList{iosDistributionType}}}}}',{project,identifier:rows[0].id})).app.byFullName;
+              if(app.id!==projectId||app.ownerAccount.name!==accountName)throw Error('Project mismatch');
+              const credentials=app.iosAppCredentials.filter(x=>x.appleAppIdentifier.bundleIdentifier===bundle);
+              if(credentials.length!==1)throw Error('Credentials absent or ambiguous');
+              const c=credentials[0],k=c.appStoreConnectApiKeyForSubmissions;
+              console.log(label+': submission key '+(!k?'MISSING':k.id===key.id&&k.keyIdentifier===expected?'EXISTING KEY MATCHES':'DIFFERENT KEY')+'; App Store signing record '+(c.iosAppBuildCredentialsList.some(x=>x.iosDistributionType==='APP_STORE')?'PRESENT':'MISSING'));
+            }
+            console.log('Read-only metadata audit finished. No credentials or permissions changed.');
+          } catch {console.log('Read-only audit blocked; no credential contents retrieved or changes performed.');process.exitCode=1;}
+          NODE
