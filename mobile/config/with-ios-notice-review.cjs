@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { withXcodeProject, IOSConfig } = require('expo/config-plugins');
+const { authorizeIosProduction, productionRequested } = require('./ios-production-authorization.cjs');
 
 const FILE = 'ios-third-party-notices-distribution.json';
 const SHA256 = 'a0c7f0ed78a8e890cc73d41303c3cbf5efe13fe87a8d22f2297518efa8aa633d';
@@ -10,9 +11,12 @@ const RESOURCE = 'ThirdPartyNotices.txt';
 const LEGACY_RESOURCE = 'ThirdPartyNotices-REVIEW-ONLY.txt';
 
 module.exports = function withIosNoticeReview(config) {
-  // app.config.js independently enforces the offline production preflight
-  // gate. Production signing remains separately locked; do not add the native resource to staging.
-  if (process.env.BANANA_IOS_PRODUCTION_PREFLIGHT !== 'true') {
+  // Both paths are independently guarded; staging never gets the native
+  // production notice resource.
+  const env = process.env;
+  const preflight = env.BANANA_IOS_PRODUCTION_PREFLIGHT === 'true';
+  const production = !preflight && productionRequested(env);
+  if (!preflight && !production) {
     // A developer may reuse a generated ios/ directory. Reject it if it
     // still contains the draft rather than allowing accidental distribution.
     return withXcodeProject(config, cfg => {
@@ -26,12 +30,12 @@ module.exports = function withIosNoticeReview(config) {
       return cfg;
     });
   }
-  const env = process.env;
-  if (env.CI !== '1' || env.EXPO_OFFLINE !== '1' ||
+  if (production) authorizeIosProduction(env, config);
+  if (preflight && (env.CI !== '1' || env.EXPO_OFFLINE !== '1' ||
       env.EAS_BUILD_PROFILE !== 'production' || env.EAS_BUILD ||
       env.EAS_BUILD_PLATFORM || env.EXPO_PUBLIC_SUPABASE_URL !== 'https://banana-offline-production.invalid' ||
       env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY !== 'sb_publishable_offline_validation' ||
-      config.ios?.bundleIdentifier !== 'com.bananamarketplace.app') {
+      config.ios?.bundleIdentifier !== 'com.bananamarketplace.app')) {
     throw new Error('Third-party notice review requires the locked offline iOS preflight');
   }
   return withXcodeProject(config, cfg => {

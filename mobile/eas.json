@@ -31,12 +31,14 @@
         "buildType": "app-bundle"
       },
       "ios": {
-        "image": "macos-tahoe-26.6-xcode-27.2"
+        "image": "macos-tahoe-26.6-xcode-27.2",
+        "credentialsSource": "remote"
       },
       "channel": "production",
       "env": {
         "BANANA_PRODUCTION_TARGET": "true"
-      }
+      },
+      "distribution": "store"
     },
     "play-internal": {
       "extends": "preview",

@@ -2,6 +2,7 @@
 const iosPrivacyManifest = require('./config/ios-privacy-manifest.json');
 const { authorizePlayInternal } = require('./config/play-internal-authorization.cjs');
 const { validPhoneCaptchaConfig } = require('./config/phone-captcha-config.cjs');
+const { authorizeIosProduction, productionRequested } = require('./config/ios-production-authorization.cjs');
 const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
@@ -21,8 +22,8 @@ module.exports = ({ config }) => {
         config.scheme !== 'bananamarket') {
       throw new Error('Production preflight requires offline CI, production identity and dummy credentials');
     }
-    // This production-specific declaration is still a draft. Only dummy-backend
-    // offline evaluation may use it until the real signing interlock is cleared.
+    // Offline dummy preflight uses the same reviewed production declaration;
+    // it is never a signed distribution artifact.
     const productionPrivacyDraft = require('./config/ios-privacy-manifest-production-candidate.json');
     return { ...config, ios: { ...config.ios, privacyManifests: structuredClone(productionPrivacyDraft) } };
   }
@@ -55,12 +56,20 @@ module.exports = ({ config }) => {
     }
   }
   if (staging && profile === 'production') throw new Error('Production cannot target Banana-Test');
-  // The profile marker is also available during EAS CLI config evaluation,
-  // before the remote worker supplies EAS_BUILD_PROFILE. The offline-only
-  // provisional manifest above is not cleared for signed production builds.
-  if (profile === 'production' || process.env.BANANA_PRODUCTION_TARGET === 'true' ||
-      (process.env.EAS_BUILD === 'true' && !staging)) {
-    throw new Error('Production EAS builds are locked until live backend, final privacy manifest and signing gates are verified');
+  // Only the approved iPhone target may use the production EAS profile. The
+  // live policy migration was verified and the manifest/notice bytes reviewed.
+  // Release and Apple submission are still independent owner-controlled steps.
+  if (productionRequested(process.env)) {
+    authorizeIosProduction(process.env, config);
+    const productionPrivacy = require('./config/ios-privacy-manifest-production-candidate.json');
+    return {
+      ...config,
+      platforms: ['ios'],
+      ios: { ...config.ios, supportsTablet: false, privacyManifests: structuredClone(productionPrivacy) },
+    };
+  }
+  if (process.env.EAS_BUILD === 'true' && !staging) {
+    throw new Error('Unrecognized hosted build target');
   }
   if (!staging) return config;
   const privacy = structuredClone(iosPrivacyManifest);
