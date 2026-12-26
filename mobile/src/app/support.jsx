@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { BananaButton } from '../BananaButton';
@@ -57,6 +57,7 @@ export default function Support() {
         <Text style={styles.body}>When signed in, use Account → Request account deletion. Contact support if you cannot access your account.</Text>
         <Link style={styles.link} href="/privacy">Privacy Policy</Link>
         <Link style={styles.link} href="/terms">Terms of Service</Link>
+        {Platform.OS === 'ios' ? <Link style={styles.link} href="/licenses">Open-source licenses</Link> : null}
       </View>
     </ScrollView>
   );

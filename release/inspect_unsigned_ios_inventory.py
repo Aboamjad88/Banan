@@ -49,9 +49,9 @@ def inspect_bundle(app, draft):
 def inspect_pod_notices(mobile):
     pods = mobile / "ios" / "Pods"
     assert pods.is_dir()
-    known = (mobile / "config" / "notices" / "ios-third-party-notices-candidate.txt").read_bytes()
-    idx = json.loads((mobile / "config" / "notices" / "ios-third-party-notices-candidate-index.json").read_text())
-    assert sha256(known) == idx["candidate_sha256"]
+    known = json.loads((mobile / "config" / "notices" / "ios-third-party-notices-distribution.json").read_text())["text"].encode("utf-8")
+    idx = json.loads((mobile / "config" / "notices" / "ios-third-party-notices-distribution-index.json").read_text())
+    assert sha256(known) == idx["distribution_sha256"]
     seen = {}
     composite = {"ReactNativeDependencies", "React-Core-prebuilt", "hermes-engine", "RCT-Folly"}
     roots = sorted(p.name for p in pods.iterdir() if p.is_dir())
@@ -101,7 +101,7 @@ def inspect_pod_notices(mobile):
 def main():
     app = Path(sys.argv[1]).resolve()
     mobile = Path(sys.argv[2]).resolve()
-    draft = json.loads((mobile.parent / "release" / "ios-production-privacy-manifest-draft.json").read_text())
+    draft = json.loads((mobile / "config" / "ios-privacy-manifest-production-candidate.json").read_text())
     inspect_bundle(app, draft)
     inspect_pod_notices(mobile)
     print("Unsigned inventory captured; review remains required for final distribution.")

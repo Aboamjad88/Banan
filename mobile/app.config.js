@@ -23,7 +23,7 @@ module.exports = ({ config }) => {
     }
     // This production-specific declaration is still a draft. Only dummy-backend
     // offline evaluation may use it until the real signing interlock is cleared.
-    const productionPrivacyDraft = require('../release/ios-production-privacy-manifest-draft.json');
+    const productionPrivacyDraft = require('./config/ios-privacy-manifest-production-candidate.json');
     return { ...config, ios: { ...config.ios, privacyManifests: structuredClone(productionPrivacyDraft) } };
   }
   const staging = process.env.EXPO_PUBLIC_SUPABASE_URL === testUrl;

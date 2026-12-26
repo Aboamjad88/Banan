@@ -33,8 +33,8 @@ class InventoryTests(unittest.TestCase):
             mobile=Path(tmp)
             folder=mobile/"config"/"notices";folder.mkdir(parents=True)
             notice=b"Sample fictional notice\n"
-            (folder/"ios-third-party-notices-candidate.txt").write_bytes(notice)
-            (folder/"ios-third-party-notices-candidate-index.json").write_text(json.dumps({"candidate_sha256":sha256(notice)}))
+            (folder/"ios-third-party-notices-distribution.json").write_text(json.dumps({"text":notice.decode()}))
+            (folder/"ios-third-party-notices-distribution-index.json").write_text(json.dumps({"distribution_sha256":sha256(notice)}))
             root=mobile/"ios"/"Pods"/"ReactNativeDependencies";root.mkdir(parents=True)
             (root/"LICENSE").write_bytes(notice)
             (root/"NOTICE").write_bytes(b"Uncovered fictional notice")

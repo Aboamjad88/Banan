@@ -29,6 +29,7 @@ export default function Layout() {
       <Stack.Screen name="terms" options={{ title: 'Terms of Service' }} />
       <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
       <Stack.Screen name="support" options={{ title: 'Help & support' }} />
+      <Stack.Screen name="licenses" options={{ title: 'Open-source licenses' }} />
       <Stack.Screen name="account" options={{ title: 'Account' }} />
     </Stack>
   );
