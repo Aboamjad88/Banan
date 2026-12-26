@@ -1,0 +1,10 @@
+name: Upload verified Banana production iOS build 2
+on:
+  workflow_dispatch: {}
+jobs:
+  submit:
+    name: Upload exact signed Banana production IPA to App Store Connect
+    type: submit
+    params:
+      build_id: b36095f0-6691-4f0b-8131-04f2abb93194
+      profile: production
