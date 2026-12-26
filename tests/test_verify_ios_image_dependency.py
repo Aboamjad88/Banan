@@ -17,11 +17,12 @@ class VerifyImageDependencyTests(unittest.TestCase):
         self.ios = self.mobile / "ios"
         self.pods = self.ios / "Pods"
         self.put("package.json", json.dumps({"expo": {"autolinking": {"ios": {"buildFromSource": ["expo-image-manipulator"]}}}}))
-        self.put("ios/Podfile.properties.json", json.dumps({"apple.extraPods": json.dumps([{"name": n, "version": v} for n, v in PINS.items()])}))
+        self.put("ios/Podfile", "\n".join(f"  pod '{n}', '= {v}'" for n, v in PINS.items()) + "\n")
         self.lock = ("PODS:\n  - ExpoImageManipulator (58.0.16):\n    - SDWebImageWebPCoder\n"
                      "  - SDWebImage/Core (5.21.6)\n  - SDWebImageWebPCoder (0.15.0):\n"
                      "    - libwebp (~> 1.0)\n  - libwebp (1.6.0):\n    - libwebp/webp (= 1.6.0)\n"
-                     "  - libwebp/webp (1.6.0)\nDEPENDENCIES:\n  - libwebp (= 1.6.0)\n")
+                     "  - libwebp/webp (1.6.0)\nDEPENDENCIES:\n" +
+                     "".join(f"  - {name} (= {version})\n" for name, version in PINS.items()))
         self.put_lock(self.lock)
         self.spec = {"name": SOURCE_POD, "version": SOURCE_POD_VERSION, "source_files": "**/*.swift"}
         self.put("ios/Pods/Local Podspecs/ExpoImageManipulator.podspec.json", json.dumps(self.spec))
@@ -61,8 +62,13 @@ class VerifyImageDependencyTests(unittest.TestCase):
             self.check()
 
     def test_missing_exact_pin_rejected(self):
-        self.put("ios/Podfile.properties.json", "{}")
+        self.put("ios/Podfile", "# Missing explicit declarations\n")
         with self.assertRaisesRegex(ValueError, "pin"):
+            self.check()
+
+    def test_missing_direct_requirement_rejected(self):
+        self.put_lock(self.lock.replace("  - SDWebImage (= 5.21.6)\n", ""))
+        with self.assertRaisesRegex(ValueError, "direct exact requirement"):
             self.check()
 
     def test_sandbox_mismatch_rejected(self):

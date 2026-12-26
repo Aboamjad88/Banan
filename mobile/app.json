@@ -17,25 +17,10 @@
         {
           "android": {
             "usesCleartextTraffic": false
-          },
-          "ios": {
-            "extraPods": [
-              {
-                "name": "SDWebImage",
-                "version": "5.21.6"
-              },
-              {
-                "name": "SDWebImageWebPCoder",
-                "version": "0.15.0"
-              },
-              {
-                "name": "libwebp",
-                "version": "1.6.0"
-              }
-            ]
           }
         }
       ],
+      "./config/with-ios-image-pod-pins.cjs",
       [
         "expo-image-picker",
         {

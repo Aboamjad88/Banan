@@ -34,12 +34,16 @@ jobs:
           set -euo pipefail
           npm ci --no-audit --no-fund
           xcodebuild -version
+          node --test ../tests/ios-image-pod-pins.test.mjs
           python3 -m unittest discover -s ../tests -p test_verify_ios_image_dependency.py
           ./node_modules/.bin/expo prebuild --no-install --platform ios
           python3 scripts/verify_generated_ios.py ios --production
       - name: Install and verify exact source image pods
         run: |
           set -euo pipefail
+          grep -F "pod 'SDWebImage', '= 5.21.6'" ios/Podfile
+          grep -F "pod 'SDWebImageWebPCoder', '= 0.15.0'" ios/Podfile
+          grep -F "pod 'libwebp', '= 1.6.0'" ios/Podfile
           pod install --project-directory=ios
           python3 ../release/verify_ios_image_dependency.py .
           python3 scripts/verify_generated_ios.py ios --production

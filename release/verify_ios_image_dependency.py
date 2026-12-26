@@ -54,14 +54,24 @@ def verify(mobile, expected_blobs=UPSTREAM_BLOBS):
     package = json.loads((mobile / "package.json").read_text())
     build_from_source = package.get("expo", {}).get("autolinking", {}).get("ios", {}).get("buildFromSource", [])
     require(SOURCE_PACKAGE in build_from_source, "Missing Expo ImageManipulator source-build override")
-    props = json.loads((ios / "Podfile.properties.json").read_text())
-    extra = json.loads(props.get("apple.extraPods", "[]"))
+    podfile = (ios / "Podfile").read_text()
     for name, version in PINS.items():
-        require([x.get("version") for x in extra if x.get("name") == name] == [version],
-                f"Generated Podfile properties must pin {name} exactly to {version}")
+        declaration = f"pod '{name}', '= {version}'"
+        require(len(re.findall(rf"^\s*{re.escape(declaration)}\s*$", podfile, re.M)) == 1,
+                f"Generated Podfile must pin {name} exactly to {version}")
     lock = (ios / "Podfile.lock").read_bytes()
     require((pods / "Manifest.lock").read_bytes() == lock, "CocoaPods installed sandbox lock differs")
-    versions = installed_pod_versions(lock.decode("utf-8"))
+    lock_text = lock.decode("utf-8")
+    versions = installed_pod_versions(lock_text)
+    dependency_lines = lock_text.split("DEPENDENCIES:\n", 1)[1].splitlines()
+    direct = set()
+    for line in dependency_lines:
+        if line and not line[0].isspace():
+            break
+        direct.add(line.strip())
+    for name, version in PINS.items():
+        require(f"- {name} (= {version})" in direct,
+                f"Podfile.lock missing direct exact requirement for {name}")
     for name, version in {**PINS, SOURCE_POD: SOURCE_POD_VERSION}.items():
         require(versions.get(name) == {version}, f"Unexpected or missing installed version for {name}: {versions.get(name)}")
     spec = json.loads((pods / "Local Podspecs" / (SOURCE_POD + ".podspec.json")).read_text())
