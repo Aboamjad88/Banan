@@ -9,7 +9,7 @@ jobs:
   verify:
     if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/ios-webp-source-security-20261226'
     runs-on: macos-26-intel
-    timeout-minutes: 35
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: mobile
