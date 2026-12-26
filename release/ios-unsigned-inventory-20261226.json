@@ -1,0 +1,625 @@
+{
+  "run_id": 52015512638,
+  "job_id": 160827513865,
+  "source_commit": "9f70aadc8ce9c001084e78a15d8f951ec6f7ca10",
+  "configuration": "unsigned dummy-backend device Release ARM64",
+  "records": [
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": []
+      },
+      "path": "ExpoConstants_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "2b2d8edb71d51c5b1f1ace4cdb28a94baf22fdde9bbf2e2bfc17d187ff7b5f47"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "0A2A.1",
+              "3B52.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1",
+              "85F4.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": []
+      },
+      "path": "Frameworks/ExpoFileSystem.framework/expo-file-system_ExpoFileSystem.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "33b0e074f273f588a64ba5632909c6a8cf1f16db8e4cd84c6978bd222dfd65bd"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      },
+      "path": "Frameworks/React.framework/PrivacyInfo.xcprivacy",
+      "sha256": "677d9a3f1f255ad8e2c918982b385d801fc0fd0d37c2026ab3259c910fde28c4"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      },
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_SocketRocket.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "97e32f473284df703a5fc921076956ef84a765ca9e7ba2e7ba61350652d12727"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      },
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "d3559c988dff940d4f758f37a0ba1863208304e33ab0b97c0e3dd5d3762f5f1d"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      },
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "0587d155c56a6f4f0647ebc6b6a0bd026615cd610ee8f209a9786b79a96ad335"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      },
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "0587d155c56a6f4f0647ebc6b6a0bd026615cd610ee8f209a9786b79a96ad335"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeName",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailsOrTextMessages",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCustomerSupport",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherDataTypes",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCoarseLocation",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeProductInteraction",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeSearchHistory",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePerformanceData",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherDiagnosticData",
+            "NSPrivacyCollectedDataTypeLinked": true,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ],
+            "NSPrivacyCollectedDataTypeTracking": false
+          }
+        ],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": []
+      },
+      "path": "PrivacyInfo.xcprivacy",
+      "sha256": "0d10357c6c83edc070c80b8a2b2d5f556eeeebd55737e9e15fd06cf7f76e6015"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      },
+      "path": "React-cxxreact_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "0587d155c56a6f4f0647ebc6b6a0bd026615cd610ee8f209a9786b79a96ad335"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false
+      },
+      "path": "React-timing_privacy.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "23ddfa062a6d4392e65882d151fdececbd29904a227ad8918c0144ebc777ee61"
+    },
+    {
+      "kind": "PRIVACY_MANIFEST",
+      "data": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          }
+        ],
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": []
+      },
+      "path": "SDWebImage.bundle/PrivacyInfo.xcprivacy",
+      "sha256": "03b2c70833a331a2b1efd11ff168ed02a8eadfd5e7d1fbf30eecc7509a4aea47"
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "AppIcon60x60@2x.png",
+      "sha256": "582430b2023544f0053b4951ef4aea8a5fbfe0073a08f89f77032715454f1c22",
+      "size": 23816
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "AppIcon76x76@2x~ipad.png",
+      "sha256": "3fe2b6d54f7f77675bc2564502e836a1bdb3ca6f3c5f1259e3d649ca4cb1f354",
+      "size": 34903
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "Assets.car",
+      "sha256": "d29f2d1e2b15da895f539450e9b315c2f3da43f320d2ff5fe3d50e0ea327eb90",
+      "size": 1236616
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "EXConstants.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "ExpoConstants_privacy.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "ExpoFileSystem_privacy.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ExpoFileSystem.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ExpoFileSystem.framework/expo-file-system_ExpoFileSystem.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ExpoFont.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ExpoModulesCore.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ExpoModulesJSI.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ExpoModulesWorklets.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/React.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/React.framework/RCTI18nStrings.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ReactNativeDependencies.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_SocketRocket.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_boost.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_folly.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/ReactNativeDependencies.framework/ReactNativeDependencies_glog.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "Frameworks/hermesvm.framework"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "React-cxxreact_privacy.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "React-timing_privacy.bundle"
+    },
+    {
+      "kind": "NATIVE_CONTAINER",
+      "path": "SDWebImage.bundle"
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/assets/banana-marketplace-icon.png",
+      "sha256": "aad2166fb8cc8cb18c71b2c45ed80471fce54e8cbc693a69761ab25466ea9551",
+      "size": 1412453
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/arrow_down.png",
+      "sha256": "6deca32b56b97fa1fa87facd6996b46cc45190a553400e7febdf1d2093099b57",
+      "size": 9456
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/error.png",
+      "sha256": "c15ec72a74d13957211808313d5c35deb7f7606c6d22dbddceb0000d4e0547ad",
+      "size": 469
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/file.png",
+      "sha256": "a69a2edb5b6c60b8433d5b6d23c69f520ccd8a602f3f60e7996e489718bc175c",
+      "size": 138
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/forward.png",
+      "sha256": "708a79cf561b8a2a4850ce0254584d3a5231046be08fb7fadf4b6edfdb31178b",
+      "size": 188
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/pkg.png",
+      "sha256": "27f4d229d440925bf7212d5dfffa45d596b2c7b3bb2905c96b839b2081a1dbeb",
+      "size": 364
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/back-icon-mask.png",
+      "sha256": "9adb8c5efca932e2b732b293da813bd2e31952263056bce9e2517fec0f0b6a76",
+      "size": 653
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/back-icon.png",
+      "sha256": "2cdfeb8e5ccde7976f7012fb8cce73af2229029ee21d4f1509fed114871c6cd8",
+      "size": 290
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/back-icon@2x.png",
+      "sha256": "2b7443a9a58e92ca11a575bdc11598615a57dde305cd8ce70d602606b302cd98",
+      "size": 405
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/back-icon@3x.png",
+      "sha256": "3ddd0773ed27e23d25789f301731b3ac455ad8be5aa27a0a1b838f89c6d27225",
+      "size": 761
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/clear-icon.png",
+      "sha256": "d03a5cd7a66ef10c5147916f9d5878b2d0a0a5ad46f405a31cd9967efaa55afd",
+      "size": 220
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/clear-icon@2x.png",
+      "sha256": "ab5613d2ce70fa67c5926e831353664945199fc195fa6fe76c5fe3cec452e31a",
+      "size": 334
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/clear-icon@3x.png",
+      "sha256": "c4e54e6a0a7de636aa153378fbc62ea4a41695bfedf807f90df7b18ffd733f67",
+      "size": 502
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/close-icon.png",
+      "sha256": "b1bc1810ca23e2c38cd76971c43591d726161061240d8b792b05757196ddb528",
+      "size": 141
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/close-icon@2x.png",
+      "sha256": "cbdf9213e55f65c48d076acd8423b7c9aee4f1b81101ff6c95a38c4cd8a86461",
+      "size": 201
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/close-icon@3x.png",
+      "sha256": "d05c9d30d79f45a78e5585a2e7ec67c6a06a883dd9137e1d5059e8c87b33ce76",
+      "size": 266
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/search-icon.png",
+      "sha256": "dc56b976bd45638e1125f6689743525e6886ae0bef2c8f4651994833685a831f",
+      "size": 317
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/search-icon@2x.png",
+      "sha256": "ef13fc0dfc52ec23817585fd7e109fbdf593a3b2549c40ce71ac9b0eda12cc2c",
+      "size": 589
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/react-navigation/elements/search-icon@3x.png",
+      "sha256": "b434a7cf18c2d4ce747c70942ea2fee2d4412d93967ed92b372f810bb9261ea5",
+      "size": 839
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/sitemap.png",
+      "sha256": "acf691957a3bcce7d195856dce98a5cf14dce10bea28aa5c10b3550c078e23b5",
+      "size": 465
+    },
+    {
+      "kind": "BUNDLE_ASSET",
+      "path": "assets/node_modules/expo-router/assets/unmatched.png",
+      "sha256": "efc79da3c4c97dfb1571bff6202958ab0529c5aa31e8392600578b3e359d1447",
+      "size": 4752
+    },
+    {
+      "kind": "BUNDLE_SUMMARY",
+      "bundle_identifier": "com.bananamarketplace.app",
+      "manifest_count": 11,
+      "root_expected_categories": 13
+    },
+    {
+      "kind": "COMPOSITE_ROOT",
+      "notice_files": 0,
+      "pod": "React-Core-prebuilt"
+    },
+    {
+      "kind": "COMPOSITE_ROOT",
+      "notice_files": 0,
+      "pod": "ReactNativeDependencies"
+    },
+    {
+      "kind": "POD_NOTICE",
+      "exact_text_in_candidate": true,
+      "path": "SDWebImage/LICENSE",
+      "sha256": "db5ae21958ad3871339a53acfabc7e9c20553a35761878dfd304573de1e88740",
+      "size": 1087
+    },
+    {
+      "kind": "POD_NOTICE",
+      "exact_text_in_candidate": true,
+      "path": "SDWebImageWebPCoder/LICENSE",
+      "sha256": "2b4e998db6eb1c4f7fe3533dca578b0951274d24bef5f647f42000df43f5af91",
+      "size": 1061
+    },
+    {
+      "kind": "POD_NOTICE",
+      "exact_text_in_candidate": true,
+      "path": "hermes-engine/LICENSE",
+      "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+      "size": 1088
+    },
+    {
+      "kind": "COMPOSITE_ROOT",
+      "notice_files": 1,
+      "pod": "hermes-engine"
+    },
+    {
+      "kind": "POD_NOTICE",
+      "exact_text_in_candidate": true,
+      "path": "libwebp/COPYING",
+      "sha256": "5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf",
+      "size": 1496
+    },
+    {
+      "kind": "COMPOSITE_ROOT_ABSENT",
+      "pod": "RCT-Folly"
+    }
+  ],
+  "offline_export_asset_reconciliation": {
+    "export_assets": 24,
+    "compiled_metro_assets": 21,
+    "matching_sha256": 21,
+    "export_only_hashes": [
+      "2325c53a73e54c438cbbc60dffdd8b513d471ba42e2f56713ef404b95e0ca1fc",
+      "92ed8176ac8cb44362a5fc6a3703626a0006ac6b7cb272ee99f5850262ec070e",
+      "c86bb485eee687e06c500fc4234f51a6784b4530c2ae11d0c76481110bce3105"
+    ]
+  },
+  "root_declared_data_matches_draft": true,
+  "all_manifests_declare_no_tracking": true,
+  "scope": "Static unsigned bundle evidence; no assertion of signed archive, legal compliance, runtime traffic, or release readiness."
+}
