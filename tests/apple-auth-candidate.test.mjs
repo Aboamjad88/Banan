@@ -89,7 +89,7 @@ const body = {identityToken:token,nonce,accepted:true,version:TERMS_VERSION};
 const claims = {iss:ISSUER,aud:AUDIENCE,sub:'fictional.apple.subject',iat:stamp-2,exp:stamp+120,nonce:await hash(nonce),email:'fictional@example.invalid',email_verified:'true'};
 function server(overrides={}){
   const calls=[];
-  return {calls,args:{body,now,verify:async()=>claims,lookup:async(...args)=>{calls.push(['lookup',...args]);return null},create:async attrs=>{calls.push(['create',attrs]);return id},...overrides}};
+  return {calls,args:{body,now,verify:async()=>claims,reserve:async(...args)=>{calls.push(['reserve',...args]);return {status:'create'}},create:async attrs=>{calls.push(['create',attrs]);return id},...overrides}};
 }
 test('server creates only provider-verified email with server-owned metadata and current age/terms',async()=>{
   const {args,calls}=server();assert.deepEqual(await prepareAppleAccount(args),{userId:id});
@@ -102,7 +102,7 @@ test('server creates only provider-verified email with server-owned metadata and
   assert.equal(attrs.user_metadata.minimum_age_confirmed_at,now.toISOString());
   assert.equal('password' in attrs,false);
 });
-test('rejects bad signature, forged metadata, mismatching nonce/audience, stale token and absent age consent before lookup',async()=>{
+test('rejects bad signature, forged metadata, mismatching nonce/audience, stale token and absent age consent before reservation',async()=>{
   const badClaims=[{iss:'https://not-apple.invalid'},{aud:'com.bananamarketplace.app'},{nonce:'wrong'},{iat:stamp-301},{exp:stamp},{sub:''}];
   for(const o of [
     {verify:async()=>{throw Error('bad signature')}},
@@ -115,13 +115,19 @@ test('rejects bad signature, forged metadata, mismatching nonce/audience, stale 
 test('unverified or missing email cannot create an account, but verified preexisting subject can return',async()=>{
   const unverified={...claims,email_verified:false};const x=server({verify:async()=>unverified});
   await assert.rejects(prepareAppleAccount(x.args));assert.equal(x.calls.length,1);
-  const y=server({verify:async()=>({...claims,email:null}),lookup:async()=>id});
+  const y=server({verify:async()=>({...claims,email:null}),reserve:async()=>({status:'existing',userId:id})});
   assert.deepEqual(await prepareAppleAccount(y.args),{userId:id});assert.deepEqual(y.calls,[]);
 });
 test('duplicate create never resolves by email alone',async()=>{
   const {args}=server({create:async()=>null});await assert.rejects(prepareAppleAccount(args));
-  let lookupCalls=0;const y=server({create:async()=>null,lookup:async()=>++lookupCalls===2?id:null});
+  let calls=0;const y=server({create:async()=>null,reserve:async()=>++calls===2?{status:'existing',userId:id}:{status:'create'}});
   assert.deepEqual(await prepareAppleAccount(y.args),{userId:id});
+});
+test('missing, denied, or rate-limited reservation cannot create a user',async()=>{
+  for (const reservation of [null,{status:'limited'},{status:'unavailable'},{status:'existing',userId:'bad'}]) {
+    const {args,calls}=server({reserve:async()=>reservation});
+    await assert.rejects(prepareAppleAccount(args));assert.equal(calls.length,0);
+  }
 });
 test('app config permits Apple entitlement only on isolated iOS testflight',()=>{
   const require=createRequire(import.meta.url);

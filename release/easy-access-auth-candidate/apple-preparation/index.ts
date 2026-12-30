@@ -1,7 +1,7 @@
 // Isolated review candidate, not under supabase/functions and not deployed.
 // The caller is pre-authentication; Apple signature validation is mandatory.
-// Provider activation, request throttling, schema and account-linking tests
-// remain gates. Never place an admin/service-role key in the application.
+// Provider activation and real account-linking tests remain gates. The
+// verified-token reservation RPC enforces global and per-subject limits. Never place an admin/service-role key in the application.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@6.1.3';
 import { AUDIENCE, ISSUER, STAGING_URL, prepareAppleAccount } from './core.mjs';
@@ -42,12 +42,12 @@ Deno.serve(async req => {
         issuer:ISSUER,audience:AUDIENCE,algorithms:['RS256'],maxTokenAge:'5m',clockTolerance:10,
         requiredClaims:['iss','aud','sub','iat','exp','nonce'],
       })).payload,
-      lookup: async (subject: string, email: string|null) => {
-        const {data,error} = await admin.rpc('banana_apple_prepared_account',{p_subject:subject,p_email:email});
-        if (error) throw new Error('Unavailable');
-        return typeof data === 'string' ? data : null;
+      reserve: async (subject: string, email: string|null) => {
+        const {data,error} = await admin.rpc('banana_apple_prepare_reserve',{p_subject:subject,p_email:email});
+        if (error || !data || typeof data.status !== 'string') throw new Error('Unavailable');
+        return data;
       },
-      create: async (attributes) => {
+      create: async (attributes: Parameters<typeof admin.auth.admin.createUser>[0]) => {
         const {data,error} = await admin.auth.admin.createUser(attributes);
         if (error) {
           if (error.code === 'email_exists' || error.code === 'user_already_exists') return null;

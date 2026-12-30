@@ -41,14 +41,13 @@ export async function verifyAppleClaims(body, verify, now = new Date()) {
   return {subject:claims.sub,email};
 }
 
-export async function prepareAppleAccount({body,verify,lookup,create,now = new Date()}) {
+export async function prepareAppleAccount({body,verify,reserve,create,now = new Date()}) {
   const {subject,email} = await verifyAppleClaims(body,verify,now);
-  const existing = await lookup(subject,email);
-  if (existing) {
-    if (!UUID.test(existing)) throw new Error('account unavailable');
-    return {userId:existing};
+  const reservation = await reserve(subject,email);
+  if (reservation?.status === 'existing' && UUID.test(reservation.userId)) {
+    return {userId:reservation.userId};
   }
-  if (!email) throw new Error('verified Apple email required');
+  if (reservation?.status !== 'create' || !email) throw new Error('account unavailable');
   const created = await create({
     email,
     email_confirm:true,
@@ -64,7 +63,7 @@ export async function prepareAppleAccount({body,verify,lookup,create,now = new D
   if (created && UUID.test(created)) return {userId:created};
   // A concurrent request may have prepared the SAME Apple subject. Never
   // update an existing email account or resolve a collision using email alone.
-  const retry = await lookup(subject,email);
-  if (retry && UUID.test(retry)) return {userId:retry};
+  const retry = await reserve(subject,email);
+  if (retry?.status === 'existing' && UUID.test(retry.userId)) return {userId:retry.userId};
   throw new Error('account unavailable');
 }
