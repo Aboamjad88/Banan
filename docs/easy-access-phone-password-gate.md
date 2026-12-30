@@ -166,3 +166,39 @@ SMS harness. It is not imported by the iPhone app and does not enable phone logi
 
 References: https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook
 and https://supabase.com/docs/reference/javascript/auth-admin-createuser.
+
+
+## Hosted replacement guard rehearsal — 2026-12-30 — security negatives PASS, overall HOLD
+Owner-approved $0 Banana-Test-only rehearsal of source 27b1e603024b0fd5dbcbeac7af5b7df8c81c8bc9.
+The temporary proof table was additionally restricted to three reserved
+fictional NANP numbers; no live carrier, fixed OTP override, or real user.
+Enabled the before-user-created and deny-native-SMS Postgres hooks, temporary
+Auth phone row guard, and phone provider solely for API negatives. The actual
+public API rejected: unreserved password signup (403), signup with forged
+metadata on reserved number (403), reserved and unreserved passwordless
+creation (403 each), unissued verification code (403 otp_expired), and
+password login without account (400 invalid_credentials). No sessions or
+accounts were created by any public test. This replaces the earlier observed
+passwordless-new-account bypass for the tested routes.
+
+A separate hosted SQL transaction (as connected postgres, not a real
+Admin createUser API call) passed the exact reservation check, denied a direct
+Auth insertion with wrong UUID, consumed the correct reservation once,
+rejected replay, denied unverified phone modification/removal, and allowed an
+exact new-number reservation while retaining the original UUID. No-phone
+hook returned success and native SMS function denied. The entire transaction
+rolled back; no fixture account persisted. This is database enforcement
+evidence, **not** an end-to-end registration/recovery or provider test.
+The first destructive confirmation expired; the transaction was retried
+without deletion. Cleanup via dashboard SQL succeeded after the connector's
+cleanup confirmation expired. No test trigger, functions, table, schema,
+reservation, or hooks remain. Independently rechecked original attestation
+trigger enabled, 10 users, 10 identities, 0 phone users; phone off/email on/
+Apple on in actual API settings. No production writes, real SMS, costs,
+builds, merges, submissions or releases.
+
+Next: concrete independently verified delivery/ownership adapter, secure
+admin provisioning and recovery/session-revocation adapters with actual
+provider testing, then UI integration and device acceptance. The security
+negatives passed but real phone registration remains disabled until those
+gates and separate delivery approval are met.
