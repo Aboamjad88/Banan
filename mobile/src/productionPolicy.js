@@ -1,6 +1,8 @@
 // Exact owner-approved public policy text; private candidate only.
 // Production EAS signing remains deliberately locked in app.config.js.
-export const PRODUCTION_POLICY_URL = 'https://htmxeutnqgrzzrwchbpp.supabase.co';
+// Policy selection needs only the project identity, never a routable backend URL.
+// All network requests use the externally supplied EXPO_PUBLIC_SUPABASE_URL.
+const PRODUCTION_POLICY_PROJECT_REF = 'htmxeutnqgrzzrwchbpp';
 export const DRAFT_POLICY_VERSION = '2026-12-15';
 export const PRODUCTION_POLICY = {
   "status": "PRODUCTION_CANDIDATE_SIGNING_LOCKED",
@@ -250,7 +252,11 @@ export const PRODUCTION_POLICY = {
 
 /** @param {string | undefined} backendUrl */
 export function productionPolicyForUrl(backendUrl) {
-  return backendUrl === PRODUCTION_POLICY_URL ? PRODUCTION_POLICY : null;
+  if (typeof backendUrl !== 'string') return null;
+  const match = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/.exec(backendUrl);
+  // Match the entire input (including rejection of a trailing newline) and
+  // the exact project; do not construct a live URL from the reference.
+  return match && match[0] === backendUrl && match[1] === PRODUCTION_POLICY_PROJECT_REF ? PRODUCTION_POLICY : null;
 }
 
 /** @param {string | undefined} backendUrl */

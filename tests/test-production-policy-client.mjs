@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PRODUCTION_POLICY, productionPolicyForUrl, policyVersionForUrl, PRODUCTION_POLICY_URL } from '../mobile/src/productionPolicy.js';
+import { readFileSync } from 'node:fs';
+import { PRODUCTION_POLICY, productionPolicyForUrl, policyVersionForUrl } from '../mobile/src/productionPolicy.js';
+const PRODUCTION_POLICY_URL = 'https://htmxeutnqgrzzrwchbpp.supabase.co';
 const staging='https://cfusfmmlvifkfjymhexo.supabase.co';
 test('production policy matches the published version and canonical links', () => {
   assert.equal(PRODUCTION_POLICY.effective_date,'2026-12-26');
@@ -12,7 +14,7 @@ test('production policy matches the published version and canonical links', () =
   assert.equal(productionPolicyForUrl(PRODUCTION_POLICY_URL),PRODUCTION_POLICY);
 });
 test('only the exact production backend selects new policy', () => {
-  for(const url of [staging,undefined,'','https://banana-offline-production.invalid',`${PRODUCTION_POLICY_URL}.evil.invalid`,`${PRODUCTION_POLICY_URL}/`,PRODUCTION_POLICY_URL.replace('https:','http:')]) {
+  for(const url of [staging,undefined,'','https://banana-offline-production.invalid',`${PRODUCTION_POLICY_URL}.evil.invalid`,`${PRODUCTION_POLICY_URL}/`,PRODUCTION_POLICY_URL.replace('https:','http:'), PRODUCTION_POLICY_URL+'\n', PRODUCTION_POLICY_URL+' ', PRODUCTION_POLICY_URL+'?q=1', PRODUCTION_POLICY_URL+'#x', PRODUCTION_POLICY_URL.replace('https://','https://user@'), PRODUCTION_POLICY_URL.toUpperCase(), PRODUCTION_POLICY_URL.replace('htmxeutnqgrzzrwchbpp','aaaaaaaaaaaaaaaaaaaa'), {}]) {
     assert.equal(productionPolicyForUrl(url),null);
     assert.equal(policyVersionForUrl(url),'2026-12-15');
   }
@@ -31,4 +33,11 @@ test('registration metadata and version constants match new backend without chan
       assert.equal(accepted.minimum_age_confirmed,true);assert.equal(accepted.legal_capacity_confirmed,true);
     }
   } finally {if(prior===undefined)delete process.env.EXPO_PUBLIC_SUPABASE_URL;else process.env.EXPO_PUBLIC_SUPABASE_URL=prior;}
+});
+
+
+test('runtime policy source contains no routable Supabase project host', () => {
+  const source = readFileSync(new URL('../mobile/src/productionPolicy.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /[a-z0-9]{20}\.supabase\.co/);
+  assert.doesNotMatch(source, /\b(?:fetch|createClient)\s*\(/);
 });
