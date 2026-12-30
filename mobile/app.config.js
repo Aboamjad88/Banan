@@ -16,6 +16,7 @@ module.exports = ({ config }) => {
         process.env.BANANA_TESTFLIGHT_TARGET === 'true' ||
         process.env.BANANA_PLAY_INTERNAL_TARGET === 'true' ||
         process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' ||
+        process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED === 'true' ||
         process.env.EXPO_PUBLIC_SUPABASE_URL !== 'https://banana-offline-production.invalid' ||
         process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY !== 'sb_publishable_offline_validation' ||
         config.ios?.bundleIdentifier !== 'com.bananamarketplace.app' ||
@@ -42,6 +43,11 @@ module.exports = ({ config }) => {
   if (profile === 'play-internal' || process.env.BANANA_PLAY_INTERNAL_TARGET === 'true') {
     if (!staging || profile === 'production') throw new Error('Play internal builds require Banana-Test');
     authorizePlayInternal(process.env, __dirname);
+  }
+  const appleAuth = process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED === 'true';
+  if (appleAuth && (!staging || !testflight || profile !== 'ios-testflight' ||
+      (process.env.EAS_BUILD_PLATFORM && process.env.EAS_BUILD_PLATFORM !== 'ios'))) {
+    throw new Error('Apple authentication requires the isolated Banana-Test iOS TestFlight profile');
   }
   if (process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' && (!staging || profile === 'production')) {
     throw new Error('Phone authentication is currently allowed only in Banana-Test builds');
@@ -80,6 +86,8 @@ module.exports = ({ config }) => {
     name: 'Banana Test',
     scheme: 'bananamarket-test',
     android: { ...config.android, package: 'com.bananamarketplace.app.staging' },
-    ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging', privacyManifests: privacy },
+    ...(appleAuth ? { plugins: [...(config.plugins || []), 'expo-apple-authentication'] } : {}),
+    ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging', privacyManifests: privacy,
+      ...(appleAuth ? { usesAppleSignIn: true } : {}) },
   };
 };

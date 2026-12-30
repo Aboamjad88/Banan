@@ -1,16 +1,18 @@
 import { t, useLanguage } from '../language';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { BananaButton as Button } from '../BananaButton';
 import * as Linking from 'expo-linking';
-import { CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync } from 'expo-crypto';
+import { CryptoDigestAlgorithm, CryptoEncoding, digestStringAsync, randomUUID } from 'expo-crypto';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { mayShowModeratorLink } from '../moderatorAccess';
-import { backend, backendUrl, cities, createDeletionRequestClient } from '../backend';
+import { backend, backendUrl, cities, createAppleAuthClient, createDeletionRequestClient } from '../backend';
 import { submitVerifiedDeletionRequest } from '../accountDeletion';
 import { useSession } from '../useSession';
-import { registrationAcceptance } from '../registrationEligibility';
+import { registrationAcceptance, TERMS_VERSION } from '../registrationEligibility';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { appleAuthEnabled, completeAppleSignIn, appleAuthFeedback } from '../appleAuth';
 import { accountAuthFailureMessage, RESET_REQUEST_NOTICE } from '../accountAuthFeedback';
 import { phoneAuthEnabled } from '../phoneAuth';
 import { LanguageSelector } from '../LanguageSelector';
@@ -42,6 +44,9 @@ export default function Account() {
   const [phoneMode, setPhoneMode] = useState(/** @type {import('../phoneAuth').PhoneIntent|null} */ (null));
   const [legalAccepted, setLegalAccepted] = useState(false);
   const [phoneAvailable, setPhoneAvailable] = useState(false);
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  const applePending = useRef(false);
+  const emailExchangePending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
 
@@ -55,12 +60,23 @@ export default function Account() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    void appleAuthEnabled(process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED, backendUrl, Platform.OS,
+      value => digestStringAsync(CryptoDigestAlgorithm.SHA256, value, { encoding: CryptoEncoding.HEX }),
+      AppleAuthentication.isAvailableAsync)
+      .then(enabled => { if (active) setAppleAvailable(enabled); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     const client = backend;
-    if (!client || !url) return;
+    if (!client || !url || applePending.current) return;
     const parsed = Linking.parse(url);
     const code = parsed.queryParams?.code;
     if ((parsed.path !== 'account' && parsed.hostname !== 'account') ||
       typeof code !== 'string' || code === seenCode.current) return;
+    if (emailExchangePending.current) return;
+    emailExchangePending.current = true;
     seenCode.current = code;
     setPasswordVisible(false);
     setPassword('');
@@ -79,7 +95,7 @@ export default function Account() {
         setStatus('Email confirmed.');
       }
     }).catch(() => setStatus('Could not verify that email link. Try again.'))
-      .finally(() => listener.subscription.unsubscribe());
+      .finally(() => { emailExchangePending.current = false; listener.subscription.unsubscribe(); });
   }, [url]);
 
   /** @param {string} action */
@@ -123,6 +139,42 @@ export default function Account() {
     } catch (error) {
       setStatus(accountAuthFailureMessage(action, error));
     } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function authenticateApple() {
+    const client = backend;
+    if (!client || !appleAvailable || !legalAccepted || pending.current || emailExchangePending.current || session) return;
+    applePending.current = true;
+    pending.current = true;
+    setBusy(true);
+    setStatus('');
+    try {
+      await completeAppleSignIn({
+        enabled: appleAvailable,
+        accepted: legalAccepted,
+        version: TERMS_VERSION,
+        random: randomUUID,
+        hash: value => digestStringAsync(CryptoDigestAlgorithm.SHA256, value, { encoding: CryptoEncoding.HEX }),
+        authorize: options => AppleAuthentication.signInAsync({
+          ...options, requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+        }),
+        prepare: async body => {
+          const { data, error } = await client.functions.invoke('apple-signup-preparation', { body });
+          if (error || !data || typeof data.userId !== 'string') throw new Error('Apple preparation unavailable');
+          return {userId: data.userId};
+        },
+        auth: client.auth,
+        isolatedAuth: createAppleAuthClient().auth,
+      });
+      setMode('signIn');
+      setLegalAccepted(false);
+    } catch (error) {
+      setStatus(appleAuthFeedback(error));
+    } finally {
+      applePending.current = false;
       pending.current = false;
       setBusy(false);
     }
@@ -178,7 +230,7 @@ export default function Account() {
       {!backend ? <Text>Connect a staging Supabase project to sign in.</Text> : signedIn && session ? (
         <View style={styles.accountBody}>
           <Text style={styles.heading}>{t("My account")}</Text>
-          <Text style={styles.muted}>{session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
+          <Text style={styles.muted}>{session.user.app_metadata?.provider === 'apple' ? t('Signed in with Apple') : session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
           <SellerProfile key={session.user.id} userId={session.user.id} />
           <View style={styles.menu}>
             <AccountRow title={t("My listings")} icon={{ ios: "tag", android: "sell", web: "sell" }} onPress={() => router.push("/my-listings")} />
@@ -191,6 +243,29 @@ export default function Account() {
           <Button variant="danger" title={t("Request account deletion")} disabled={busy} onPress={requestDeletion} />
           {deletionNotice?.userId === session.user.id ? <Text accessibilityRole="alert">{deletionNotice.message}</Text> : null}
         </View>
+      ) : appleAvailable && mode === 'apple' && !changing ? (
+        <>
+          <Text style={styles.heading}>{t("Use your Apple Account")}</Text>
+          <Text style={styles.muted}>{t("You can continue without typing an email or Banana password. Apple may let you hide your email.")}</Text>
+          <Pressable style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: legalAccepted, disabled: busy }}
+            onPress={() => setLegalAccepted(value => !value)} disabled={busy}>
+            <Text style={styles.check}>{legalAccepted ? '☑' : '☐'}</Text>
+            <Text style={styles.consentText}>{t("I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.")}</Text>
+          </Pressable>
+          <View style={styles.legalLinks}>
+            <Link href="/terms" style={styles.link}>{t("Terms of Service")}</Link>
+            <Link href="/privacy" style={styles.link}>{t("Privacy Policy")}</Link>
+          </View>
+          {busy ? <Text accessibilityRole="alert">{t("Signing in…")}</Text> : legalAccepted ?
+            <AppleAuthentication.AppleAuthenticationButton
+              buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+              buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+              cornerRadius={8} style={{ width: '100%', height: 48 }}
+              onPress={() => void authenticateApple()} />
+            : <Text style={styles.muted}>{t("Confirm your eligibility and accept the terms to continue.")}</Text>}
+          <Button title={t("Back to sign in")} disabled={busy}
+            onPress={() => { setMode('signIn'); setLegalAccepted(false); setStatus(''); }} />
+        </>
       ) : phoneAvailable && phoneMode && !changing ? (
         <PhoneAuth key={phoneMode} auth={backend.auth} enabled={phoneAvailable} intent={phoneMode}
           onCancel={() => { setPhoneMode(null); setStatus(''); }}
@@ -227,6 +302,9 @@ export default function Account() {
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
             {mode === 'signIn' && <Button title={t("Create an account")} disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
+            {appleAvailable && (mode === 'signIn' || mode === 'signUp') &&
+              <Button title={t("Use your Apple Account")} disabled={busy}
+                onPress={() => { setMode('apple'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
             {phoneAvailable && mode === 'signIn' && <Button title={t("Sign in with phone number")} disabled={busy}
               onPress={() => { setPhoneMode('signIn'); setStatus(''); setPassword(''); setPasswordVisible(false); }} />}
             {phoneAvailable && (mode === 'signUp' || mode === 'signIn') && <Button title={t("Sign up with phone number")} disabled={busy}

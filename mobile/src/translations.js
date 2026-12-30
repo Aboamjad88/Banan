@@ -1,6 +1,13 @@
 // UI labels only. Listing descriptions and messages remain as written by users.
 /** @type {Record<string, string>} */
 export const somali = {
+  "Use your Apple Account": "Isticmaal akoonkaaga Apple",
+  "You can continue without typing an email or Banana password. Apple may let you hide your email.": "Waxaad sii wadan kartaa adigoon qorin iimayl ama furaha Banana. Apple waxa laga yaabaa inay kuu oggolaato inaad qariso iimaylkaaga.",
+  "Confirm your eligibility and accept the terms to continue.": "Xaqiiji inaad buuxisay shuruudaha oo aqbal heshiiska si aad u sii wadato.",
+  "Apple sign-in cancelled.": "Gelitaanka Apple waa la joojiyay.",
+  "Apple sign-in could not be completed. Try again or use another sign-in option.": "Gelitaanka Apple lama dhammaystirin. Mar kale isku day ama hab kale isticmaal.",
+  "Signed in with Apple": "Waxaad ku gashay Apple",
+
   "Banana Test · Test accounts and listings only. Not the live marketplace.": "Banana Test · Akoonno iyo alaab tijaabo ah oo keliya. Ma aha suuqa rasmiga ah.",
   "Add the test app to your iPhone": "Ku dar app-ka tijaabada shaashadda iPhone-kaaga",
   "In Safari, open the page menu or Share, choose Add to Home Screen, turn on Open as Web App if shown, and tap Add. Use test accounts only. Internet access is required.": "Safari dhexdiisa, fur menu-ga bogga ama Share, dooro Add to Home Screen, daar Open as Web App haddii ay muuqato, kadibna taabo Add. Isticmaal akoonno tijaabo ah oo keliya. Internet ayaa loo baahan yahay.",

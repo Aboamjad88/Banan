@@ -11,6 +11,15 @@ export const backend = url && key ? createClient(url, key, {
   auth: { storage: sessionStorage, lock: processLock, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce' },
 }) : null;
 
+// Verify Apple against an isolated in-memory auth client before admitting
+// its confirmed session to the shared local account.
+export function createAppleAuthClient() {
+  if (!url || !key) throw new Error('Apple sign-in unavailable');
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, lock: processLock },
+  });
+}
+
 /** Create a short-lived client for a single confirmed deletion request.
  * Pin the verified user token rather than use the mutable shared auth session.
  * Never persist the token or use this client for unrelated operations.
