@@ -2,7 +2,7 @@ name: Somali wording private iPhone build
 on:
   push:
     branches: [build/somali-wording-testflight-35-20261229]
-    paths: ['.github/workflows/build-mobile-somali-testflight.yml']
+    paths: ['.github/workflows/build-mobile-somali-wording.yml']
 permissions:
   contents: read
 concurrency:
