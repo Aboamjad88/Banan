@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import { PhoneCaptcha } from './PhoneCaptcha';
+import { CountryCodePicker } from './CountryCodePicker';
 import {
   normalizePhoneNumber, PHONE_CODE_COOLDOWN_MS, phoneCooldownSeconds,
   requestPhoneCode, validPhoneCode, verifyPhoneCode,
@@ -88,6 +89,7 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
   return <View style={styles.content}>
     <Text style={styles.title}>{creating ? 'Create an account with phone' : 'Sign in with phone'}</Text>
     <Text>Enter your number with its country code, such as +252 for Somalia. We use the number to verify your access through an SMS delivery provider; it does not appear on your public seller profile.</Text>
+    {!challengePhone && <CountryCodePicker disabled={busy} onSelect={code => { setPhone(code); setStatus(''); }} />}
     <TextInput style={styles.input} accessibilityLabel={t("Phone number")} placeholder="+252 ..."
       autoComplete="tel" keyboardType="phone-pad" value={challengePhone || phone} maxLength={26}
       editable={!busy && !challengePhone} onChangeText={setPhone} />
