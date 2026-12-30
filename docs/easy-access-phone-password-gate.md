@@ -114,3 +114,55 @@ need their own tightly bound authorization. Repeat hosted fictional-number
 negative tests, including passwordless new-account creation, preclaimed
 number/password, retries, replay and concurrency, before considering real
 provider activation. No deployment or costs authorized by this design note.
+
+## Replacement enrollment and independent recovery review — source only
+The previous hosted failure is now addressed in a new **non-deployable**
+review candidate under `release/easy-access-auth-candidate/phone-enrollment/`.
+This intentionally replaces, rather than extends, the failed hash-presence
+SMS harness. It is not imported by the iPhone app and does not enable phone login.
+
+- Independently prove a phone using a separate carrier challenge before an Auth
+  row exists. The server chooses an unguessable UUID, binds the verified proof
+  to the exact UUID and canonical phone, and reserves it for <=5 minutes.
+  Supabase Admin createUser supports a chosen UUID and confirmed phone in the
+  installed SDK (hosted behavior still needs proof).
+- The review before-user-created hook rejects phone creation without that
+  reservation; a narrow AFTER INSERT / UPDATE OF phone Auth row guard consumes
+  it atomically in the same transaction. This protects against alternate
+  creation paths and rejects phone changes without a distinct fresh proof.
+  No existing phone value is overwritten or account adopted on collision.
+  Email/Apple/no-phone paths are unchanged by the candidate; actual hosted
+  behavior must be verified. The separate Send SMS hook denies all native SMS;
+  no native OTP bypass, no fixed OTP overrides, no provider configuration.
+- Source-only server core holds no password before ownership is proved;
+  requires a fresh CAPTCHA, current eligibility, server-side rate limits and
+  compromised-password check. Account creation does not issue a session.
+  Recovery requires an independent one-time 256-bit kit (random 128-bit
+  locator + 128-bit secret; only account-bound keyed digest stored), plus
+  verified new number. On success the adapter must retain the exact UUID and
+  listings, revoke prior sessions, rotate the proof and reject reuse.
+- Local review: seven PGlite security groups passed (including permissions,
+  no metadata/hash shortcut, direct-write negative, rollback, replay,
+  unchanged email/Apple-shaped rows, exact number change and deny-all SMS).
+  Twelve Node review tests passed with **mock** rate, CAPTCHA, challenge,
+  provider and recovery adapters. This is not proof of real provider atomicity
+  or actual account recovery. No settings changed and no real SMS sent.
+- The Auth table trigger is a managed-schema change with potential signup
+  availability impact. It is a review file, not a migration. Separately
+  authorize a brief Banana-Test-only reversible rehearsal, using exact
+  server UUID/fictional numbers and no real delivery, to test direct public
+  password and passwordless signup rejection, admin provision, ordinary
+  password login, denied OTP/replay, exact number change and rollback,
+  existing routes, session effects and baseline restoration. Never deploy
+  to production until reviewed and authorized.
+- Still required: durable independent carrier challenge (atomic budget and
+  attempt limits, server-bound proof, no OTP logs), narrowly scoped trusted
+  reservation writer, concrete admin and recovery/session-revocation adapter
+  with fail-closed journaling for partial cross-service outcomes, CAPTCHA,
+  provider approvals/coverage, and device testing. Security candidate keeps
+  15-character single-factor password policy; requested six-character
+  sign-in needs an independently reviewed stronger-factor design. No client
+  rule, provider cost, build, merge or release is authorized here.
+
+References: https://supabase.com/docs/guides/auth/auth-hooks/before-user-created-hook
+and https://supabase.com/docs/reference/javascript/auth-admin-createuser.
