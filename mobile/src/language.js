@@ -50,6 +50,8 @@ export function setLanguage(value) {
 /** @param {string} value */
 export function t(value) {
   if (language !== 'so') return value;
+  const passwordLength = /^Use at least ([1-9][0-9]{0,2}) characters for your password\.$/.exec(value);
+  if (passwordLength) return somali['Use at least {count} characters for your password.'].replace('{count}', passwordLength[1]);
   if (value.endsWith(' ✓')) return (somali[value.slice(0, -2)] ?? value.slice(0, -2)) + ' ✓';
   return Object.prototype.hasOwnProperty.call(somali, value) ? somali[value] : value;
 }
