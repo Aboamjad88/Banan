@@ -130,7 +130,8 @@ function Thread({ id, userId }) {
             try {
               const listing = listingId ? await client.from('listings').select('title').eq('id', listingId).maybeSingle() : null;
               if (!isCurrent() || !listing?.data || listing.error || !listingId) return;
-              setContext(previous => ({ ...previous, title: listing.data.title }));
+              const title = listing.data.title;
+              setContext(previous => ({ ...previous, title }));
               const photos = await client.from('listing_photos').select('path').eq('listing_id', listingId).eq('position', 0);
               if (!isCurrent() || photos.error) return;
               const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
