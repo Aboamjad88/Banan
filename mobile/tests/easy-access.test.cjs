@@ -55,3 +55,36 @@ test('all new strings including dynamic minimum are translated', async () => {
   assert.match(somali['Use at least {count} characters for your password.'].replace('{count}','12'), /12/);
   assert.ok(language.includes("somali['Use at least {count} characters for your password.'].replace('{count}', passwordLength[1])"));
 });
+
+test('international code picker covers every country/region in the source map', async () => {
+  const { countryCallingCodes: rows, searchCountryCodes: search, countryFlag, callingCodeLicense } = await import('../src/countryCallingCodes.js');
+  assert.equal(rows.length,245);
+  assert.equal(new Set(rows.map(x=>x.region)).size,245);
+  assert.equal(new Set(rows.map(x=>x.code)).size,206);
+  for (const row of rows) {
+    assert.match(row.region,/^[A-Z]{2}$/);
+    assert.match(row.code,/^\+[1-9]\d{0,2}$/);
+    assert.ok(row.en.trim() && row.so.trim());
+    assert.equal(Array.from(countryFlag(row.region)).length,2);
+  }
+  assert.deepEqual(search('252').map(x=>x.region),['SO']);
+  assert.deepEqual(search('Soomaaliya').map(x=>x.region),['SO']);
+  assert.deepEqual(search('Canada').map(x=>x.code),['+1']);
+  assert.ok(search('+1').some(x=>x.region==='US'));
+  assert.ok(search('+1').some(x=>x.region==='CA'));
+  assert.deepEqual(search('Kenya').map(x=>x.code),['+254']);
+  assert.deepEqual(search('xx-not-a-country'),[]);
+  assert.equal(countryFlag('001'),'');
+  assert.match(callingCodeLicense,/The Libphonenumber Authors/);
+  assert.match(callingCodeLicense,/Apache License/);
+});
+test('country picker cannot request SMS and the phone form still requires the existing rollout gate', () => {
+  const picker=fs.readFileSync(path.join(__dirname,'../src/CountryCodePicker.jsx'),'utf8');
+  const phone=fs.readFileSync(path.join(__dirname,'../src/PhoneAuth.jsx'),'utf8');
+  assert.doesNotMatch(picker,/signInWithOtp|verifyOtp|fetch\(/);
+  assert.match(picker,/visible=\{open && !disabled\}/);
+  assert.match(phone,/if \(!enabled\) return null/);
+  assert.match(phone,/!challengePhone && <CountryCodePicker disabled=\{busy\}/);
+  assert.match(phone,/!enabled \|\| pending\.current \|\| !number \|\| !captchaToken/);
+  assert.match(phone,/requestPhoneCode\(\{ enabled, auth, phone: number, intent, accepted, captchaToken: challengeToken \}\)/);
+});
