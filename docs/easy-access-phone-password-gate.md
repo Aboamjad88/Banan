@@ -202,3 +202,41 @@ admin provisioning and recovery/session-revocation adapters with actual
 provider testing, then UI integration and device acceptance. The security
 negatives passed but real phone registration remains disabled until those
 gates and separate delivery approval are met.
+
+
+## Durable ownership and identity journal review — 2026-12-30 — offline PASS, release HOLD
+
+Added review-only SQL and JavaScript adapters plus integrated local PGlite
+tests in `release/easy-access-auth-candidate/phone-enrollment/`:
+- Ownership ledger: default-disabled zero delivery budget; serialized
+  reservations, cooldown and per-destination/client/global daily limits;
+  cryptographically random codes stored as keyed digests, five-minute
+  expiry, five failed attempts, exact request/number/purpose/account binding,
+  one-time transfer into the previously reviewed Auth guard. Failed delivery
+  consumes budget and is not automatically retried.
+- Identity journal: durable account states, exact UUID reservation, single-use
+  independent recovery-kit digest, same-number password recovery and
+  new-number recovery retaining UUID, rotation on successful completion,
+  quarantine on uncertain provider or fence results. A candidate custom
+  token gate denies new phone-account tokens for unready/quarantined
+  accounts and native OTP while preserving non-phone token paths. The gate
+  alone cannot invalidate existing access tokens.
+- Restricted fictional number range and mock-only transport/admin adapters.
+  No secrets or credential issuance, network delivery, or actual Admin API
+  mutation. The no-login worker is a deliberately trusted backend role, not
+  an endpoint for public clients; no real worker credential provisioned.
+- Local combined regression: 32 substantive Node tests (20 new + 12 prior;
+  Node reports 34 including two parent tests), all passed; seven separate
+  guard groups passed. Tested actual local SQL with mock admin, carrier and
+  session-fence dependencies. No hosted changes, real message delivery,
+  actual session invalidation, iPhone build, merge or costs.
+
+Release remains HOLD. Required before enabling phone registration: real
+carrier coverage and approved spend/no-cost arrangement, independently
+reviewed CAPTCHA/trusted client and delivery transport integration, real
+Admin API/session-revocation and data-plane enforcement covering previously
+issued access tokens and all protected data, retention and abuse controls,
+hosted and device acceptance tests, and separate deployment approval.
+The proposed single-factor password minimum remains 15 until a reviewed
+alternative meets account security requirements. No real user can register
+by phone through these review-only files.
