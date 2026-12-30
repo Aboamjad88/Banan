@@ -1,15 +1,17 @@
+import { t, useLanguage } from '../language';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { PublishedPolicyDocument } from '../PublishedPolicyDocument';
 import { productionPolicyForUrl } from '../productionPolicy';
 
 export default function Privacy() {
+  useLanguage();
   const policy = productionPolicyForUrl(process.env.EXPO_PUBLIC_SUPABASE_URL);
   if (policy) return <PublishedPolicyDocument policy={policy} section="privacy" />;
   return <ScrollView contentContainerStyle={styles.content}>
     <Text style={styles.notice}>Unpublished draft · Revised December 21, 2026 · Requires final owner and legal review.</Text>
     <Text style={styles.heading}>Banana Marketplace Privacy</Text>
     <Text>Banana Marketplace is operated by Harun Warsame as an individual. The first launch market is Bosaso, Somalia. Contact bananamarketplace015@gmail.com for support or privacy requests.</Text>
-    <Text style={styles.section}>Information and use</Text>
+    <Text style={styles.section}>{t("Information and use")}</Text>
     <Text>The service uses email and account identifiers, seller names and cities, listings and photos, buyer-seller messages, saved listings, blocked accounts, safety reports, account-deletion requests and support correspondence. On registration, the app records your self-declared age eligibility and the Terms and Privacy notice versions you accepted or acknowledged. It does not collect date of birth or government ID for this age gate.</Text>
     <Text>Optional profile pictures are reduced to small JPEG thumbnails and reviewed by moderators before being displayed to signed-in buyers and conversation partners. They are not identity or age verification. You may replace or remove your picture from Account; removing your account deletes the active thumbnail. Backup copies follow the backup retention policy.</Text>
     <Text>To show your unread-message count, the app records which incoming message IDs your account has read. These account-specific read markers are not shown to other users as read receipts and are removed from the active database when the associated message or account is deleted.</Text>

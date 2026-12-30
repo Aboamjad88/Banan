@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import notices from '../../config/notices/ios-third-party-notices-distribution.json';
 
@@ -5,9 +6,10 @@ import notices from '../../config/notices/ios-third-party-notices-distribution.j
 const sections = notices.text.split('========================================================================\n');
 
 export default function Licenses() {
+  useLanguage();
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text accessibilityRole="header" style={styles.title}>Open-source licenses</Text>
+      <Text accessibilityRole="header" style={styles.title}>{t("Open-source licenses")}</Text>
       {Platform.OS === 'ios' ? sections.map((section, index) => (
         <View key={index} style={styles.section}>
           <Text selectable style={styles.notice}>{section.replace(/\r\n/g, '\n').trimEnd()}</Text>

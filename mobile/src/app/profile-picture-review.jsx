@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Image, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -9,12 +10,14 @@ import { isPrivateViewCurrent } from '../privateViewGate';
 import { profilePictureUri } from '../profilePicture';
 
 export default function ProfilePictureReview() {
+  useLanguage();
   const userId=useSession()?.user.id;
   return userId ? <Review key={userId} userId={userId}/> : <Text>Sign in to access moderation.</Text>;
 }
 /** @typedef {{user_id:string,jpeg:string,revision:string,name:string}} Row */
 /** @param {{userId:string}} props */
 function Review({userId}) {
+  useLanguage();
   const [approved,setApproved]=useState(false);
   const [rows,setRows]=useState(/** @type {Row[]} */ ([]));
   const [after,setAfter]=useState(/** @type {string|null} */ (null));
@@ -64,15 +67,15 @@ function Review({userId}) {
     finally{if(gen===version.current){pending.current=false;setBusy(false);}}
   }
   return <ScrollView contentContainerStyle={{padding:16,gap:12}}>
-    <Text style={{fontSize:22,fontWeight:'700',color:'#184b35'}}>Profile picture review</Text>
-    <Button title="Pending pictures" selected={!approved} disabled={busy} onPress={()=>{setAfter(null);setApproved(false);}}/>
-    <Button title="Approved pictures" selected={approved} disabled={busy} onPress={()=>{setAfter(null);setApproved(true);}}/>
-    <Button title="Refresh" disabled={busy} onPress={()=>{setAfter(null);setRequest(v=>v+1);}}/>
-    {notice?<Text accessibilityRole="alert">{notice}</Text>:null}
-    {busy?<Text>Loading…</Text>:null}
+    <Text style={{fontSize:22,fontWeight:'700',color:'#184b35'}}>{t("Profile picture review")}</Text>
+    <Button title={t("Pending pictures")} selected={!approved} disabled={busy} onPress={()=>{setAfter(null);setApproved(false);}}/>
+    <Button title={t("Approved pictures")} selected={approved} disabled={busy} onPress={()=>{setAfter(null);setApproved(true);}}/>
+    <Button title={t("Refresh")} disabled={busy} onPress={()=>{setAfter(null);setRequest(v=>v+1);}}/>
+    {notice?<Text accessibilityRole="alert">{t(notice)}</Text>:null}
+    {busy?<Text>{t("Loading…")}</Text>:null}
     {allowed&&rows.length===0?<Text>No pictures in this queue.</Text>:null}
     {allowed&&rows.map(row=><ReviewCard key={row.revision} row={row} approved={approved} busy={busy} onReview={confirm}/>)}
-    {allowed&&rows.length===20&&<Button title="Next page" disabled={busy} onPress={()=>setAfter(rows[rows.length-1].user_id)}/>}
+    {allowed&&rows.length===20&&<Button title={t("Next page")} disabled={busy} onPress={()=>setAfter(rows[rows.length-1].user_id)}/>}
   </ScrollView>;
 }
 /** @param {{row:Row,approved:boolean,busy:boolean,onReview:(row:Row,approve:boolean,imageReady:()=>boolean)=>void}} props */
@@ -84,7 +87,7 @@ function ReviewCard({row,approved,busy,onReview}){
     <Text style={{fontWeight:'700'}}>{row.name}</Text>
     {uri?<Image source={{uri}} style={{height:180,width:'100%',resizeMode:'contain'}} accessibilityLabel="Picture awaiting moderation"
       onLoad={()=>{loaded.current=true;setReady(true);}} onError={()=>{loaded.current=false;setReady(false);}}/>:<Text>Invalid picture.</Text>}
-    {!approved&&<Button title="Approve picture" disabled={busy||!ready} onPress={()=>onReview(row,true,()=>loaded.current)}/>}
-    <Button title="Remove picture" variant="danger" disabled={busy} onPress={()=>onReview(row,false,()=>true)}/>
+    {!approved&&<Button title={t("Approve picture")} disabled={busy||!ready} onPress={()=>onReview(row,true,()=>loaded.current)}/>}
+    <Button title={t("Remove picture")} variant="danger" disabled={busy} onPress={()=>onReview(row,false,()=>true)}/>
   </View>;
 }

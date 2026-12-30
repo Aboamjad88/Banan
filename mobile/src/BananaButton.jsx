@@ -1,14 +1,16 @@
+import { t, useLanguage } from './language';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 /** @param {{title: string, onPress: () => void, disabled?: boolean, variant?: 'primary'|'secondary'|'danger', selected?: boolean}} props */
 export function BananaButton({ title, onPress, disabled = false, variant = 'secondary', selected }) {
+  useLanguage();
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled, selected }}
     disabled={disabled} onPress={onPress} style={({ pressed }) => [
       styles.button, variant === 'primary' && styles.primary,
       variant === 'danger' && styles.danger, selected && styles.selected,
       disabled && styles.disabled, pressed && styles.pressed,
     ]}>
-    <Text style={[styles.label, variant === 'danger' && styles.dangerLabel]}>{title}</Text>
+    <Text style={[styles.label, variant === 'danger' && styles.dangerLabel]}>{t(title)}</Text>
   </Pressable>;
 }
 const styles = StyleSheet.create({

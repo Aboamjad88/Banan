@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, router, useFocusEffect } from 'expo-router';
@@ -15,12 +16,13 @@ import { usePrivateView } from '../usePrivateView';
 import { isPrivateViewCurrent } from '../privateViewGate';
 
 export default function Inbox() {
+  useLanguage();
   const userId = useSession()?.user.id;
   if (!userId || !backend) return <SafeAreaView style={styles.screen} edges={['top', 'left', 'right', 'bottom']}>
     <InboxHeader />
     <View style={styles.content}><View style={styles.empty}>
-      <Text style={styles.heading}>Sign in to view messages</Text>
-      <Link href="/account" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.browseText}>Sign in</Text></Pressable></Link>
+      <Text style={styles.heading}>{t("Sign in to view messages")}</Text>
+      <Link href="/account" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.browseText}>{t("Sign in")}</Text></Pressable></Link>
     </View></View>
     <InboxNav />
   </SafeAreaView>;
@@ -29,13 +31,14 @@ export default function Inbox() {
 
 /** @param {{query?: string, onChange?: (value: string) => void}} props */
 function InboxHeader({ query = '', onChange }) {
+  useLanguage();
   return <View style={styles.header}>
-    <Text accessibilityRole="header" style={styles.headerTitle}>Messages</Text>
+    <Text accessibilityRole="header" style={styles.headerTitle}>{t("Messages")}</Text>
     {onChange ? <View style={styles.search}>
       <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={21} tintColor="#184b35" />
-      <TextInput accessibilityLabel="Search conversations" placeholder="Search conversations" placeholderTextColor="#66736a"
+      <TextInput accessibilityLabel={t("Search conversations")} placeholder={t("Search conversations")} placeholderTextColor="#66736a"
         value={query} onChangeText={onChange} style={styles.searchInput} returnKeyType="search" autoCorrect={false} />
-      {query ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => onChange('')} hitSlop={10}>
+      {query ? <Pressable accessibilityRole="button" accessibilityLabel={t("Clear search")} onPress={() => onChange('')} hitSlop={10}>
         <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} tintColor="#66736a" size={22} />
       </Pressable> : null}
     </View> : null}
@@ -44,24 +47,26 @@ function InboxHeader({ query = '', onChange }) {
 
 /** @param {{count?: number}} props */
 function InboxNav({ count = 0 }) {
+  useLanguage();
   return <View style={styles.nav}>
     <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.dismissTo('/'); }}>
-      <View style={styles.navIcon}><SymbolView name={{ ios: 'house.fill', android: 'home', web: 'home' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Browse</Text>
+      <View style={styles.navIcon}><SymbolView name={{ ios: 'house.fill', android: 'home', web: 'home' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>{t("Browse")}</Text>
     </Pressable>
     <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.replace('/sell'); }}>
-      <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
+      <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>{t("Sell")}</Text>
     </Pressable>
     <View style={styles.navItem} accessibilityRole="tab" accessibilityState={{ selected: true }}>
-      <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} tintColor="#ffffff" size={23} /><UnreadBadge count={count} overlay /></View><Text style={styles.navLabel}>Messages</Text>
+      <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} tintColor="#ffffff" size={23} /><UnreadBadge count={count} overlay /></View><Text style={styles.navLabel}>{t("Messages")}</Text>
     </View>
     <Pressable style={styles.navItem} accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.replace('/account'); }}>
-      <View style={styles.navIcon}><SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Me</Text>
+      <View style={styles.navIcon}><SymbolView name={{ ios: 'person.crop.circle', android: 'account_circle', web: 'account_circle' }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>{t("Me")}</Text>
     </Pressable>
   </View>;
 }
 
 /** @param {{userId: string}} props */
 function Threads({ userId }) {
+  useLanguage();
   const unread = useUnreadMessages(userId, 'inbox');
   const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string, peerName?: string, peerPhoto?: string}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
@@ -91,7 +96,7 @@ function Threads({ userId }) {
         if (chats.error) throw chats.error;
         const rows = /** @type {{id: string, listing_id: string | null, buyer_id: string, seller_id: string, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ (chats.data ?? []);
         const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
-        const threads = rows.map(chat => ({ ...chat, title: chat.listing_id ? 'Listing conversation' : 'Removed listing' }));
+        const threads = rows.map(chat => ({ ...chat, title: chat.listing_id ? 'Listing conversation' : t("Removed listing") }));
         const valid = () => current && started === version && isPrivateViewCurrent(gate.current, epoch);
         if (!valid()) return;
         setItems(threads);
@@ -166,13 +171,13 @@ function Threads({ userId }) {
     <FlatList style={styles.list} data={visible} keyExtractor={item => item.id} contentContainerStyle={styles.content}
     keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" refreshing={loading} onRefresh={() => setRequest(value => value + 1)}
     ListEmptyComponent={<View style={styles.empty}>
-      {query.trim() && items.length ? <><Text style={styles.heading}>No matching conversations</Text><Text style={styles.emptyText}>Try another search.</Text><Pressable accessibilityRole="button" style={styles.browse} onPress={() => setQuery('')}><Text style={styles.browseText}>Clear search</Text></Pressable></> : loading ? <ActivityIndicator accessibilityLabel="Loading messages" /> : status === 'No conversations yet.' ? <>
+      {query.trim() && items.length ? <><Text style={styles.heading}>{t("No matching conversations")}</Text><Text style={styles.emptyText}>{t("Try another search.")}</Text><Pressable accessibilityRole="button" style={styles.browse} onPress={() => setQuery('')}><Text style={styles.browseText}>{t("Clear search")}</Text></Pressable></> : loading ? <ActivityIndicator accessibilityLabel={t("Loading messages")} /> : status === 'No conversations yet.' ? <>
         <View style={styles.emptyIcon}><SymbolView name={{ ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' }} size={38} tintColor="#184b35" /></View>
-        <Text style={styles.heading}>No messages yet</Text>
-        <Text style={styles.emptyText}>Open a listing and message the seller to start a conversation.</Text>
-        <Link href="/" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.browseText}>Browse listings</Text></Pressable></Link>
-      </> : status === 'Conversations hidden.' ? <Text style={styles.emptyText}>{status}</Text> :
-        <Pressable accessibilityRole="button" style={styles.browse} onPress={() => setRequest(value => value + 1)}><Text style={styles.browseText}>{status}</Text></Pressable>}
+        <Text style={styles.heading}>{t("No messages yet")}</Text>
+        <Text style={styles.emptyText}>{t("Open a listing and message the seller to start a conversation.")}</Text>
+        <Link href="/" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.browseText}>{t("Browse listings")}</Text></Pressable></Link>
+      </> : status === 'Conversations hidden.' ? <Text style={styles.emptyText}>{t(status)}</Text> :
+        <Pressable accessibilityRole="button" style={styles.browse} onPress={() => setRequest(value => value + 1)}><Text style={styles.browseText}>{t(status)}</Text></Pressable>}
     </View>}
     renderItem={({ item }) =>
       <Pressable accessibilityRole="link" onPress={() => { Keyboard.dismiss(); router.push({ pathname: '/chat/[id]', params: { id: item.id } }); }}
@@ -187,7 +192,7 @@ function Threads({ userId }) {
             onError={() => setItems(previous => previous.map(thread => thread.id === item.id && thread.thumbnail === item.thumbnail ? { ...thread, thumbnail: undefined } : thread))} /> : null}
           {item.peerName ? <Text style={styles.listingTitle} numberOfLines={1}>{item.title}</Text> : null}
           </View>
-          <Text style={[styles.preview, unread.byChat[item.id] > 0 && styles.unreadPreview]} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? 'You: ' : '') + item.last_text : 'Open conversation'}</Text>
+          <Text style={[styles.preview, unread.byChat[item.id] > 0 && styles.unreadPreview]} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? t("You: ") : '') + item.last_text : t("Open conversation")}</Text>
         </View>
         <View style={styles.trailing}>
           {!!messageTime(item.last_at) && <Text style={styles.time}>{messageTime(item.last_at)}</Text>}

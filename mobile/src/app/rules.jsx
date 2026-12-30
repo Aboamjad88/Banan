@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { MeetupSafety } from '../MeetupSafety';
 import { useCallback, useRef, useState } from 'react';
 import { Button, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,6 +9,7 @@ import { readRulesAcceptance, saveRulesAcceptance } from '../rulesAcceptance';
 
 /** @param {{userId: string, token: string}} props */
 function RulesConsent({ userId, token }) {
+  useLanguage();
   const pending = useRef(false);
   const generation = useRef(0);
   const [busy, setBusy] = useState(false);
@@ -67,28 +69,29 @@ function RulesConsent({ userId, token }) {
         accessibilityState={{ checked, disabled: busy || saved.legal }}
         onPress={() => setConfirmed(value => !value)} disabled={busy || saved.legal}>
         <Text style={styles.check}>{checked ? '☑' : '☐'}</Text>
-        <Text style={{ flex: 1 }}>I confirm I meet the 18+ and applicable legal-capacity requirements, and accept the current Terms of Service and acknowledge the Privacy Notice.</Text>
+        <Text style={{ flex: 1 }}>{t("I confirm I meet the 18+ and applicable legal-capacity requirements, and accept the current Terms of Service and acknowledge the Privacy Notice.")}</Text>
       </Pressable>
-      {saved.rules ? <Text accessibilityRole="text">Marketplace rules accepted.</Text> : null}
-      <Button title={saved.rules ? 'Continue' : 'Accept and continue'} onPress={accept} disabled={busy || !checked} />
-    </> : notice ? <Button title="Retry checking acceptance" onPress={() => setRetry(value => value + 1)} />
-      : <Text>Checking saved acceptance…</Text>}
-    {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
+      {saved.rules ? <Text accessibilityRole="text">{t("Marketplace rules accepted.")}</Text> : null}
+      <Button title={saved.rules ? t("Continue") : t("Accept and continue")} onPress={accept} disabled={busy || !checked} />
+    </> : notice ? <Button title={t("Retry checking acceptance")} onPress={() => setRetry(value => value + 1)} />
+      : <Text>{t("Checking saved acceptance…")}</Text>}
+    {notice ? <Text accessibilityRole="alert">{t(notice)}</Text> : null}
   </>;
 }
 
 export default function Rules() {
+  useLanguage();
   const session = useSession();
   return <ScrollView contentContainerStyle={styles.content}>
-    <Text style={styles.heading}>Marketplace rules</Text>
-    <Text>To register and use marketplace features, you must be at least 18 and legally able to accept these terms where you live. A higher age or additional consent may apply under local law. This is a self-attestation; the app does not independently verify age.</Text>
-    <View style={styles.links}><Link href="/terms">Read the Terms of Service</Link><Link href="/privacy">Read the Privacy Notice</Link></View>
-    <Text>Post accurate information about items you have the right to sell. Use your own photos or photos you have permission to use.</Text>
-    <Text>Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment, and sharing someone else’s private information without permission are prohibited.</Text>
-    <Text>Use Report on a listing or message to contact moderators. You can block an account from its conversation.</Text>
-    <Link href="/support" style={styles.supportLink}>Help &amp; support</Link>
+    <Text style={styles.heading}>{t("Marketplace rules")}</Text>
+    <Text>{t("To register and use marketplace features, you must be at least 18 and legally able to accept these terms where you live. A higher age or additional consent may apply under local law. This is a self-attestation; the app does not independently verify age.")}</Text>
+    <View style={styles.links}><Link href="/terms">{t("Read the Terms of Service")}</Link><Link href="/privacy">{t("Read the Privacy Notice")}</Link></View>
+    <Text>{t("Post accurate information about items you have the right to sell. Use your own photos or photos you have permission to use.")}</Text>
+    <Text>{t("Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment, and sharing someone else’s private information without permission are prohibited.")}</Text>
+    <Text>{t("Use Report on a listing or message to contact moderators. You can block an account from its conversation.")}</Text>
+    <Link href="/support" style={styles.supportLink}>{t("Help & support")}</Link>
     <MeetupSafety initiallyExpanded />
-    <Text>Listings can be held for review and removed when they break these rules.</Text>
+    <Text>{t("Listings can be held for review and removed when they break these rules.")}</Text>
     {session ? <RulesConsent key={session.user.id} userId={session.user.id} token={session.access_token} />
       : <Link href="/account">Sign in to accept the rules</Link>}
   </ScrollView>;

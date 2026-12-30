@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import bananaLogo from '../../assets/banana-marketplace-icon.png';
@@ -18,6 +19,7 @@ import { UnreadBadge } from '../UnreadBadge';
 import { unreadLabel } from '../unreadMessages';
 
 export default function Marketplace() {
+  useLanguage();
   const userId = useSession()?.user.id;
   // Do not carry listing results or signed photo URLs across an auth change.
   return <MarketplaceFeed key={userId || 'visitor'} userId={userId} />;
@@ -25,6 +27,7 @@ export default function Marketplace() {
 
 /** @param {{userId?: string}} props */
 function MarketplaceFeed({ userId }) {
+  useLanguage();
   const unread = useUnreadMessages(userId, 'browse');
   const { fontScale, width } = useWindowDimensions();
   const [measuredWidth, setMeasuredWidth] = useState(0);
@@ -111,13 +114,13 @@ function MarketplaceFeed({ userId }) {
         <View style={styles.brandRow}>
           <Image source={bananaLogo} style={styles.logo} accessible={false} />
           <Text style={styles.brand}>Banana</Text>
-          <Text style={styles.tagline}>Save Money. Make Money.</Text>
+          <Text style={styles.tagline}>{t("Save Money. Make Money.")}</Text>
         </View>
         <View style={styles.searchBox}>
         <SymbolView name={{ ios: "magnifyingglass", android: "search", web: "search" }} tintColor="#184b35" size={20} />
         <TextInput
-          accessibilityLabel="Search listing titles"
-          placeholder="Search phones, sofas, bikes"
+          accessibilityLabel={t("Search listing titles")}
+          placeholder={t("Search phones, sofas, bikes")}
           placeholderTextColor="#657067"
           value={query}
           onChangeText={value => { setQuery(value); setPage(0); }}
@@ -131,7 +134,7 @@ function MarketplaceFeed({ userId }) {
           {['', ...cities].map(name => (
             <Pressable key={name} onPress={() => { setCity(name); setPage(0); }} accessibilityRole="button"
               accessibilityState={{ selected: city === name }} style={[styles.filter, city === name && styles.selected]}>
-              <Text style={[styles.filterText, city === name && styles.selectedText]}>{name || 'All Somalia'}</Text>
+              <Text style={[styles.filterText, city === name && styles.selectedText]}>{t(name || 'All Somalia')}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -140,19 +143,19 @@ function MarketplaceFeed({ userId }) {
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}
             onPress={() => { setAvailableOnly(value => !value); setPage(0); }}
             style={[styles.filter, availableOnly && styles.selected]}>
-            <Text style={[styles.filterText, availableOnly && styles.selectedText]}>Available only</Text>
+            <Text style={[styles.filterText, availableOnly && styles.selectedText]}>{t("Available only")}</Text>
           </Pressable>
           {['', ...categories].map(name => (
             <Pressable key={name} onPress={() => { setCategory(name); setPage(0); }} accessibilityRole="button"
               accessibilityState={{ selected: category === name }} style={[styles.filter, category === name && styles.selected]}>
-              <Text style={[styles.filterText, category === name && styles.selectedText]}>{name || 'All'}</Text>
+              <Text style={[styles.filterText, category === name && styles.selectedText]}>{t(name || 'All')}</Text>
             </Pressable>
           ))}
         </ScrollView>
         {filtered && <View style={styles.activeFilters}>
-          <Text style={styles.count}>{[city, category, availableOnly ? 'Available only' : '', query.trim() ? 'Search active' : ''].filter(Boolean).join(' · ')}</Text>
+          <Text style={styles.count}>{[city, t(category), availableOnly ? t("Available only") : '', query.trim() ? t("Search active") : ''].filter(Boolean).join(' · ')}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Clear all browse filters" onPress={resetFilters} style={styles.clearFilters}>
-            <Text style={styles.filterText}>Clear all</Text>
+            <Text style={styles.filterText}>{t("Clear all")}</Text>
           </Pressable>
         </View>}
       </View>
@@ -161,7 +164,7 @@ function MarketplaceFeed({ userId }) {
         {status === 'configuration' && <Text>Connect a staging Supabase project to load listings.</Text>}
         {status === 'error' && (
           <Pressable accessibilityRole="button" onPress={() => setRequest(count => count + 1)}>
-            <Text style={styles.link}>Could not load listings. Tap to retry.</Text>
+            <Text style={styles.link}>{t("Could not load listings. Tap to retry.")}</Text>
           </Pressable>
         )}
         {status === 'ready' && (
@@ -169,12 +172,12 @@ function MarketplaceFeed({ userId }) {
             contentContainerStyle={styles.listContent}
             columnWrapperStyle={columns > 1 ? styles.gridRow : undefined}
             refreshing={false} onRefresh={() => setRequest(count => count + 1)}
-            ListHeaderComponent={<View style={styles.resultsHeading}><Text style={styles.resultsTitle}>Browse listings</Text><Text style={styles.count}>{items.length}{hasOlder ? '+' : ''} listings · {city || 'All Somalia'}</Text></View>}
+            ListHeaderComponent={<View style={styles.resultsHeading}><Text style={styles.resultsTitle}>{t("Browse listings")}</Text><Text style={styles.count}>{items.length}{hasOlder ? '+' : ''} listings · {city || 'All Somalia'}</Text></View>}
             ListEmptyComponent={<View style={styles.emptyResults}>
               <Text style={styles.resultsTitle}>{browseEmptyMessage(filtered, page).title}</Text>
               <Text style={styles.count}>{browseEmptyMessage(filtered, page).description}</Text>
               {page > 0 ? <BananaButton title="Back to first page" onPress={() => setPage(0)} />
-                : filtered ? <BananaButton title="Clear filters" onPress={resetFilters} variant="primary" />
+                : filtered ? <BananaButton title={t("Clear filters")} onPress={resetFilters} variant="primary" />
                 : <BananaButton title="Refresh listings" onPress={() => setRequest(count => count + 1)} />}
             </View>}
             ListFooterComponent={<View style={styles.filters}>
@@ -199,16 +202,16 @@ function MarketplaceFeed({ userId }) {
       </View>
       <View style={styles.nav}>
         <View style={styles.navItem} accessibilityRole="tab" accessibilityState={{ selected: true }}>
-          <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: "house.fill", android: "home", web: "home" }} tintColor="#ffffff" size={23} /></View><Text style={styles.navLabel}>Browse</Text>
+          <View style={[styles.navIcon, styles.navSelected]}><SymbolView name={{ ios: "house.fill", android: "home", web: "home" }} tintColor="#ffffff" size={23} /></View><Text style={styles.navLabel}>{t("Browse")}</Text>
         </View>
         <Link href="/sell" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: "plus", android: "add", web: "add" }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>Sell</Text>
+          <View style={[styles.navIcon, styles.sellIcon]}><SymbolView name={{ ios: "plus", android: "add", web: "add" }} tintColor="#173b2b" size={25} /></View><Text style={styles.navLabel}>{t("Sell")}</Text>
         </Pressable></Link>
-        <Link href="/inbox" asChild><Pressable style={styles.navItem} accessibilityRole="link" accessibilityLabel={unread.total ? "Messages, " + unreadLabel(unread.total) : "Messages"}>
-          <View style={styles.navIcon}><SymbolView name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }} tintColor="#173b2b" size={23} /><UnreadBadge count={unread.total} overlay /></View><Text style={styles.navLabel}>Messages</Text>
+        <Link href="/inbox" asChild><Pressable style={styles.navItem} accessibilityRole="link" accessibilityLabel={unread.total ? "Messages, " + unreadLabel(unread.total) : t("Messages")}>
+          <View style={styles.navIcon}><SymbolView name={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }} tintColor="#173b2b" size={23} /><UnreadBadge count={unread.total} overlay /></View><Text style={styles.navLabel}>{t("Messages")}</Text>
         </Pressable></Link>
         <Link href="/account" asChild><Pressable style={styles.navItem} accessibilityRole="link">
-          <View style={styles.navIcon}><SymbolView name={{ ios: "person.crop.circle", android: "account_circle", web: "account_circle" }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>Me</Text>
+          <View style={styles.navIcon}><SymbolView name={{ ios: "person.crop.circle", android: "account_circle", web: "account_circle" }} tintColor="#173b2b" size={23} /></View><Text style={styles.navLabel}>{t("Me")}</Text>
         </Pressable></Link>
       </View>
     </SafeAreaView>
@@ -217,6 +220,7 @@ function MarketplaceFeed({ userId }) {
 
 /** @param {{userId?: string, listingId: string}} props */
 function FavoriteButton({ userId, listingId }) {
+  useLanguage();
   const [saved, setSaved] = useState(/** @type {boolean|null} */ (null));
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -265,7 +269,7 @@ function FavoriteButton({ userId, listingId }) {
       }
     }
   }
-  return <Pressable accessibilityRole="button" accessibilityLabel={saved ? 'Remove from saved' : 'Save listing'}
+  return <Pressable accessibilityRole="button" accessibilityLabel={saved ? t("Remove from saved") : t("Save listing")}
     accessibilityState={{ selected: saved === true, disabled: busy || Boolean(userId && saved === null) }}
     disabled={busy || Boolean(userId && saved === null)} style={styles.favorite} onPress={toggle}>
     <SymbolView name={saved ? { ios: 'heart.fill', android: 'favorite', web: 'favorite' } : { ios: 'heart', android: 'favorite_border', web: 'favorite_border' }}
@@ -275,6 +279,7 @@ function FavoriteButton({ userId, listingId }) {
 
 /** @param {import('../coverPhoto').CoverPhoto & {size: number}} props */
 function ListingPhoto({ thumbnail, photoStatus, size }) {
+  useLanguage();
   const [failedUrl, setFailedUrl] = useState('');
   return thumbnail && thumbnail !== failedUrl
     ? <Image source={{ uri: thumbnail }} style={[styles.thumbnail, { height: size }]} resizeMode="cover" accessible={false}

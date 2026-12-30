@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../language';
 import { MeetupSafety } from '../../MeetupSafety';
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -21,15 +22,17 @@ import { isPrivateViewCurrent } from '../../privateViewGate';
 import { submitConfirmedChatSafetyAction } from '../../chatSafetyApi';
 
 export default function Chat() {
+  useLanguage();
   const { id } = useLocalSearchParams();
   const userId = useSession()?.user.id;
-  if (!userId || !backend) return <Link href="/account" style={styles.content}>Sign in to view messages</Link>;
-  if (typeof id !== 'string') return <Text>Conversation unavailable.</Text>;
+  if (!userId || !backend) return <Link href="/account" style={styles.content}>{t("Sign in to view messages")}</Link>;
+  if (typeof id !== 'string') return <Text>{t("Conversation unavailable.")}</Text>;
   return <Thread key={userId + '/' + id} id={id} userId={userId} />;
 }
 
 /** @param {{id: string, userId: string}} props */
 function Thread({ id, userId }) {
+  useLanguage();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const [keyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
@@ -288,30 +291,30 @@ function Thread({ id, userId }) {
           {context.name && context.title ? <Text numberOfLines={1} style={styles.toolbarSubtitle}>{context.title}</Text> : null}
         </View>
       </View>
-      <Pressable accessibilityRole="button" disabled={busy} onPress={block} style={styles.block}><Text style={styles.blockText}>Block user</Text></Pressable>
+      <Pressable accessibilityRole="button" disabled={busy} onPress={block} style={styles.block}><Text style={styles.blockText}>{t("Block user")}</Text></Pressable>
     </View> : null}
-    {notice ? <View style={styles.notice}><Text accessibilityRole="alert" style={styles.noticeText}>{notice}</Text>
-      {notice.includes('retry') && !notice.includes('Tap Send again') && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)} style={styles.block}><Text style={styles.blockText}>Retry</Text></Pressable>}
+    {notice ? <View style={styles.notice}><Text accessibilityRole="alert" style={styles.noticeText}>{t(notice)}</Text>
+      {notice.includes('retry') && !notice.includes('Tap Send again') && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)} style={styles.block}><Text style={styles.blockText}>{t("Retry")}</Text></Pressable>}
     </View> : null}
     <FlatList inverted data={newestFirst(older, items)} keyExtractor={item => item.id} refreshing={false}
       style={styles.messageList} contentContainerStyle={styles.messages} keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       ListHeaderComponent={peer && !archived && !keyboardVisible ? <MeetupSafety /> : undefined}
-      ListFooterComponent={cursor ? <Button title={loadingOlder ? 'Loading older messages…' : 'Load older messages'}
+      ListFooterComponent={cursor ? <Button title={loadingOlder ? t("Loading older messages…") : t("Load older messages")}
         disabled={loadingOlder} onPress={() => { void loadOlder(); }} /> : undefined}
-      ListEmptyComponent={peer && !notice ? <View style={styles.empty}><Text style={styles.noticeText}>{archived ? 'No messages in this conversation.' : 'Start the conversation with a message.'}</Text></View> : undefined}
+      ListEmptyComponent={peer && !notice ? <View style={styles.empty}><Text style={styles.noticeText}>{archived ? t("No messages in this conversation.") : t("Start the conversation with a message.")}</Text></View> : undefined}
       onRefresh={() => setRequest(value => value + 1)}
       renderItem={({ item }) => <View style={[styles.bubble, item.sender_id === userId && styles.own]}>
         <Text style={[styles.body, item.sender_id === userId && styles.ownBody]}>{item.body}</Text>
         <View style={styles.messageMeta}>
           {!!messageTime(item.created_at) && <Text style={[styles.time, item.sender_id === userId && styles.ownTime]}>{messageTime(item.created_at)}</Text>}
-          {item.sender_id !== userId && <Pressable accessibilityRole="button" accessibilityLabel="Report message" disabled={busy} onPress={() => report(item.id)} style={styles.report}><Text style={styles.reportText}>Report</Text></Pressable>}
+          {item.sender_id !== userId && <Pressable accessibilityRole="button" accessibilityLabel={t("Report message")} disabled={busy} onPress={() => report(item.id)} style={styles.report}><Text style={styles.reportText}>{t("Report")}</Text></Pressable>}
         </View>
       </View>} />
-    {archived ? <View style={styles.notice}><Text style={styles.noticeText}>This listing was removed. You can still read the conversation.</Text></View> : peer ? <View style={styles.compose}>
-      <TextInput accessibilityLabel="Message" placeholder="Write a message…" placeholderTextColor="#657067" style={styles.input}
+    {archived ? <View style={styles.notice}><Text style={styles.noticeText}>{t("This listing was removed. You can still read the conversation.")}</Text></View> : peer ? <View style={styles.compose}>
+      <TextInput accessibilityLabel={t("Message")} placeholder={t("Write a message…")} placeholderTextColor="#657067" style={styles.input}
         value={text} onChangeText={setText} editable={!busy} maxLength={MAX_MESSAGE_LENGTH} multiline />
-      <Pressable accessibilityRole="button" accessibilityLabel="Send message" accessibilityState={{ disabled: busy || !canSend }} disabled={busy || !canSend}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Send message")} accessibilityState={{ disabled: busy || !canSend }} disabled={busy || !canSend}
         onPress={send} style={[styles.send, (busy || !canSend) && styles.disabled]}>
         <SymbolView name={{ ios: 'arrow.up', android: 'arrow_upward', web: 'arrow_upward' }} size={23} tintColor="#173b2b" />
       </Pressable>

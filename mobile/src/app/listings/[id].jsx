@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../../language';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +26,7 @@ const reportReasons = [
 ];
 
 export default function Listing() {
+  useLanguage();
   const { id, refresh } = useLocalSearchParams();
   const session = useSession();
   const listingId = typeof id === 'string' ? id : '';
@@ -34,6 +36,7 @@ export default function Listing() {
 
 /** @param {{id: string, userId: string}} props */
 function ListingDetails({ id, userId }) {
+  useLanguage();
   const [listing, setListing] = useState(/** @type {(import('../../backend').Listing & {urls: string[]})|null} */ (null));
   const [seller, setSeller] = useState(/** @type {{name:string,uri?:string}|null} */ (null));
   const [status, setStatus] = useState('loading');
@@ -259,66 +262,66 @@ function ListingDetails({ id, userId }) {
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.statusArea}>
         <View style={styles.masthead}>
         <View style={styles.brandRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backButton}
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Go back")} style={styles.backButton}
             onPress={() => router.canGoBack() ? router.back() : router.replace('/')}>
             <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back', web: 'arrow_back' }} size={22} tintColor="#fff" />
           </Pressable>
           <Image source={bananaLogo} style={styles.brandLogo} accessible={false} />
           <View style={styles.brandText}><Text style={styles.brandName}>Banana</Text>
-            <Text style={styles.slogan}>Save Money. Make Money.</Text></View>
+            <Text style={styles.slogan}>{t("Save Money. Make Money.")}</Text></View>
         </View>
         </View>
       </SafeAreaView>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
-      {status === 'loading' && <ActivityIndicator accessibilityLabel="Loading listing" />}
-      {status === 'unavailable' && <Text>This listing is unavailable.</Text>}
-      {status === 'error' && <Button title="Could not load listing. Retry" onPress={() => setRequest(value => value + 1)} />}
+      {status === 'loading' && <ActivityIndicator accessibilityLabel={t("Loading listing")} />}
+      {status === 'unavailable' && <Text>{t("This listing is unavailable.")}</Text>}
+      {status === 'error' && <Button title={t("Could not load listing. Retry")} onPress={() => setRequest(value => value + 1)} />}
       {status === 'ready' && listing && (
         <>
-          {photosLoading ? <ActivityIndicator accessibilityLabel="Loading photos" /> : listing.urls.length
+          {photosLoading ? <ActivityIndicator accessibilityLabel={t("Loading photos")} /> : listing.urls.length
             ? <PhotoGallery key={JSON.stringify(listing.urls)} urls={listing.urls} onRetry={() => setRequest(value => value + 1)} />
-            : !photosUnavailable && <View style={styles.noPhoto}><Text style={styles.meta}>No photo</Text></View>}
+            : !photosUnavailable && <View style={styles.noPhoto}><Text style={styles.meta}>{t("No photo")}</Text></View>}
           {photosUnavailable && <Button title="Could not load photos. Retry" onPress={() => setRequest(value => value + 1)} />}
           <View style={styles.summary}>
             <Text style={styles.price}>{priceLabel(listing.price)}</Text>
             <Text style={styles.heading}>{listing.title}</Text>
             {(owner || listing.sold) && <ListingBadge listing={listing} showAvailability={owner} />}
-            <Text style={styles.meta}>{listing.city} · {listing.category}</Text>
+            <Text style={styles.meta}>{listing.city} · {t(listing.category)}</Text>
           </View>
           {seller && <View style={[styles.summary,{flexDirection:'row',alignItems:'center',gap:10}]}>
-            <ProfileAvatar name={seller.name} uri={seller.uri} size={44}/><View><Text style={styles.section}>{seller.name}</Text><Text style={styles.meta}>Seller</Text></View>
+            <ProfileAvatar name={seller.name} uri={seller.uri} size={44}/><View><Text style={styles.section}>{seller.name}</Text><Text style={styles.meta}>{t("Seller")}</Text></View>
           </View>}
           {owner && sellerReviewMessage(listing) && <Text style={styles.description}>{sellerReviewMessage(listing)}</Text>}
-          {listing.description ? <View style={styles.summary}><Text style={styles.section}>Description</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
-          {saved !== null && <Button selected={saved} title={saved ? 'Remove from saved' : 'Save listing'} disabled={busy} onPress={toggleSaved} />}
+          {listing.description ? <View style={styles.summary}><Text style={styles.section}>{t("Description")}</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
+          {saved !== null && <Button selected={saved} title={saved ? t("Remove from saved") : t("Save listing")} disabled={busy} onPress={toggleSaved} />}
           {!owner && !listing.sold && listing.banana_review_state === 'approved' && <MeetupSafety initiallyExpanded />}
           {owner && <>
             <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />
-            {!busy && <Link href={{ pathname: '/sell', params: { id } }} asChild><Pressable accessibilityRole="link" style={styles.edit}><Text style={styles.section}>Edit listing</Text></Pressable></Link>}
-            <Button variant="danger" title="Remove listing" onPress={removeListing} disabled={busy} />
+            {!busy && <Link href={{ pathname: '/sell', params: { id } }} asChild><Pressable accessibilityRole="link" style={styles.edit}><Text style={styles.section}>{t("Edit listing")}</Text></Pressable></Link>}
+            <Button variant="danger" title={t("Remove listing")} onPress={removeListing} disabled={busy} />
           </>}
           {canReport && !reported && (
             <View style={styles.report}>
-              <Text style={styles.price}>Report listing</Text>
+              <Text style={styles.price}>{t("Report listing")}</Text>
               {reportReasons.map(([value, label]) => (
                 <Button key={value} title={reason === value ? label + ' selected' : label}
                   disabled={busy} onPress={() => setReason(value)} />
               ))}
               {reason ? (
                 <>
-                  <TextInput style={styles.input} accessibilityLabel="Report details" placeholder="Details (optional)"
+                  <TextInput style={styles.input} accessibilityLabel={t("Report details")} placeholder={t("Details (optional)")}
                     multiline maxLength={500} value={details} onChangeText={setDetails} />
-                  <Button title="Send report" onPress={submitReport} disabled={busy} />
+                  <Button title={t("Send report")} onPress={submitReport} disabled={busy} />
                 </>
               ) : null}
             </View>
           )}
-          {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
+          {notice ? <Text accessibilityRole="alert">{t(notice)}</Text> : null}
         </>
       )}
       </ScrollView>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
-        {status === 'ready' && listing && canReport && <Button variant="primary" title="Message seller" disabled={busy} onPress={openChat} />}
+        {status === 'ready' && listing && canReport && <Button variant="primary" title={t("Message seller")} disabled={busy} onPress={openChat} />}
       </SafeAreaView>
     </View>
   );
@@ -326,6 +329,7 @@ function ListingDetails({ id, userId }) {
 
 /** @param {{urls: string[], onRetry: () => void}} props */
 function PhotoGallery({ urls, onRetry }) {
+  useLanguage();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -384,7 +388,7 @@ function PhotoGallery({ urls, onRetry }) {
           <View style={[styles.dot, selected === index && styles.activeDot]} />
         </Pressable>)}
       </View>}
-      <Pressable accessibilityRole="button" accessibilityLabel="View full screen" accessibilityState={{ disabled: !hasCurrentPhoto }}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("View full screen")} accessibilityState={{ disabled: !hasCurrentPhoto }}
         disabled={!hasCurrentPhoto} onPress={() => setExpanded(true)} style={[styles.expandButton, !hasCurrentPhoto && styles.disabledExpand]}>
         <SymbolView name={{ ios: 'arrow.up.left.and.arrow.down.right', android: 'fullscreen', web: 'fullscreen' }} size={22} tintColor="#173b2b" />
       </Pressable>
@@ -397,7 +401,7 @@ function PhotoGallery({ urls, onRetry }) {
           <View style={styles.viewerHeading}>
             <Text style={styles.viewerLabel} accessibilityLiveRegion="polite">Photo {selected + 1} of {urls.length}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close photo gallery" onPress={closeViewer} style={styles.viewerClose}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Close photo gallery")} onPress={closeViewer} style={styles.viewerClose}>
             <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={20} tintColor="#173b2b" />
           </Pressable>
         </View>
@@ -429,7 +433,7 @@ function PhotoGallery({ urls, onRetry }) {
               <Button title="Retry photos" onPress={() => { closeViewer(); onRetry(); }} /></View> : null}
           <View style={styles.viewerNavigation} onLayout={event => setViewerNavHeight(event.nativeEvent.layout.height)}>
             {urls.length > 1 && <View style={styles.viewerFilmstrip}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={selected === 0}
+              <Pressable accessibilityRole="button" accessibilityLabel={t("Previous photo")} disabled={selected === 0}
                 accessibilityState={{ disabled: selected === 0 }} onPress={() => goTo(selected - 1)} style={[styles.viewerArrow, selected === 0 && styles.disabledExpand]}>
                 <SymbolView name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' }} size={20} tintColor="#173b2b" />
               </Pressable>
@@ -440,7 +444,7 @@ function PhotoGallery({ urls, onRetry }) {
                     <Image source={{ uri: url, cache: 'reload' }} resizeMode="contain" style={styles.viewerThumbImage} accessible={false} />}
                 </Pressable>)}
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={selected === urls.length - 1}
+              <Pressable accessibilityRole="button" accessibilityLabel={t("Next photo")} disabled={selected === urls.length - 1}
                 accessibilityState={{ disabled: selected === urls.length - 1 }} onPress={() => goTo(selected + 1)} style={[styles.viewerArrow, selected === urls.length - 1 && styles.disabledExpand]}>
                 <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={20} tintColor="#173b2b" />
               </Pressable>

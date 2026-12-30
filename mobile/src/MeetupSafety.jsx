@@ -1,3 +1,4 @@
+import { t, useLanguage } from './language';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,15 +11,16 @@ export const meetupSafetyTips = [
 
 /** @param {{initiallyExpanded?: boolean}} props */
 export function MeetupSafety({ initiallyExpanded = false }) {
+  useLanguage();
   const [expanded, setExpanded] = useState(initiallyExpanded);
   return <View style={styles.card}>
-    <Pressable accessibilityRole="button" accessibilityLabel="Safe meet-up tips"
+    <Pressable accessibilityRole="button" accessibilityLabel={t("Safe meet-up tips")}
       accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.toggle}>
-      <Text style={styles.title}>Meet safely</Text>
-      <Text style={styles.action}>{expanded ? 'Hide tips' : 'Read tips'}</Text>
+      <Text style={styles.title}>{t("Meet safely")}</Text>
+      <Text style={styles.action}>{expanded ? t("Hide tips") : t("Read tips")}</Text>
     </Pressable>
     {expanded && <View style={styles.tips}>
-      {meetupSafetyTips.map(tip => <Text key={tip} style={styles.tip}>{tip}</Text>)}
+      {meetupSafetyTips.map(tip => <Text key={tip} style={styles.tip}>{t(tip)}</Text>)}
     </View>}
   </View>;
 }

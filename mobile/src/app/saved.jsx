@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
@@ -11,13 +12,15 @@ import { signListingPhotos } from '../listingApi';
 import { classifyCoverPhoto, coverPhotoLabel } from '../coverPhoto';
 
 export default function Saved() {
+  useLanguage();
   const userId = useSession()?.user.id;
-  if (!userId || !backend) return <Link href="/account" style={styles.content}>Sign in to view saved listings</Link>;
+  if (!userId || !backend) return <Link href="/account" style={styles.content}>{t("Sign in to view saved listings")}</Link>;
   return <SavedListings key={userId} userId={userId} />;
 }
 
 /** @param {{userId: string}} props */
 function SavedListings({ userId }) {
+  useLanguage();
   const [listings, setListings] = useState(/** @type {(import('../backend').Listing & import('../coverPhoto').CoverPhoto)[]} */ ([]));
   const [status, setStatus] = useState('Loading saved listings…');
   const [request, setRequest] = useState(0);
@@ -109,14 +112,14 @@ function SavedListings({ userId }) {
 
   return <FlatList contentContainerStyle={styles.content} data={listings} keyExtractor={item => item.id}
     refreshing={refreshing} onRefresh={reload}
-    ListEmptyComponent={refreshing ? <ActivityIndicator accessibilityLabel="Loading saved listings" /> :
+    ListEmptyComponent={refreshing ? <ActivityIndicator accessibilityLabel={t("Loading saved listings")} /> :
       status.startsWith('Could not load') ? <BananaButton title={status} onPress={reload} /> :
-      <View style={styles.empty}><Text style={styles.title}>{status}</Text>
-        {!page && !hasOlder && <Link href="/" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.title}>Browse listings</Text></Pressable></Link>}
+      <View style={styles.empty}><Text style={styles.title}>{t(status)}</Text>
+        {!page && !hasOlder && <Link href="/" asChild><Pressable accessibilityRole="link" style={styles.browse}><Text style={styles.title}>{t("Browse listings")}</Text></Pressable></Link>}
       </View>}
     ListFooterComponent={<View style={styles.pagination}>
-      {page > 0 && !refreshing && <BananaButton title="Previous page" onPress={() => changePage(page - 1)} />}
-      {hasOlder && !refreshing && <BananaButton title="Next page" onPress={() => changePage(page + 1)} />}
+      {page > 0 && !refreshing && <BananaButton title={t("Previous page")} onPress={() => changePage(page - 1)} />}
+      {hasOlder && !refreshing && <BananaButton title={t("Next page")} onPress={() => changePage(page + 1)} />}
     </View>}
     renderItem={({ item }) => <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
       <Pressable style={styles.card} accessibilityRole="link">
@@ -133,6 +136,7 @@ function SavedListings({ userId }) {
 
 /** @param {import('../coverPhoto').CoverPhoto} props */
 function SavedThumbnail({ thumbnail: uri, photoStatus }) {
+  useLanguage();
   const [failed, setFailed] = useState(false);
   return uri && !failed ? <Image source={{ uri, cache: 'reload' }} style={styles.thumb} onError={() => setFailed(true)} accessible={false} /> :
     <View style={[styles.thumb, styles.placeholder]}><Text style={styles.placeholderText}>{coverPhotoLabel(photoStatus, failed)}</Text></View>;

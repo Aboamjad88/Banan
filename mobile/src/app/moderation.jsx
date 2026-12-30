@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
@@ -12,12 +13,14 @@ import { useSession } from '../useSession';
 /** @typedef {'resolve'|'dismiss'|'remove'|'approve'|'decline'|'close'|'complete'} Action */
 
 export default function Moderation() {
+  useLanguage();
   const userId = useSession()?.user.id;
   if (!userId || !backend) return <Link href="/account">Sign in to access moderation.</Link>;
   return <ModerationQueue key={userId} />;
 }
 
 function ModerationQueue() {
+  useLanguage();
   const [queue, setQueue] = useState(/** @type {Queue} */ ('listings'));
   const [reviewed, setReviewed] = useState(false);
   const [request, setRequest] = useState(0);
@@ -175,21 +178,21 @@ function ModerationQueue() {
   }
 
   return <View style={styles.screen}>
-    <Text style={styles.heading}>Moderator dashboard</Text>
+    <Text style={styles.heading}>{t("Moderator dashboard")}</Text>
     <View style={styles.controls}>
       {/** @type {[Queue, string][]} */ ([['listings', 'Listing reports'], ['new', 'New listings'], ['messages', 'Message reports'], ['accounts', 'Account deletion']])
         .map(([value, title]) => <Button key={value} title={title} disabled={queue === value} onPress={() => select(value)} />)}
-      {allowed && <Link href="/profile-picture-review">Profile pictures</Link>}
+      {allowed && <Link href="/profile-picture-review">{t("Profile pictures")}</Link>}
       {allowed && queue === 'listings' && <Button title={reviewed ? 'Show open reports' : 'Show reviewed reports'}
         onPress={() => { clear(); setNotice(''); setReviewed(value => !value); }} />}
-      <Button title="Refresh" onPress={() => { clear(); setNotice(''); setRequest(value => value + 1); }} disabled={busy} />
+      <Button title={t("Refresh")} onPress={() => { clear(); setNotice(''); setRequest(value => value + 1); }} disabled={busy} />
     </View>
-    {status ? <Text accessibilityRole="alert">{status}</Text> : null}
-    {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
+    {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
+    {notice ? <Text accessibilityRole="alert">{t(notice)}</Text> : null}
     {busy && <ActivityIndicator accessibilityLabel="Loading moderation" />}
     {allowed && <FlatList data={items} keyExtractor={(item, index) => (item.id || item.user_id || String(index)) + ':' + (item.revision ?? '')}
       renderItem={({ item }) => <ModerationCard key={item.id || item.user_id} item={item} queue={queue} busy={busy} onAction={confirmAction} />}
-      ListFooterComponent={cursor ? <Button title="Load more" disabled={busy} onPress={() => { void more(); }} /> : undefined} />}
+      ListFooterComponent={cursor ? <Button title={t("Load more")} disabled={busy} onPress={() => { void more(); }} /> : undefined} />}
   </View>;
 }
 
@@ -208,6 +211,7 @@ async function attachPhotos(client, queue, items) {
 
 /** @param {{item: Item, queue: Queue, busy: boolean, onAction: (action: Action, item: Item, isAllowed: () => boolean) => void}} props */
 function ModerationCard({ item, queue, busy, onAction }) {
+  useLanguage();
   const [loaded, setLoaded] = useState(/** @type {number[]} */ ([]));
   const [failed, setFailed] = useState(false);
   const approvalAllowed = useRef(false);
@@ -235,7 +239,7 @@ function ModerationCard({ item, queue, busy, onAction }) {
       {item.photos.map((uri, index) => uri ? <Image key={index} source={{ uri }} style={styles.photo}
         accessibilityLabel={'Listing photo ' + (index + 1)}
         onLoad={() => setLoaded(previous => previous.includes(index) ? previous : [...previous, index])}
-        onError={() => { approvalAllowed.current = false; setFailed(true); }} /> : <Text key={index}>Photo unavailable.</Text>)}
+        onError={() => { approvalAllowed.current = false; setFailed(true); }} /> : <Text key={index}>{t("Photo unavailable.")}</Text>)}
       {!canApprove && <Text>All photos must load before approval.</Text>}
       {button('approve', 'Approve', !canApprove)}{button('decline', 'Decline')}
     </> : queue === 'messages' ? <>

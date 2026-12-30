@@ -1,3 +1,4 @@
+import { t, useLanguage } from './language';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
@@ -17,6 +18,7 @@ import {
  * }} props
  */
 export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
+  useLanguage();
   const pending = useRef(false);
   const [phone, setPhone] = useState('+252');
   const [challengePhone, setChallengePhone] = useState('');
@@ -86,18 +88,18 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
   return <View style={styles.content}>
     <Text style={styles.title}>{creating ? 'Create an account with phone' : 'Sign in with phone'}</Text>
     <Text>Enter your number with its country code, such as +252 for Somalia. We use the number to verify your access through an SMS delivery provider; it does not appear on your public seller profile.</Text>
-    <TextInput style={styles.input} accessibilityLabel="Phone number" placeholder="+252 ..."
+    <TextInput style={styles.input} accessibilityLabel={t("Phone number")} placeholder="+252 ..."
       autoComplete="tel" keyboardType="phone-pad" value={challengePhone || phone} maxLength={26}
       editable={!busy && !challengePhone} onChangeText={setPhone} />
     {creating && !challengePhone && <>
       <Pressable style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: accepted }}
         onPress={() => setAccepted(value => !value)} disabled={busy}>
         <Text style={styles.check}>{accepted ? '☑' : '☐'}</Text>
-        <Text style={styles.consentText}>I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.</Text>
+        <Text style={styles.consentText}>{t("I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.")}</Text>
       </Pressable>
       <View style={styles.links}>
-        <Link href="/terms" style={styles.link}>Terms of Service</Link>
-        <Link href="/privacy" style={styles.link}>Privacy Policy</Link>
+        <Link href="/terms" style={styles.link}>{t("Terms of Service")}</Link>
+        <Link href="/privacy" style={styles.link}>{t("Privacy Policy")}</Link>
       </View>
     </>}
     <Text>The security check is provided by hCaptcha, which may process device and network information to prevent abuse.</Text>
@@ -105,12 +107,12 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
     <PhoneCaptcha key={captchaAttempt} siteKey={process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY || ''}
       origin={process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN || ''} onToken={setCaptchaToken} />
     {challengePhone ? <>
-      <TextInput style={styles.input} accessibilityLabel="SMS verification code" placeholder="6-digit code"
+      <TextInput style={styles.input} accessibilityLabel={t("SMS verification code")} placeholder="6-digit code"
         keyboardType="number-pad" autoComplete="one-time-code"
         maxLength={6} value={token} onChangeText={setToken} editable={!busy} />
-      <Button title="Verify code" onPress={verify} disabled={busy || !validPhoneCode(token)} />
+      <Button title={t("Verify code")} onPress={verify} disabled={busy || !validPhoneCode(token)} />
       <Button title={seconds ? 'Resend in ' + seconds + 's' : 'Send another code'} onPress={send} disabled={busy || seconds > 0 || !captchaToken} />
-      <Button title="Edit phone number" disabled={busy} onPress={() => {
+      <Button title={t("Edit phone number")} disabled={busy} onPress={() => {
         setChallengePhone('');
         setToken('');
         setStatus('');
@@ -118,7 +120,7 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
     </> : <Button title={seconds ? 'Try again in ' + seconds + 's' : 'Send SMS code'} onPress={send}
       disabled={busy || seconds > 0 || !captchaToken || !normalizePhoneNumber(phone) || (creating && !accepted)} />}
     <Button title="Back to email" onPress={onCancel} disabled={busy} />
-    {status ? <Text accessibilityRole="alert">{status}</Text> : null}
+    {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
   </View>;
 }
 

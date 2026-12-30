@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
@@ -12,12 +13,14 @@ import { useSession } from '../useSession';
 import { registrationAcceptance } from '../registrationEligibility';
 import { accountAuthFailureMessage, RESET_REQUEST_NOTICE } from '../accountAuthFeedback';
 import { phoneAuthEnabled } from '../phoneAuth';
+import { LanguageSelector } from '../LanguageSelector';
 import { ProfilePictureEditor } from '../ProfilePictureEditor';
 import { PhoneAuth } from '../PhoneAuth';
 
 const emailRedirect = Linking.createURL('account');
 
 export default function Account() {
+  useLanguage();
   const session = useSession();
   const url = Linking.useURL();
   const seenCode = useRef('');
@@ -160,20 +163,21 @@ export default function Account() {
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <LanguageSelector />
       {!backend ? <Text>Connect a staging Supabase project to sign in.</Text> : signedIn && session ? (
         <View style={styles.accountBody}>
-          <Text style={styles.heading}>My account</Text>
+          <Text style={styles.heading}>{t("My account")}</Text>
           <Text style={styles.muted}>{session.user.email ? 'Signed in as ' + session.user.email : 'Signed in with phone number'}</Text>
           <SellerProfile key={session.user.id} userId={session.user.id} />
           <View style={styles.menu}>
-            <AccountRow title="My listings" icon={{ ios: "tag", android: "sell", web: "sell" }} onPress={() => router.push("/my-listings")} />
-            <AccountRow title="Saved listings" icon={{ ios: "heart", android: "favorite_border", web: "favorite_border" }} onPress={() => router.push("/saved")} />
+            <AccountRow title={t("My listings")} icon={{ ios: "tag", android: "sell", web: "sell" }} onPress={() => router.push("/my-listings")} />
+            <AccountRow title={t("Saved listings")} icon={{ ios: "heart", android: "favorite_border", web: "favorite_border" }} onPress={() => router.push("/saved")} />
             <ModeratorLink key={session.user.id} />
-            <AccountRow title="Blocked accounts" icon={{ ios: "hand.raised", android: "block", web: "block" }} onPress={() => router.push("/blocked")} />
-            <AccountRow title="Marketplace rules" icon={{ ios: "doc.text", android: "description", web: "description" }} onPress={() => router.push("/rules")} />
+            <AccountRow title={t("Blocked accounts")} icon={{ ios: "hand.raised", android: "block", web: "block" }} onPress={() => router.push("/blocked")} />
+            <AccountRow title={t("Marketplace rules")} icon={{ ios: "doc.text", android: "description", web: "description" }} onPress={() => router.push("/rules")} />
           </View>
-          <Button title="Sign out" disabled={busy} onPress={() => authenticate('signOut')} />
-          <Button variant="danger" title="Request account deletion" disabled={busy} onPress={requestDeletion} />
+          <Button title={t("Sign out")} disabled={busy} onPress={() => authenticate('signOut')} />
+          <Button variant="danger" title={t("Request account deletion")} disabled={busy} onPress={requestDeletion} />
           {deletionNotice?.userId === session.user.id ? <Text accessibilityRole="alert">{deletionNotice.message}</Text> : null}
         </View>
       ) : phoneAvailable && phoneMode && !changing ? (
@@ -182,38 +186,38 @@ export default function Account() {
           onVerified={() => { setPhoneMode(null); setMode('signIn'); setLegalAccepted(false); setStatus('Signed in.'); }} />
       ) : (
         <>
-          <Text style={styles.heading}>{changing ? "New password" : mode === "signUp" ? "Join Banana" : mode === "reset" ? "Reset password" : "Welcome to Banana"}</Text>
-          {!changing && <TextInput style={styles.input} accessibilityLabel="Email" placeholder="Email"
+          <Text style={styles.heading}>{changing ? t("New password") : mode === "signUp" ? t("Join Banana") : mode === "reset" ? t("Reset password") : t("Welcome to Banana")}</Text>
+          {!changing && <TextInput style={styles.input} accessibilityLabel={t("Email")} placeholder={t("Email")}
             autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} editable={!busy} />}
-          {mode !== 'reset' && <TextInput style={styles.input} accessibilityLabel="Password" placeholder="Password"
+          {mode !== 'reset' && <TextInput style={styles.input} accessibilityLabel={t("Password")} placeholder={t("Password")}
             secureTextEntry autoComplete={changing || mode === 'signUp' ? 'new-password' : 'current-password'}
             value={password} onChangeText={setPassword} editable={!busy} />}
           {mode === 'signUp' && <>
             <Pressable style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: legalAccepted }}
               onPress={() => setLegalAccepted(value => !value)} disabled={busy}>
               <Text style={styles.check}>{legalAccepted ? '☑' : '☐'}</Text>
-              <Text style={styles.consentText}>I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.</Text>
+              <Text style={styles.consentText}>{t("I confirm I am at least 18 and legally able to accept these terms where I live. If local law requires a higher age, I meet it. I agree to the Terms of Service and acknowledge the Privacy Policy.")}</Text>
             </Pressable>
             <View style={styles.legalLinks}>
-              <Link href="/terms" style={styles.link}>Terms of Service</Link>
-              <Link href="/privacy" style={styles.link}>Privacy Policy</Link>
+              <Link href="/terms" style={styles.link}>{t("Terms of Service")}</Link>
+              <Link href="/privacy" style={styles.link}>{t("Privacy Policy")}</Link>
             </View>
           </>}
           <Button variant="primary" title={label} disabled={busy || (!changing && !email.trim()) || (mode !== 'reset' && !password) || (mode === 'signUp' && !legalAccepted)}
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
-            {mode === 'signIn' && <Button title="Create an account" disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
-            {phoneAvailable && mode === 'signIn' && <Button title="Sign in with phone number" disabled={busy}
+            {mode === 'signIn' && <Button title={t("Create an account")} disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
+            {phoneAvailable && mode === 'signIn' && <Button title={t("Sign in with phone number")} disabled={busy}
               onPress={() => { setPhoneMode('signIn'); setStatus(''); setPassword(''); }} />}
-            {phoneAvailable && (mode === 'signUp' || mode === 'signIn') && <Button title="Sign up with phone number" disabled={busy}
+            {phoneAvailable && (mode === 'signUp' || mode === 'signIn') && <Button title={t("Sign up with phone number")} disabled={busy}
               onPress={() => { setPhoneMode('signUp'); setStatus(''); setPassword(''); setLegalAccepted(false); }} />}
-            {mode === 'signIn' && <Button title="Forgot password?" disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setStatus(''); }} />}
-            {mode !== 'signIn' && <Button title="Back to sign in" disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
+            {mode === 'signIn' && <Button title={t("Forgot password?")} disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setStatus(''); }} />}
+            {mode !== 'signIn' && <Button title={t("Back to sign in")} disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
           </>}
         </>
       )}
-      {status ? <Text accessibilityRole="alert">{status}</Text> : null}
-      <Button title="Help & support" disabled={busy} onPress={() => router.push('/support')} />
+      {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
+      <Button title={t("Help & support")} disabled={busy} onPress={() => router.push('/support')} />
     </ScrollView>
   );
 }
@@ -221,6 +225,7 @@ export default function Account() {
 // Check the existing server-authorized queue; never trust profile metadata or
 // expose report content in the account screen. The dashboard retains its own checks.
 function ModeratorLink() {
+  useLanguage();
   const [allowed, setAllowed] = useState(false);
   useFocusEffect(useCallback(() => {
     const client = backend;
@@ -244,20 +249,22 @@ function ModeratorLink() {
       setAllowed(false);
     };
   }, []));
-  return allowed ? <Link href="/moderation" style={styles.menuLink}>Moderator dashboard</Link> : null;
+  return allowed ? <Link href="/moderation" style={styles.menuLink}>{t("Moderator dashboard")}</Link> : null;
 }
 
 /** @param {{title: string, icon: import('react').ComponentProps<typeof SymbolView>['name'], onPress: () => void}} props */
 function AccountRow({ title, icon, onPress }) {
+  useLanguage();
   return <Pressable style={styles.menuRow} accessibilityRole="link" onPress={onPress}>
     <SymbolView name={icon} size={22} tintColor="#184b35" />
-    <Text style={styles.menuText}>{title}</Text>
+    <Text style={styles.menuText}>{t(title)}</Text>
     <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={18} tintColor="#806e3d" />
   </Pressable>;
 }
 
 /** @param {{userId: string}} props */
 function SellerProfile({ userId }) {
+  useLanguage();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [city, setCity] = useState('Bosaso');
@@ -309,26 +316,26 @@ function SellerProfile({ userId }) {
   }
 
   return <View style={styles.profile}>
-    {state === 'loading' ? <Text>Loading profile…</Text> : state === 'error' ?
-      <Button title="Could not load profile. Retry" onPress={() => { setState('loading'); setRequest(value => value + 1); }} /> : !editing ? <>
+    {state === 'loading' ? <Text>{t("Loading profile…")}</Text> : state === 'error' ?
+      <Button title={t("Could not load profile. Retry")} onPress={() => { setState('loading'); setRequest(value => value + 1); }} /> : !editing ? <>
         <View style={styles.profileHeader}>
           
           <View style={styles.profileCopy}><Text style={styles.sectionTitle}>{name}</Text><Text style={styles.muted}>{city} · Seller profile</Text></View>
         </View>
         <ProfilePictureEditor userId={userId} name={name} />
-        <Button title="Edit seller profile" onPress={() => { setEditing(true); setNotice(''); }} />
+        <Button title={t("Edit seller profile")} onPress={() => { setEditing(true); setNotice(''); }} />
       </> : <>
-        <Text style={styles.sectionTitle}>Public seller profile</Text>
-        <TextInput style={styles.input} accessibilityLabel="Public seller name" placeholder="Display name"
+        <Text style={styles.sectionTitle}>{t("Public seller profile")}</Text>
+        <TextInput style={styles.input} accessibilityLabel={t("Public seller name")} placeholder={t("Display name")}
           value={name} onChangeText={setName} maxLength={60} editable={state === 'ready'} />
-        <Text>City</Text>
+        <Text>{t("City")}</Text>
         <View style={styles.cities}>
           {cities.map(value => <Button key={value} selected={value === city} title={value === city ? value + ' ✓' : value}
             onPress={() => setCity(value)} disabled={state !== 'ready'} />)}
         </View>
-        <Button variant="primary" title="Save seller profile" onPress={save} disabled={state !== 'ready' || name.trim().length < 2} />
+        <Button variant="primary" title={t("Save seller profile")} onPress={save} disabled={state !== 'ready' || name.trim().length < 2} />
       </>}
-    {notice ? <Text accessibilityRole="alert">{notice}</Text> : null}
+    {notice ? <Text accessibilityRole="alert">{t(notice)}</Text> : null}
   </View>;
 }
 

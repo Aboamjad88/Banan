@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useFocusEffect } from 'expo-router';
@@ -14,12 +15,14 @@ import { BananaButton } from '../BananaButton';
 const ownerPageSize = 50;
 
 export default function MyListings() {
+  useLanguage();
   const userId = useSession()?.user.id;
-  return userId ? <Listings key={userId} userId={userId} /> : <Link href="/account">Sign in to view your listings</Link>;
+  return userId ? <Listings key={userId} userId={userId} /> : <Link href="/account">{t("Sign in to view your listings")}</Link>;
 }
 
 /** @param {{userId: string}} props */
 function Listings({ userId }) {
+  useLanguage();
   const [items, setItems] = useState(/** @type {(import('../backend').Listing & import('../coverPhoto').CoverPhoto)[]} */ ([]));
   const [status, setStatus] = useState('loading');
   const [page, setPage] = useState(0);
@@ -92,13 +95,13 @@ function Listings({ userId }) {
     refreshing={refreshing} onRefresh={reload}
     ListHeaderComponent={<>
       <Link href="/sell" asChild><Pressable style={styles.primary} accessibilityRole="link"><Text style={styles.primaryText}>+ Post a listing</Text></Pressable></Link>
-      {(status === 'loading' || status === 'refreshing') && <ActivityIndicator accessibilityLabel="Loading your listings" />}
-      {status === 'error' && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)}><Text style={styles.link}>Could not load your listings. Tap to retry.</Text></Pressable>}
+      {(status === 'loading' || status === 'refreshing') && <ActivityIndicator accessibilityLabel={t("Loading your listings")} />}
+      {status === 'error' && <Pressable accessibilityRole="button" onPress={() => setRequest(value => value + 1)}><Text style={styles.link}>{t("Could not load your listings. Tap to retry.")}</Text></Pressable>}
       {status === 'ready' && !items.length && <Text style={styles.meta}>{page ? 'No older listings.' : 'You have not posted any listings yet.'}</Text>}
     </>}
     ListFooterComponent={<View style={styles.pagination}>
-      {page > 0 && <BananaButton title="Newer listings" disabled={refreshing} onPress={() => changePage(page - 1)} />}
-      {hasOlder && status === 'ready' && <BananaButton title="Older listings" onPress={() => changePage(page + 1)} />}
+      {page > 0 && <BananaButton title={t("Newer listings")} disabled={refreshing} onPress={() => changePage(page - 1)} />}
+      {hasOlder && status === 'ready' && <BananaButton title={t("Older listings")} onPress={() => changePage(page + 1)} />}
     </View>}
     renderItem={({ item }) => <View style={styles.card}>
       <Link href={{ pathname: '/listings/[id]', params: { id: item.id } }} asChild>
@@ -114,13 +117,14 @@ function Listings({ userId }) {
         </Pressable>
       </Link>
       <Link href={{ pathname: '/sell', params: { id: item.id } }} asChild>
-        <Pressable accessibilityRole="link" style={styles.edit}><Text style={styles.link}>Edit listing</Text></Pressable>
+        <Pressable accessibilityRole="link" style={styles.edit}><Text style={styles.link}>{t("Edit listing")}</Text></Pressable>
       </Link>
     </View>} />;
 }
 
 /** @param {import('../coverPhoto').CoverPhoto} props */
 function Thumbnail({ thumbnail: uri, photoStatus }) {
+  useLanguage();
   const [failed, setFailed] = useState(false);
   return uri && !failed ? <Image source={{ uri, cache: 'reload' }} style={styles.thumb} onError={() => setFailed(true)} accessible={false} />
     : <View style={[styles.thumb, styles.placeholder]}><Text style={styles.placeholderText}>{coverPhotoLabel(photoStatus, failed)}</Text></View>;

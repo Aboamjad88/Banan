@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
@@ -8,6 +9,7 @@ import { SUPPORT_EMAIL, openSupportComposer } from '../supportContact';
 // This page works offline and when signed out. Opening email is optional;
 // the address remains selectable if no mail app is installed.
 export default function Support() {
+  useLanguage();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -28,24 +30,24 @@ export default function Support() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text accessibilityRole="header" style={styles.heading}>Help &amp; support</Text>
+      <Text accessibilityRole="header" style={styles.heading}>{t("Help & support")}</Text>
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.section}>Contact Banana Marketplace</Text>
+        <Text accessibilityRole="header" style={styles.section}>{t("Contact Banana Marketplace")}</Text>
         <Text style={styles.body}>For account, listing, safety or privacy questions, email us:</Text>
         <Text selectable style={styles.address}>{SUPPORT_EMAIL}</Text>
-        <BananaButton variant="primary" title="Open email app" disabled={busy} onPress={contact} />
-        {notice ? <Text accessibilityRole="alert" style={styles.body}>{notice}</Text> : null}
+        <BananaButton variant="primary" title={t("Open email app")} disabled={busy} onPress={contact} />
+        {notice ? <Text accessibilityRole="alert" style={styles.body}>{t(notice)}</Text> : null}
         <Text style={styles.muted}>Tell us briefly what happened. Do not share your password, verification codes or another person&apos;s private information.</Text>
       </View>
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.section}>Can&apos;t sign in?</Text>
         <Text style={styles.body}>Use Forgot password on the Account screen. If you cannot access your account or need help requesting deletion, contact the address above.</Text>
-        <Link style={styles.link} href="/account">Open Account</Link>
+        <Link style={styles.link} href="/account">{t("Open Account")}</Link>
       </View>
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.section}>Safety and reporting</Text>
+        <Text accessibilityRole="header" style={styles.section}>{t("Safety and reporting")}</Text>
         <Text style={styles.body}>Report suspicious listings or messages using the Report option. Block accounts from the conversation screen.</Text>
-        <Link style={styles.link} href="/rules">Marketplace rules and safety tips</Link>
+        <Link style={styles.link} href="/rules">{t("Marketplace rules and safety tips")}</Link>
       </View>
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.section}>Report an unauthorized photo or listing</Text>
@@ -55,9 +57,9 @@ export default function Support() {
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.section}>Privacy and account deletion</Text>
         <Text style={styles.body}>When signed in, use Account → Request account deletion. Contact support if you cannot access your account.</Text>
-        <Link style={styles.link} href="/privacy">Privacy Policy</Link>
-        <Link style={styles.link} href="/terms">Terms of Service</Link>
-        {Platform.OS === 'ios' ? <Link style={styles.link} href="/licenses">Open-source licenses</Link> : null}
+        <Link style={styles.link} href="/privacy">{t("Privacy Policy")}</Link>
+        <Link style={styles.link} href="/terms">{t("Terms of Service")}</Link>
+        {Platform.OS === 'ios' ? <Link style={styles.link} href="/licenses">{t("Open-source licenses")}</Link> : null}
       </View>
     </ScrollView>
   );

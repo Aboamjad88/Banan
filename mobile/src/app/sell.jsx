@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
@@ -14,16 +15,18 @@ import { chooseCoverPhoto } from '../galleryPresentation';
 import { prepareListingPhoto, ListingPhotoPreparationError } from '../listingPhotoQuality';
 
 export default function Sell() {
+  useLanguage();
   const session = useSession();
   const params = useLocalSearchParams();
   const id = typeof params.id === 'string' ? params.id : '';
   const seller = session?.user.id;
-  if (!seller || !backend) return <Link href="/account" style={styles.link}>Sign in to sell</Link>;
+  if (!seller || !backend) return <Link href="/account" style={styles.link}>{t("Sign in to sell")}</Link>;
   return <ListingForm key={seller + '/' + id} seller={seller} id={id} />;
 }
 
 /** @param {{seller: string, id: string}} props */
 function ListingForm({ seller, id }) {
+  useLanguage();
   const [title, setTitle] = useState('');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
@@ -210,7 +213,7 @@ function ListingForm({ seller, id }) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {ready && <>
-        <Text style={styles.heading}>{id ? "Edit your listing" : "Create a listing"}</Text>
+        <Text style={styles.heading}>{id ? t("Edit your listing") : t("Create a listing")}</Text>
         {!id && <View style={styles.photoSection}>
           <Text style={styles.label}>Photos ({photos.length}/4)</Text>
           <Text style={styles.hint}>Add at least one clear photo. Choose which photo buyers see first.</Text>
@@ -223,39 +226,39 @@ function ListingForm({ seller, id }) {
                 <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} size={18} tintColor="#173b2b" />
               </Pressable>
               </View>
-              {index === 0 ? <View style={styles.coverBadge}><Text style={styles.coverLabel}>Cover photo</Text></View>
+              {index === 0 ? <View style={styles.coverBadge}><Text style={styles.coverLabel}>{t("Cover photo")}</Text></View>
                 : <Pressable accessibilityRole="button" accessibilityLabel={`Make photo ${index + 1} the cover`}
                     accessibilityState={{ disabled: formLocked }} disabled={formLocked}
                     onPress={() => setPhotos(previous => chooseCoverPhoto(previous, index))} style={styles.coverAction}>
-                    <Text style={styles.coverLabel}>Make cover</Text>
+                    <Text style={styles.coverLabel}>{t("Make cover")}</Text>
                   </Pressable>}
             </View>)}
-            {photos.length < 4 && <Pressable style={styles.addPhoto} accessibilityRole="button" accessibilityLabel="Add photos" disabled={formLocked} onPress={pickPhotos}>
+            {photos.length < 4 && <Pressable style={styles.addPhoto} accessibilityRole="button" accessibilityLabel={t("Add photos")} disabled={formLocked} onPress={pickPhotos}>
               <SymbolView name={{ ios: 'camera', android: 'photo_camera', web: 'photo_camera' }} size={28} tintColor="#184b35" />
-              <Text style={styles.label}>Add photos</Text>
+              <Text style={styles.label}>{t("Add photos")}</Text>
             </Pressable>}
           </View>
         </View>}
-        <Text style={styles.label}>Item name</Text>
-        <TextInput style={styles.input} accessibilityLabel="Title" placeholder="Title" value={title} onChangeText={setTitle} maxLength={80} editable={!formLocked} />
-        <Text style={styles.label}>Price (USD)</Text>
-        <TextInput style={styles.input} accessibilityLabel="Price in US dollars" placeholder="Price in US dollars" keyboardType="decimal-pad" value={price} onChangeText={setPrice} editable={!formLocked} />
-        <Text style={styles.label}>Description</Text>
-        <TextInput style={[styles.input, styles.description]} accessibilityLabel="Description" placeholder="Description" value={description} onChangeText={setDescription} maxLength={400} multiline editable={!formLocked} />
-        <Text style={styles.label}>City</Text>
+        <Text style={styles.label}>{t("Item name")}</Text>
+        <TextInput style={styles.input} accessibilityLabel={t("Title")} placeholder={t("Title")} value={title} onChangeText={setTitle} maxLength={80} editable={!formLocked} />
+        <Text style={styles.label}>{t("Price (USD)")}</Text>
+        <TextInput style={styles.input} accessibilityLabel={t("Price in US dollars")} placeholder={t("Price in US dollars")} keyboardType="decimal-pad" value={price} onChangeText={setPrice} editable={!formLocked} />
+        <Text style={styles.label}>{t("Description")}</Text>
+        <TextInput style={[styles.input, styles.description]} accessibilityLabel={t("Description")} placeholder={t("Description")} value={description} onChangeText={setDescription} maxLength={400} multiline editable={!formLocked} />
+        <Text style={styles.label}>{t("City")}</Text>
         <View style={styles.choices}>
           {cities.map(name => <Button key={name} selected={name === city} title={name === city ? name + ' ✓' : name} onPress={() => setCity(name)} disabled={formLocked} />)}
         </View>
-        <Text style={styles.label}>Category</Text>
+        <Text style={styles.label}>{t("Category")}</Text>
         {!category && <Text style={styles.hint}>Choose a category for your item.</Text>}
         <View style={styles.choices}>
           {categories.map(name => <Button key={name} selected={name === category} title={name === category ? name + ' ✓' : name} onPress={() => setCategory(name)} disabled={formLocked} />)}
         </View>
-        <Button variant="primary" title={unconfirmed ? 'Check listing status' : id ? 'Save changes' : 'Post listing'} onPress={save} disabled={busy} />
+        <Button variant="primary" title={unconfirmed ? t("Check listing status") : id ? t("Save changes") : t("Post listing")} onPress={save} disabled={busy} />
         {progress ? <Text accessibilityLiveRegion="polite" style={styles.hint}>{progress}</Text> : null}
         {unconfirmed ? <Link href="/my-listings" style={styles.link}>Go to My listings</Link> : null}
       </>}
-      {status ? <Text accessibilityRole="alert">{status}</Text> : null}
+      {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
       {needsProfile ? <Link href="/account" style={styles.link}>Open account settings</Link> : null}
     </ScrollView>
   );

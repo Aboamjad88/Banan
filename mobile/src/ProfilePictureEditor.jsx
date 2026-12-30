@@ -1,3 +1,4 @@
+import { t, useLanguage } from './language';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -10,6 +11,7 @@ import { profilePictures, profilePictureUri } from './profilePicture';
 
 /** @param {{userId:string,name:string}} props */
 export function ProfilePictureEditor({userId,name}) {
+  useLanguage();
   const [photo,setPhoto] = useState(/** @type {{uri:string,approved:boolean}|undefined} */ (undefined));
   const [notice,setNotice] = useState('');
   const [busy,setBusy] = useState(false);
@@ -63,6 +65,6 @@ export function ProfilePictureEditor({userId,name}) {
     <Text style={{color:'#5b665d',textAlign:'center'}}>Approved pictures can be seen by signed-in buyers and conversation partners. This is not identity verification.</Text>
     <Button title={photo?'Change profile picture':'Choose profile picture'} disabled={busy} onPress={()=>void change(false)}/>
     {photo&&<Button title="Remove profile picture" disabled={busy} onPress={()=>Alert.alert('Remove profile picture?','Your picture will no longer be shown in Banana.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:()=>void change(true)}])}/>}
-    {notice?<Text accessibilityRole="alert">{notice}</Text>:null}
+    {notice?<Text accessibilityRole="alert">{t(notice)}</Text>:null}
   </View>;
 }

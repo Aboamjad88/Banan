@@ -1,13 +1,15 @@
+import { t, useLanguage } from './language';
 import { StyleSheet, Text, View } from 'react-native';
 import { listingStatus } from './listingStatus';
 
 /** @param {{listing: Pick<import('./backend').Listing, 'banana_review_state'|'sold'>, showAvailability?: boolean}} props */
 export function ListingBadge({ listing, showAvailability = false }) {
+  useLanguage();
   const { label, tone } = listingStatus(listing);
   return <View style={styles.badges}><View style={[styles.badge, tone === 'pending' ? styles.pending : tone === 'declined' ? styles.declined : tone === 'approved' ? styles.approved : styles.neutral]}>
-    <Text style={styles.label}>{label}</Text>
+    <Text style={styles.label}>{t(label)}</Text>
   </View>
-    {showAvailability && listing.sold && label !== 'Sold' && <View style={[styles.badge, styles.neutral]}><Text style={styles.label}>Sold</Text></View>}
+    {showAvailability && listing.sold && label !== 'Sold' && <View style={[styles.badge, styles.neutral]}><Text style={styles.label}>{t("Sold")}</Text></View>}
   </View>;
 }
 const styles = StyleSheet.create({

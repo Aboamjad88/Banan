@@ -1,9 +1,11 @@
+import { t, useLanguage } from '../language';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { backend } from '../backend';
 import { Stack } from 'expo-router';
 
 export default function Layout() {
+  useLanguage();
   useEffect(() => {
     const client = backend;
     if (!client) return;
@@ -17,20 +19,20 @@ export default function Layout() {
   }, []);
   return (
     <Stack screenOptions={{ headerTintColor: '#184b35', headerStyle: { backgroundColor: '#ffffff' }, contentStyle: { backgroundColor: '#f7f8f5' } }}>
-      <Stack.Screen name="index" options={{ title: 'Banana Marketplace', headerShown: false }} />
-      <Stack.Screen name="listings/[id]" options={{ title: 'Listing' }} />
-      <Stack.Screen name="sell" options={{ title: 'Sell' }} />
-      <Stack.Screen name="inbox" options={{ title: 'Messages', headerShown: false }} />
-      <Stack.Screen name="chat/[id]" options={{ title: 'Conversation' }} />
-      <Stack.Screen name="saved" options={{ title: 'Saved listings' }} />
-      <Stack.Screen name="my-listings" options={{ title: "My listings" }} />
-      <Stack.Screen name="blocked" options={{ title: "Blocked accounts" }} />
-      <Stack.Screen name="rules" options={{ title: 'Marketplace rules' }} />
-      <Stack.Screen name="terms" options={{ title: 'Terms of Service' }} />
-      <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
-      <Stack.Screen name="support" options={{ title: 'Help & support' }} />
-      <Stack.Screen name="licenses" options={{ title: 'Open-source licenses' }} />
-      <Stack.Screen name="account" options={{ title: 'Account' }} />
+      <Stack.Screen name="index" options={{ title: t("Banana Marketplace"), headerShown: false }} />
+      <Stack.Screen name="listings/[id]" options={{ title: t("Listing") }} />
+      <Stack.Screen name="sell" options={{ title: t("Sell") }} />
+      <Stack.Screen name="inbox" options={{ title: t("Messages"), headerShown: false }} />
+      <Stack.Screen name="chat/[id]" options={{ title: t("Conversation") }} />
+      <Stack.Screen name="saved" options={{ title: t("Saved listings") }} />
+      <Stack.Screen name="my-listings" options={{ title: t("My listings") }} />
+      <Stack.Screen name="blocked" options={{ title: t("Blocked accounts") }} />
+      <Stack.Screen name="rules" options={{ title: t("Marketplace rules") }} />
+      <Stack.Screen name="terms" options={{ title: t("Terms of Service") }} />
+      <Stack.Screen name="privacy" options={{ title: t("Privacy Policy") }} />
+      <Stack.Screen name="support" options={{ title: t("Help & support") }} />
+      <Stack.Screen name="licenses" options={{ title: t("Open-source licenses") }} />
+      <Stack.Screen name="account" options={{ title: t("Account") }} />
     </Stack>
   );
 }

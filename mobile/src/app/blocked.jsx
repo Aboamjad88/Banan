@@ -1,3 +1,4 @@
+import { t, useLanguage } from '../language';
 import { useCallback, useRef, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -8,12 +9,14 @@ import { isPrivateViewCurrent } from '../privateViewGate';
 import { blockedNames, listBlockedIds, unblockOwnedAccount } from '../blockedApi';
 
 export default function Blocked() {
+  useLanguage();
   const userId = useSession()?.user.id;
-  return userId ? <BlockedAccounts key={userId} userId={userId} /> : <Text>Sign in to manage blocked accounts.</Text>;
+  return userId ? <BlockedAccounts key={userId} userId={userId} /> : <Text>{t("Sign in to manage blocked accounts.")}</Text>;
 }
 
 /** @param {{userId: string}} props */
 function BlockedAccounts({ userId }) {
+  useLanguage();
   const [items, setItems] = useState(/** @type {{id: string, name: string}[]} */ ([]));
   const [status, setStatus] = useState('Loading…');
   const [busy, setBusy] = useState(false);
@@ -70,10 +73,10 @@ function BlockedAccounts({ userId }) {
   }
 
   return <ScrollView contentContainerStyle={styles.content}>
-    {status ? <Text accessibilityRole="alert">{status}</Text> : null}
+    {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
     <Button title="Refresh blocked accounts" onPress={reload} disabled={busy} color="#184b35" />
     {items.map(item => <View style={styles.row} key={item.id}><Text style={styles.name}>{item.name}</Text>
-      <Button title="Unblock" accessibilityLabel={'Unblock ' + item.name} onPress={() => unblock(item.id)} disabled={busy} color="#184b35" /></View>)}
+      <Button title={t("Unblock")} accessibilityLabel={'Unblock ' + item.name} onPress={() => unblock(item.id)} disabled={busy} color="#184b35" /></View>)}
   </ScrollView>;
 }
 
