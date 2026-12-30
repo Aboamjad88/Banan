@@ -78,5 +78,5 @@ test('sell form checks the same attempt instead of starting a fresh upload while
   assert.ok(source.indexOf('if (unconfirmedId.current)') < source.indexOf('attemptId = randomUUID()'));
   assert.match(source, /checkListingPublication\(backend, seller, previousId\)/);
   assert.match(source, /unconfirmedId.current = attemptId/);
-  assert.match(source, /unconfirmed \? 'Check listing status'/);
+  assert.match(source, /unconfirmed \? t\("Check listing status"\)/);
 });

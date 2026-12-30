@@ -40,7 +40,9 @@ test('account displays compact profile and selling starts with removable photos'
   const account = readFileSync(new URL('../mobile/src/app/account.jsx', import.meta.url), 'utf8');
   const sell = readFileSync(new URL('../mobile/src/app/sell.jsx', import.meta.url), 'utf8');
   assert.match(account, /!editing \? <>/);
-  assert.match(account, /title="Edit seller profile"/);
+  assert.match(account, /title=\{t\("Edit seller profile"\)\}/);
   assert.match(sell, /accessibilityLabel=\{\x60Remove photo \$\{index \+ 1\}\x60\}/);
-  assert.ok(sell.indexOf('Photos ({photos.length}/4)') < sell.indexOf('placeholder="Title"'));
+  const photos = sell.indexOf('Photos ({photos.length}/4)');
+  const title = sell.indexOf('placeholder={t("Title")}');
+  assert.ok(photos >= 0 && title >= 0 && photos < title);
 });

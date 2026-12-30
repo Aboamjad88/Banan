@@ -6,7 +6,8 @@ const require = createRequire(import.meta.url);
 const configure = require('../mobile/app.config.js');
 const base = require('../mobile/app.json').expo;
 const manifest = require('../mobile/config/ios-privacy-manifest.json');
-const productionDraft = require('../release/ios-production-privacy-manifest-draft.json');
+const historicalDraft = require('../release/ios-production-privacy-manifest-draft.json');
+const productionDraft = require('../mobile/config/ios-privacy-manifest-production-candidate.json');
 
 function withEnvironment(values, action) {
   const old = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
@@ -63,6 +64,14 @@ test('offline production preflight generates provisional privacy manifest with p
   withEnvironment(offlineProduction, () => {
     const result = configure({ config: base });
     assert.deepEqual(result.ios.privacyManifests, productionDraft);
+    assert.deepEqual(productionDraft.NSPrivacyCollectedDataTypes, historicalDraft.NSPrivacyCollectedDataTypes);
+    assert.equal(productionDraft.NSPrivacyTracking, false);
+    assert.deepEqual(productionDraft.NSPrivacyTrackingDomains, []);
+    assert.deepEqual(productionDraft.NSPrivacyAccessedAPITypes, [
+      { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+      { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+      { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+    ]);
     assert.notEqual(result.ios.privacyManifests, productionDraft);
     assert.equal(result.ios.privacyManifests.NSPrivacyCollectedDataTypes.length, 13);
     assert.equal(manifest.NSPrivacyCollectedDataTypes.length, 8);

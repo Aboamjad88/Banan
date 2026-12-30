@@ -5,7 +5,14 @@ import { readFile } from 'node:fs/promises';
 const dataUrl = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 const eligibility = await readFile(new URL('../mobile/src/registrationEligibility.js', import.meta.url), 'utf8');
 const source = await readFile(new URL('../mobile/src/rulesAcceptance.js', import.meta.url), 'utf8');
-const { readRulesAcceptance, saveRulesAcceptance } = await import(dataUrl(source.replace("'./registrationEligibility'", JSON.stringify(dataUrl(eligibility)))));
+const policy = await readFile(new URL('../mobile/src/productionPolicy.js', import.meta.url), 'utf8');
+async function loadForBackend(url) {
+  const eligibilityModule = dataUrl(eligibility
+    .replace("'./productionPolicy.js'", JSON.stringify(dataUrl(policy)))
+    .replace('process.env.EXPO_PUBLIC_SUPABASE_URL', JSON.stringify(url)));
+  return import(dataUrl(source.replace("'./registrationEligibility'", JSON.stringify(eligibilityModule))));
+}
+const { readRulesAcceptance, saveRulesAcceptance } = await loadForBackend('https://cfusfmmlvifkfjymhexo.supabase.co');
 function stub(responses) {
   const calls = [];
   return { calls, client: { rpc: async (...args) => { calls.push(args); return responses.shift(); } } };
@@ -65,4 +72,12 @@ test('different account clients never share the stored acceptance result', async
   assert.deepEqual(results, [{legal:true,rules:true}, {legal:false,rules:false}]);
   assert.equal(accepted.calls.length, 2);
   assert.equal(fresh.calls.length, 2);
+});
+
+
+test('production policy uses the reviewed December 26 version without changing Banana-Test', async () => {
+  const { saveRulesAcceptance: saveProductionAcceptance } = await loadForBackend('https://htmxeutnqgrzzrwchbpp.supabase.co');
+  const { client, calls } = stub([ok(true), ok(true)]);
+  await saveProductionAcceptance(client, false, true);
+  assert.deepEqual(calls, [['banana_accept_account_eligibility', {p_terms_version:'2026-12-26',p_privacy_version:'2026-12-26',p_age_confirmed:true,p_capacity_confirmed:true}], ['banana_accept_marketplace_rules', {p_version:'2026-12'}]]);
 });

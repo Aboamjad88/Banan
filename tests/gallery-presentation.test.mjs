@@ -56,11 +56,11 @@ test('premium detail uses the original Banana artwork and approved slogan', () =
 test('compact gallery keeps accessible photo selection and full uncropped iOS zoom', () => {
   const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
   assert.match(source, /horizontal pagingEnabled/);
-  assert.match(source, /accessibilityLabel="View full screen"/);
+  assert.match(source, /accessibilityLabel=\{t\("View full screen"\)\}/);
   assert.match(source, /minimumZoomScale=\{1\} maximumZoomScale=\{4\}/);
   assert.match(source, /pinchGestureEnabled/);
   assert.match(source, /uri: currentUrl, cache: 'reload' \}\} resizeMode="contain"/);
-  assert.match(source, /status === 'ready' && listing && canReport && <Button variant="primary" title="Message seller"/);
+  assert.match(source, /status === 'ready' && listing && canReport && <Button variant="primary" title=\{t\("Message seller"\)\}/);
 });
 
 test('detail gallery preserves the complete original aspect ratio without covering the product', () => {
@@ -99,8 +99,8 @@ test('gallery protects pinch gestures, keeps visible navigation and uses high co
   assert.match(source, /Math.max\(start.zoom, zoom.current\)/);
   assert.match(source, /touches.length > 1/);
   assert.match(source, /viewerPhotoFrame\(viewerSize.width, viewerSize.height, viewerNavHeight/);
-  assert.match(source, /accessibilityLabel="Previous photo"/);
-  assert.match(source, /accessibilityLabel="Next photo"/);
+  assert.match(source, /accessibilityLabel=\{t\("Previous photo"\)\}/);
+  assert.match(source, /accessibilityLabel=\{t\("Next photo"\)\}/);
 });
 
 test('viewer fits the full original aspect ratio while reserving navigation space', () => {
@@ -120,7 +120,7 @@ test('full-screen image and signed thumbnail filmstrip form one compact group', 
   assert.match(modal, /onLayout=\{event => setViewerNavHeight/);
   assert.match(modal, /styles.viewerThumbSelected/);
   assert.match(modal, /<Image source=\{\{ uri: url, cache: 'reload' \}\} resizeMode="contain"/);
-  assert.match(modal, /accessibilityLabel="Close photo gallery"/);
+  assert.match(modal, /accessibilityLabel=\{t\("Close photo gallery"\)\}/);
   assert.doesNotMatch(source, /viewerImageArea|viewerFooter/);
   assert.match(source, /viewerBody: \{ flex: 1, alignItems: 'center', justifyContent: 'center'/);
 });

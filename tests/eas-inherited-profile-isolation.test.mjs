@@ -120,6 +120,7 @@ test('internal APK rejects inherited custom artifact paths that could select the
 });
 
 function assertSafeProductionProfile(profile) {
+  assert.equal(profile.extends, undefined, 'Store build must never inherit another build profile');
   assert.equal(profile.environment, 'production', 'Store build must use production EAS environment');
   assert.equal(profile.channel, 'production', 'Store build must use production update channel');
   assert.equal(profile.android.buildType, 'app-bundle', 'Android store build must be an AAB');
@@ -138,7 +139,7 @@ test('production EAS profile stays separate from staging and emits an Android Ap
   assertSafeProductionProfile(effectiveProfile('production'));
   const fixture = structuredClone(eas.build);
   fixture.production.extends = 'preview';
-  assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /internal distribution/);
+  assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /must never inherit another build profile/);
   delete fixture.production.extends;
   fixture.production.android.buildType = 'apk';
   assert.throws(() => assertSafeProductionProfile(effectiveProfile('production', fixture)), /Android store build must be an AAB/);

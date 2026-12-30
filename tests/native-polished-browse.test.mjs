@@ -33,13 +33,13 @@ test('account screen wraps the consent text and mounts the moderator link per ve
   const source = readFileSync(new URL('../mobile/src/app/account.jsx', import.meta.url), 'utf8');
   assert.match(source, /<ModeratorLink key=\{session\.user\.id\}/);
   assert.match(source, /return allowed \? <Link href="\/moderation"/);
-  assert.match(source, /<Text style=\{styles\.consentText\}>I confirm/);
+  assert.match(source, /<Text style=\{styles\.consentText\}>\{t\("I confirm I am at least 18 and legally able to accept these terms where I live\. If local law requires a higher age, I meet it\. I agree to the Terms of Service and acknowledge the Privacy Policy\."\)\}<\/Text>/);
   assert.match(source, /consentText: \{ flex: 1, flexShrink: 1/);
 });
 
 test('Banana browse keeps the approved slogan and yellow brand header', () => {
   const source = readFileSync(new URL('../mobile/src/app/index.jsx', import.meta.url), 'utf8');
-  assert.match(source, /<Text style=\{styles.tagline\}>Save Money\. Make Money\.<\/Text>/);
+  assert.match(source, /<Text style=\{styles.tagline\}>\{t\("Save Money\. Make Money\."\)\}<\/Text>/);
   assert.match(source, /header: \{ backgroundColor: '#ffd21f'/);
 });
 

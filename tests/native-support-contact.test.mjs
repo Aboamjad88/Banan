@@ -25,11 +25,11 @@ test('cannot open a mail app or throw sensitive native errors into UI', async ()
 });
 test('support contact is visible independent of the backend or session', () => {
   const account=source('mobile/src/app/account.jsx');
-  assert.match(account, /\{status \? <Text accessibilityRole="alert">\{status\}<\/Text> : null\}\s*<Button title="Help & support" disabled=\{busy\} onPress=\{\(\) => router\.push\('\/support'\)\} \/>/);
+  assert.match(account, /\{status \? <Text accessibilityRole="alert">\{t\(status\)\}<\/Text> : null\}\s*<Button title=\{t\("Help & support"\)\} disabled=\{busy\} onPress=\{\(\) => router\.push\('\/support'\)\} \/>/);
   const screen=source('mobile/src/app/support.jsx');
   assert.doesNotMatch(screen, /import.*(?:backend|useSession)|\bfetch\(|\.rpc\(/);
   assert.match(screen, /<Text selectable[^>]+>\{SUPPORT_EMAIL\}<\/Text>/);
-  assert.match(screen, /title="Open email app" disabled=\{busy\} onPress=\{contact\}/);
+  assert.match(screen, /title=\{t\("Open email app"\)\} disabled=\{busy\} onPress=\{contact\}/);
   assert.match(screen, /if \(!opened\) setNotice\('Could not open an email app/);
   assert.match(screen, /accessibilityRole="alert"/);
   assert.match(screen, /Do not share your password, verification codes/);
@@ -37,9 +37,9 @@ test('support contact is visible independent of the backend or session', () => {
 });
 test('support links are local and account deletion remains initiated within Account', () => {
   const screen=source('mobile/src/app/support.jsx');
-  assert.deepEqual([...screen.matchAll(/href="([^"]+)"/g)].map(x=>x[1]), ['/account','/rules','/privacy','/terms']);
+  assert.deepEqual([...screen.matchAll(/href="([^"]+)"/g)].map(x=>x[1]), ['/account','/rules','/privacy','/terms','/licenses']);
   assert.match(screen, /When signed in, use Account → Request account deletion/);
   assert.match(source('mobile/src/app/rules.jsx'), /href="\/support"/);
-  assert.match(source('mobile/src/app/_layout.jsx'), /name="support" options=\{\{ title: 'Help & support' \}\}/);
+  assert.match(source('mobile/src/app/_layout.jsx'), /name="support" options=\{\{ title: t\("Help & support"\) \}\}/);
   assert.match(JSON.parse(source('release/ios-app-store-draft.json')).reviewerNotesDraft, /Help & support \(also accessible when signed out\)/);
 });

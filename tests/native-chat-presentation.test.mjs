@@ -49,7 +49,7 @@ test('native chat keeps the composer in the keyboard-adjusted layout below the r
   assert.match(source, /style=\{styles.messageList\}/);
   assert.match(source, /messageList: \{ flex: 1, minHeight: 0 \}/);
   assert.match(source, /keyboardDismissMode=\{Platform.OS === 'ios' \? 'interactive' : 'on-drag'\}/);
-  assert.match(source, /<TextInput accessibilityLabel="Message"[\s\S]*accessibilityLabel="Send message"[\s\S]*<\/KeyboardAvoidingView>/);
+  assert.match(source, /<TextInput accessibilityLabel=\{t\("Message"\)\}[\s\S]*accessibilityLabel=\{t\("Send message"\)\}[\s\S]*<\/KeyboardAvoidingView>/);
 });
 
 test('opening a conversation initializes keyboard visibility without losing its method receiver', () => {

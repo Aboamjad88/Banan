@@ -2,7 +2,7 @@
 const iosPrivacyManifest = require('./config/ios-privacy-manifest.json');
 const { authorizePlayInternal } = require('./config/play-internal-authorization.cjs');
 const { validPhoneCaptchaConfig } = require('./config/phone-captcha-config.cjs');
-const { authorizeIosProduction, productionRequested } = require('./config/ios-production-authorization.cjs');
+const { productionRequested } = require('./config/ios-production-authorization.cjs');
 const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
@@ -56,17 +56,11 @@ module.exports = ({ config }) => {
     }
   }
   if (staging && profile === 'production') throw new Error('Production cannot target Banana-Test');
-  // Only the approved iPhone target may use the production EAS profile. The
-  // live policy migration was verified and the manifest/notice bytes reviewed.
-  // Release and Apple submission are still independent owner-controlled steps.
+  // Easy Access is a development-only candidate. Previous production signing
+  // authorization does not apply to new source changes. Keep offline preflight
+  // and isolated staging available, but deny actual production build requests.
   if (productionRequested(process.env)) {
-    authorizeIosProduction(process.env, config);
-    const productionPrivacy = require('./config/ios-privacy-manifest-production-candidate.json');
-    return {
-      ...config,
-      platforms: ['ios'],
-      ios: { ...config.ios, supportsTablet: false, privacyManifests: structuredClone(productionPrivacy) },
-    };
+    throw new Error('Production EAS builds are locked for Easy Access development');
   }
   if (process.env.EAS_BUILD === 'true' && !staging) {
     throw new Error('Unrecognized hosted build target');

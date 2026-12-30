@@ -52,7 +52,7 @@ test('production profile cannot masquerade as staging', () => {
   assert.throws(() => evaluate({...stage, BANANA_PRODUCTION_TARGET:'true'}), /Production EAS builds are locked/);
 });
 test('unidentified non-staging remote worker is locked', () => {
-  assert.throws(() => evaluate({EAS_BUILD:'true', EAS_BUILD_PLATFORM:'ios'}), /Production EAS builds are locked/);
+  assert.throws(() => evaluate({EAS_BUILD:'true', EAS_BUILD_PLATFORM:'ios'}), /Unrecognized hosted build target/);
 });
 test('exact local unsigned offline preflight still works', () => {
   const out = evaluate(offline);
