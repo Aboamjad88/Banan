@@ -78,3 +78,39 @@ redesign enrollment rather than weakening security. A real deployment must
 add a signed/authorized transport, atomic budget and retry controls, an
 independent recovery path, and an approved policy on password length. No
 actual provider or live account access is authorized by this review.
+
+
+## Hosted Send SMS Hook acceptance — 2026-12-30 — FAIL / HOLD
+Owner-approved $0 Banana-Test-only temporary test, without a real SMS provider
+or fixed OTP overrides, exercised the actual private Postgres hook. Results:
+- Phone/password signup: 200, no session; real Auth-generated fictional OTP
+  captured once. Before verification password grant: 400 phone_not_confirmed.
+- Generated-code verification: 200 with session; password grant afterward:
+  200 with session. Both sessions globally signed out (204).
+- Direct passwordless OTP request for the confirmed account: 403, no session.
+  Replay of the original verification code: 403 otp_expired, no session.
+- Direct passwordless creation for the second reserved fictional number:
+  200, no session at that step, **but the hook captured an OTP and the
+  provider created an unconfirmed user with a nonempty encrypted_password**.
+  Therefore checking only the existence of a stored password hash is NOT
+  proof that a customer chose a password. This is a failed acceptance
+  condition; the second code was never verified. Do not deploy this harness
+  as a security gate or enable live phone registration.
+
+Restoration verified: phone provider OFF, email and Apple ON through live
+settings; no existing or remaining Auth hooks; both exact fictional users,
+temporary function/table/schema and OTP fixtures removed, no test sessions
+left. Auth baseline restored to 10 users, 10 identities, 0 phone users. No
+real SMS sent, no production modification, build, merge, release or spend.
+
+Next source-only design: require trusted, server-issued enrollment proof
+bound to a specific newly created Auth UUID and exact phone (not client
+metadata or mere password-hash presence). Review supported provider
+pre-creation/administrative enrollment controls; reject collisions rather
+than adopt an existing unverified account, and enforce a single short-lived
+atomic reservation for initial verification. After registration, do not
+issue login SMS; independent recovery and recent-password/new-number change
+need their own tightly bound authorization. Repeat hosted fictional-number
+negative tests, including passwordless new-account creation, preclaimed
+number/password, retries, replay and concurrency, before considering real
+provider activation. No deployment or costs authorized by this design note.
