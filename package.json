@@ -1,0 +1,8 @@
+{
+  "name": "banana-testflight-submission-only",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "expo": "~58.1.4"
+  }
+}
