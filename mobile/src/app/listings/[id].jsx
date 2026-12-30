@@ -10,7 +10,8 @@ import { ListingBadge } from '../../ListingBadge';
 import { sellerReviewMessage } from '../../listingStatus';
 import { BananaButton as Button } from '../../BananaButton';
 import { Link, router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { backend, backendUrl, listingFields, priceLabel } from '../../backend';
+import { backend, backendUrl, createRulesAcceptanceClient, listingFields, priceLabel } from '../../backend';
+import { readRulesAcceptance } from '../../rulesAcceptance';
 
 import { deleteOwnedListing, signListingPhotos, updateOwnedListing } from '../../listingApi';
 import { useSession } from '../../useSession';
@@ -199,6 +200,18 @@ function ListingDetails({ id, userId }) {
     setBusy(true);
     try {
       const { data, error } = await backend.rpc('banana_open_chat', { p_listing_id: id });
+      if (error?.code === '42501') {
+        const { data: sessionData, error: sessionError } = await backend.auth.getSession();
+        if (!sessionError && sessionData.session?.user.id === userId) {
+          const acceptance = await readRulesAcceptance(createRulesAcceptanceClient(sessionData.session.access_token));
+          if (current !== focus.current) return;
+          if (!acceptance.rules) {
+            setNotice('Accept the marketplace rules to message this seller.');
+            router.push('/rules');
+            return;
+          }
+        }
+      }
       if (error || !data) throw error || new Error('Conversation unavailable');
       if (current === focus.current) router.push({ pathname: '/chat/[id]', params: { id: data } });
     } catch {
