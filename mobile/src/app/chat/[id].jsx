@@ -11,7 +11,7 @@ import { profilePictures } from '../../profilePicture';
 import { signListingPhotos } from '../../listingApi';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
-import { messageTime, newestFirst } from '../../chatPresentation';
+import { conversationPeer, messageTime, newestFirst, publicPeerName } from '../../chatPresentation';
 import { BananaButton as Button } from '../../BananaButton';
 import { sendChatMessage, isValidMessageBody, MAX_MESSAGE_LENGTH } from '../../chatApi';
 import { fetchMessagePage, refreshMessageHistory } from '../../messagePages';
@@ -51,7 +51,7 @@ function Thread({ id, userId }) {
   const [text, setText] = useState('');
   const [notice, setNotice] = useState('Loading conversation…');
   const [peer, setPeer] = useState('');
-  const [context, setContext] = useState(/** @type {{title?: string, name?: string, thumbnail?: string, profilePhoto?: string}} */ ({}));
+  const [context, setContext] = useState(/** @type {{peerId?: string, role?: 'Buyer'|'Seller', title?: string, name?: string, thumbnail?: string, profilePhoto?: string}} */ ({}));
   const [archived, setArchived] = useState(false);
   const [busy, setBusy] = useState(false);
   const [request, setRequest] = useState(0);
@@ -96,9 +96,11 @@ function Thread({ id, userId }) {
         const chat = await client.from('chats').select('buyer_id,seller_id,listing_id').eq('id', id).maybeSingle();
         if (current !== generation.current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chat.error || !chat.data) throw chat.error || new Error('Conversation unavailable');
+        const participant = conversationPeer(chat.data, userId);
+        if (!participant) throw new Error('Conversation unavailable');
         const messages = await refreshMessageHistory(client, id, historyDepth.current, isCurrent);
         if (messages && isCurrent()) {
-          const peerId = chat.data.buyer_id === userId ? chat.data.seller_id : chat.data.buyer_id;
+          const peerId = participant.id;
           setPeer(peerId);
           setArchived(chat.data.listing_id === null);
           historyDepth.current = messages.depth;
@@ -107,20 +109,28 @@ function Thread({ id, userId }) {
           setItems(messages.items);
           void markLoadedRead(client, userId, [...messages.older, ...messages.items], isCurrent).catch(() => {});
           setNotice('');
-          setContext({});
-          // Public profile and cover are optional; all reads use the signed-in user's existing access.
+          // Keep the last authorized name for this exact peer during realtime refresh.
+          // Revalidate independently of listing information; never use a product title as a name.
+          setContext(previous => ({
+            peerId, role: participant.role,
+            name: previous.peerId === peerId ? previous.name : undefined,
+          }));
           const listingId = chat.data.listing_id;
           void (async () => {
             try {
-              const [profile, listing] = await Promise.all([
-                client.from('profiles').select('name').eq('id', peerId).maybeSingle(),
-                listingId ? client.from('listings').select('title').eq('id', listingId).maybeSingle() : null,
-              ]);
+              const profile = await client.from('profiles').select('name').eq('id', peerId).maybeSingle();
               if (!isCurrent()) return;
-              const info = { name: profile.data?.name || undefined, title: listing?.data?.title || undefined };
-              setContext(info);
-              void profilePictures(client,[peerId]).then(pictures=>{ if(isCurrent())setContext(previous=>({...previous,profilePhoto:pictures.get(peerId)?.uri})); }).catch(()=>{});
-              if (!listing?.data || !listingId) return;
+              if (!profile.error || profile.error.code === '42501') {
+                setContext(previous => ({ ...previous, name: profile.error ? undefined : publicPeerName(profile.data?.name) }));
+              }
+            } catch { /* Keep the last authorized name through a transient lookup failure. */ }
+          })();
+          void profilePictures(client,[peerId]).then(pictures=>{ if(isCurrent())setContext(previous=>({...previous,profilePhoto:pictures.get(peerId)?.uri})); }).catch(()=>{});
+          void (async () => {
+            try {
+              const listing = listingId ? await client.from('listings').select('title').eq('id', listingId).maybeSingle() : null;
+              if (!isCurrent() || !listing?.data || listing.error || !listingId) return;
+              setContext(previous => ({ ...previous, title: listing.data.title }));
               const photos = await client.from('listing_photos').select('path').eq('listing_id', listingId).eq('position', 0);
               if (!isCurrent() || photos.error) return;
               const urls = await signListingPhotos(client, photos.data.map(photo => photo.path), backendUrl);
@@ -287,8 +297,8 @@ function Thread({ id, userId }) {
             onError={() => setContext(previous => previous.thumbnail === context.thumbnail ? { ...previous, thumbnail: undefined } : previous)} /> : null}
         </View>
         <View style={styles.toolbarLabels}>
-          <Text style={styles.toolbarText} numberOfLines={1}>{context.name || context.title || 'Marketplace chat'}</Text>
-          {context.name && context.title ? <Text numberOfLines={1} style={styles.toolbarSubtitle}>{context.title}</Text> : null}
+          <Text style={styles.toolbarText} numberOfLines={1}>{context.name || t(context.role || "Marketplace chat")}</Text>
+          {context.title ? <Text numberOfLines={1} style={styles.toolbarSubtitle}>{context.title}</Text> : null}
         </View>
       </View>
       <Pressable accessibilityRole="button" disabled={busy} onPress={block} style={styles.block}><Text style={styles.blockText}>{t("Block user")}</Text></Pressable>
@@ -305,6 +315,7 @@ function Thread({ id, userId }) {
       ListEmptyComponent={peer && !notice ? <View style={styles.empty}><Text style={styles.noticeText}>{archived ? t("No messages in this conversation.") : t("Start the conversation with a message.")}</Text></View> : undefined}
       onRefresh={() => setRequest(value => value + 1)}
       renderItem={({ item }) => <View style={[styles.bubble, item.sender_id === userId && styles.own]}>
+        {item.sender_id === peer && context.peerId === peer ? <Text style={styles.senderName} numberOfLines={1}>{context.name || t(context.role || "Marketplace chat")}</Text> : null}
         <Text style={[styles.body, item.sender_id === userId && styles.ownBody]}>{item.body}</Text>
         <View style={styles.messageMeta}>
           {!!messageTime(item.created_at) && <Text style={[styles.time, item.sender_id === userId && styles.ownTime]}>{messageTime(item.created_at)}</Text>}
@@ -341,6 +352,7 @@ const styles = StyleSheet.create({
   empty: { paddingVertical: 24 },
   bubble: { backgroundColor: 'white', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 6, marginVertical: 3, borderRadius: 16, borderBottomLeftRadius: 4, alignSelf: 'flex-start', maxWidth: '88%', borderWidth: 1, borderColor: '#e1e7e1' },
   body: { color: '#173b2b', fontSize: 16, lineHeight: 22 },
+  senderName: { color: '#184b35', fontWeight: '700', fontSize: 13, marginBottom: 4 },
   ownBody: { color: '#ffffff' },
   messageMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', columnGap: 10 },
   time: { color: '#5b665d', fontSize: 11 },

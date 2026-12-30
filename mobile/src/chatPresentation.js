@@ -35,3 +35,39 @@ export function filterInboxThreads(items, query) {
 export function peerInitial(name) {
   return Array.from(name.trim())[0]?.toLocaleUpperCase() || '?';
 }
+
+/** Derive the other participant from an authorized row; never guess from a listing.
+ * @param {{buyer_id: string, seller_id: string}} chat
+ * @param {string} userId
+ * @returns {{id: string, role: 'Buyer'|'Seller'}|null}
+ */
+export function conversationPeer(chat, userId) {
+  if (!userId || !chat?.buyer_id || !chat.seller_id || chat.buyer_id === chat.seller_id) return null;
+  if (chat.buyer_id === userId) return { id: chat.seller_id, role: 'Seller' };
+  if (chat.seller_id === userId) return { id: chat.buyer_id, role: 'Buyer' };
+  return null;
+}
+
+/** @param {unknown} value */
+export function publicPeerName(value) {
+  if (typeof value !== 'string') return undefined;
+  const name = value.trim();
+  return name.length >= 2 && name.length <= 60 ? name : undefined;
+}
+
+/** Keep only the name from a previously authorized matching conversation.
+ * Never retain stale rows, signed photos, preview text, or another peer's name.
+ * @template {{id: string, peerId: string, peerRole: 'Buyer'|'Seller', peerName?: string}} T
+ * @param {T[]} previous
+ * @param {T[]} current
+ * @returns {T[]}
+ */
+export function retainAuthorizedPeerNames(previous, current) {
+  const old = new Map(previous.map(row => [row.id, row]));
+  return current.map(row => {
+    const prior = old.get(row.id);
+    return prior && prior.peerId === row.peerId && prior.peerRole === row.peerRole
+      ? { ...row, peerName: publicPeerName(prior.peerName) }
+      : row;
+  });
+}

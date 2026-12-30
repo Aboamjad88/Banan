@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { filterInboxThreads, messageTime, newestFirst, peerInitial } from '../mobile/src/chatPresentation.js';
+import { conversationPeer, filterInboxThreads, messageTime, newestFirst, peerInitial, publicPeerName, retainAuthorizedPeerNames } from '../mobile/src/chatPresentation.js';
 
 test('newest-first display retains all messages and does not mutate chronological history', () => {
   const older = Object.freeze(['a', 'b']);
@@ -118,7 +118,7 @@ test('inbox refreshes on new messages using the authorized RPC, never the event 
 
 test('inbox publishes authorized rows before optional lookup and guards subsequent updates', () => {
   const source = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
-  assert.ok(source.indexOf('setItems(threads)') < source.indexOf("client.from('listings')"));
+  assert.ok(source.indexOf('setItems(previous => retainAuthorizedPeerNames(previous, threads))') < source.indexOf("client.from('listings')"));
   assert.match(source, /try \{\s+const listings = [\s\S]*?if \(!valid\(\)\) return;[\s\S]*?\} catch \{ \/\* Listing lookup failure must not hide authorized conversations/);
 });
 
@@ -139,4 +139,43 @@ test('unread highlighting preserves selected thread and shows exact counted badg
   assert.match(chat, /ownBody: \{ color: '#ffffff' \}/);
   assert.match(chat, /ownTime: \{ color: '#dcebe2' \}/);
   assert.match(chat, /send: \{[^\n]*backgroundColor: '#ffd21f'/);
+});
+
+test('buyer and seller resolve the opposite verified participant only', () => {
+  const chat = {buyer_id: 'buyer', seller_id: 'seller'};
+  assert.deepEqual(conversationPeer(chat, 'buyer'), {id: 'seller', role: 'Seller'});
+  assert.deepEqual(conversationPeer(chat, 'seller'), {id: 'buyer', role: 'Buyer'});
+  assert.equal(conversationPeer(chat, 'stranger'), null);
+  assert.equal(conversationPeer({buyer_id: 'same', seller_id: 'same'}, 'same'), null);
+  assert.equal(conversationPeer({buyer_id: 'buyer', seller_id: ''}, 'buyer'), null);
+});
+test('names are normalized only from profile text', () => {
+  assert.equal(publicPeerName('  Nura  '), 'Nura');
+  for (const name of ['', ' ', null, undefined, {}, 'x', 'a'.repeat(61)]) assert.equal(publicPeerName(name), undefined);
+});
+test('authorized inbox refresh retains only the matching participant name', () => {
+  const previous = [
+    {id: 'a', peerId: 'p1', peerRole: 'Seller', peerName: 'Nura', thumbnail: 'old-photo', last_text: 'old'},
+    {id: 'b', peerId: 'p2', peerRole: 'Buyer', peerName: 'Changed'},
+    {id: 'gone', peerId: 'p3', peerRole: 'Buyer', peerName: 'Gone'},
+  ];
+  const next = [
+    {id: 'a', peerId: 'p1', peerRole: 'Seller', last_text: 'new'},
+    {id: 'b', peerId: 'p4', peerRole: 'Buyer', last_text: 'new'},
+    {id: 'new', peerId: 'p3', peerRole: 'Buyer', last_text: 'new'},
+  ];
+  assert.deepEqual(retainAuthorizedPeerNames(previous, next), [{...next[0], peerName:'Nura'}, next[1], next[2]]);
+  assert.deepEqual(retainAuthorizedPeerNames(previous, []), []);
+});
+test('incoming message bubble labels only the verified other participant and never the product', () => {
+  const source = readFileSync(new URL('../mobile/src/app/chat/[id].jsx', import.meta.url), 'utf8');
+  const bubble = source.slice(source.indexOf('renderItem={({ item })'));
+  assert.match(bubble, /item\.sender_id === peer && context\.peerId === peer \? <Text style=\{styles\.senderName\}[^>]*>\{context\.name \|\| t\(context\.role \|\| "Marketplace chat"\)\}/);
+  assert.doesNotMatch(source, /context\.name \|\| context\.title/);
+  assert.match(source, /name: previous\.peerId === peerId \? previous\.name : undefined/);
+  assert.ok(source.indexOf("client.from('profiles')") < source.indexOf("client.from('listings')"));
+  const inbox = readFileSync(new URL('../mobile/src/app/inbox.jsx', import.meta.url), 'utf8');
+  assert.match(inbox, /item\.peerName \|\| t\(item\.peerRole\)/);
+  assert.doesNotMatch(inbox, /item\.peerName \|\| item\.title/);
+  assert.ok(inbox.indexOf("client.from('profiles')") < inbox.indexOf("client.from('listings')"));
 });

@@ -8,7 +8,7 @@ import { backend, backendUrl } from '../backend';
 import { ProfileAvatar } from '../ProfileAvatar';
 import { profilePictures } from '../profilePicture';
 import { signListingPhotos } from '../listingApi';
-import { filterInboxThreads, messageTime } from '../chatPresentation';
+import { conversationPeer, filterInboxThreads, messageTime, publicPeerName, retainAuthorizedPeerNames } from '../chatPresentation';
 import { useSession } from '../useSession';
 import { useUnreadMessages } from '../useUnreadMessages';
 import { UnreadBadge } from '../UnreadBadge';
@@ -68,7 +68,7 @@ function InboxNav({ count = 0 }) {
 function Threads({ userId }) {
   useLanguage();
   const unread = useUnreadMessages(userId, 'inbox');
-  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string, peerName?: string, peerPhoto?: string}[]} */ ([]));
+  const [items, setItems] = useState(/** @type {{id: string, title: string, last_text: string | null, last_sender: string | null, last_at: string | null, thumbnail?: string, peerName?: string, peerPhoto?: string, peerId: string, peerRole: 'Buyer'|'Seller'}[]} */ ([]));
   const [status, setStatus] = useState('Loading conversations…');
   const [request, setRequest] = useState(0);
   const [query, setQuery] = useState('');
@@ -95,12 +95,26 @@ function Threads({ userId }) {
         if (!current || !isPrivateViewCurrent(gate.current, epoch)) return;
         if (chats.error) throw chats.error;
         const rows = /** @type {{id: string, listing_id: string | null, buyer_id: string, seller_id: string, last_text: string | null, last_sender: string | null, last_at: string | null}[]} */ (chats.data ?? []);
-        const ids = [...new Set(rows.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
-        const threads = rows.map(chat => ({ ...chat, title: chat.listing_id ? 'Listing conversation' : t("Removed listing") }));
+        const threads = rows.flatMap(chat => {
+          const peer = conversationPeer(chat, userId);
+          return peer ? [{ ...chat, peerId: peer.id, peerRole: peer.role, title: chat.listing_id ? 'Listing conversation' : t("Removed listing") }] : [];
+        });
+        const ids = [...new Set(threads.flatMap(chat => chat.listing_id ? [chat.listing_id] : []))];
         const valid = () => current && started === version && isPrivateViewCurrent(gate.current, epoch);
         if (!valid()) return;
-        setItems(threads);
-        setStatus(rows.length ? '' : 'No conversations yet.');
+        setItems(previous => retainAuthorizedPeerNames(previous, threads));
+        setStatus(threads.length ? '' : 'No conversations yet.');
+        // Names load independently of optional listing/cover requests.
+        void (async () => {
+          try {
+            const peerIds = [...new Set(threads.map(chat => chat.peerId))];
+            const profiles = peerIds.length ? await client.from('profiles').select('id,name').in('id', peerIds) : null;
+            if (!valid()) return;
+            if (profiles?.error && profiles.error.code !== '42501') return;
+            const peerNames = new Map((profiles?.data || []).map(profile => [profile.id, publicPeerName(profile.name)]));
+            setItems(previous => previous.map(thread => ({ ...thread, peerName: profiles?.error ? undefined : peerNames.get(thread.peerId) })));
+          } catch { /* Retain already-authorized names on a transient failure. */ }
+        })();
         // Show authorized conversations before requesting optional listing details.
         /** @type {Map<string, string>} */
         let names = new Map();
@@ -115,22 +129,10 @@ function Threads({ userId }) {
           }
         } catch { /* Listing lookup failure must not hide authorized conversations. */ }
         if (!valid()) return;
-        // Public names are optional and are only read for authorized conversation peers.
-        try {
-          const peerIds = [...new Set(rows.map(chat => chat.buyer_id === userId ? chat.seller_id : chat.buyer_id).filter(Boolean))];
-          const profiles = peerIds.length ? await client.from('profiles').select('id,name').in('id', peerIds) : null;
-          if (!valid()) return;
-          const peerNames = new Map((profiles?.data || []).map(profile => [profile.id, profile.name]));
-          setItems(previous => previous.map(thread => {
-            const chat = rows.find(row => row.id === thread.id);
-            const peer = chat && (chat.buyer_id === userId ? chat.seller_id : chat.buyer_id);
-            return { ...thread, peerName: peer ? peerNames.get(peer) || undefined : undefined };
-          }));
-        } catch { /* A missing public name never blocks a thread. */ }
         // Approved profile thumbnails never block the authorized inbox.
         void (async () => {
           try {
-            const byChat = new Map(rows.map(row => [row.id, row.buyer_id === userId ? row.seller_id : row.buyer_id]));
+            const byChat = new Map(threads.map(row => [row.id, row.peerId]));
             const pictures = await profilePictures(client, [...byChat.values()]);
             if (valid()) setItems(previous => previous.map(thread => ({ ...thread, peerPhoto: pictures.get(byChat.get(thread.id))?.uri })));
           } catch { /* Retain initials. */ }
@@ -186,11 +188,11 @@ function Threads({ userId }) {
           <ProfileAvatar uri={item.peerPhoto} name={item.peerName} />
         </View>
         <View style={styles.threadText}>
-          <Text style={styles.title} numberOfLines={1}>{item.peerName || item.title}</Text>
+          <Text style={styles.title} numberOfLines={1}>{item.peerName || t(item.peerRole)}</Text>
           <View style={styles.listingRow}>
           {item.thumbnail ? <Image source={{ uri: item.thumbnail }} style={styles.cover} accessible={false}
             onError={() => setItems(previous => previous.map(thread => thread.id === item.id && thread.thumbnail === item.thumbnail ? { ...thread, thumbnail: undefined } : thread))} /> : null}
-          {item.peerName ? <Text style={styles.listingTitle} numberOfLines={1}>{item.title}</Text> : null}
+          <Text style={styles.listingTitle} numberOfLines={1}>{item.title}</Text>
           </View>
           <Text style={[styles.preview, unread.byChat[item.id] > 0 && styles.unreadPreview]} numberOfLines={2}>{item.last_text ? (item.last_sender === userId ? t("You: ") : '') + item.last_text : t("Open conversation")}</Text>
         </View>
