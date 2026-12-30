@@ -240,3 +240,82 @@ hosted and device acceptance tests, and separate deployment approval.
 The proposed single-factor password minimum remains 15 until a reviewed
 alternative meets account security requirements. No real user can register
 by phone through these review-only files.
+
+
+## Three remaining release gates — 2026-12-30 — local evidence, live HOLD
+
+### 1. Verification delivery
+Reviewed official provider pricing: Firebase no-cost Spark does not include
+real SMS; paid Blaze bills by SMS. Twilio Verify charges a verification fee
+plus messaging charges. A trial is not a confirmed zero-cost production
+delivery plan for customers in Somalia or worldwide. No eligible existing
+provider account or zero-cost real delivery has been verified. Do not enable
+billing, real SMS, or substitute a username/unverified number as though it
+were verified phone enrollment. Keep the delivery budget zero. Obtain
+provider coverage, exact prices/limits and owner approval before connection.
+
+Sources: https://firebase.google.com/pricing and
+https://www.twilio.com/en-us/verify/pricing and
+https://www.twilio.com/en-us/sms/pricing/so.
+
+### 2. Account recovery and old-session barrier
+Read-only Banana-Test catalog inspection: 10 client-accessible public tables
+with RLS, Storage objects with existing photo policies, 27 authenticated
+public RPCs (23 SECURITY DEFINER), chats/messages in the Postgres Changes
+publication, no configured Data API pre-request, and no pg_graphql extension
+observed. No user records or credentials read for this inventory.
+
+Added `session-fence-review.sql` and integrated PGlite
+`session-fence-review.test.mjs`: new-token hook binds signed claims to an
+actual current Auth session born after the last completed ownership operation,
+plus a private generation value. The application-side gate uses trusted
+request claims, live session presence, journal state and generation; checks
+also reject expired sessions, wrong-account sessions, unrecognized phone
+accounts and old sessions refreshing after recovery. It preserves existing
+non-phone account access. A narrowly scoped NOLOGIN reader owns the
+SECURITY DEFINER helper; narrow column grants, explicit RLS read policies and
+no recovery-secret or mutation privileges. Restrictive policies for the ten
+public tables and Storage objects preserve the pre-existing ownership policy.
+A candidate PostgREST pre-request function is included, not enabled.
+
+Eight new local test groups passed. This is real local SQL on minimal fixture
+tables, not live Supabase or provider session revocation. A previously issued
+phone token cannot access guarded rows once the journal moves to recovering,
+nor after the generation changes. The old session row cannot mint a new
+token in the fixture tests. Actual hosted hook session timing, provider
+password-change/session invalidation and concurrent old-password issuance
+must be proven. The managed Auth grants/policies, pre-request config,
+all 27 live RPCs, existing email/Apple flows, subscribed Postgres Changes,
+Storage signed URL behavior, other service/edge paths and catalog drift
+require a bounded approved hosted review. Pre-request covers only PostgREST;
+existing downloaded/cached data and still-valid signed URLs cannot be
+retroactively removed by this mechanism. No protected resource coverage or
+real provider revocation is claimed complete. No staging changes made.
+
+References: https://supabase.com/docs/guides/auth/sessions,
+https://supabase.com/docs/guides/api/securing-your-api,
+https://supabase.com/docs/guides/realtime/authorization.
+
+### 3. iPhone acceptance
+43 existing client/config tests passed (legacy/native OTP helpers,
+password candidate, private TestFlight isolation, production interlock);
+mobile lint and typecheck passed. These are source checks, not tests of the
+new independent ownership flow on a device. The existing phone UI uses the
+native OTP flow, which is incompatible with the reviewed independent proof
+and must not be enabled for this candidate. Linux cannot run Xcode/iPhone
+simulator; no suitable new private build verified or started. After
+approved verified provider + hosted recovery security + actual independent
+enrollment client integration, run one approved private iOS build only:
+- Register a fictional test account with a country code, no email, verified
+  one-time code, password, policy consent and recovery-kit acknowledgement.
+- Sign in with number/password without a second SMS; wrong password fails.
+- Verify code expiry, wrong-code limit, resend cooldown, no accidental
+  account creation or leaked phone numbers in listings/messages.
+- Recover on another phone / new number with independent recovery proof;
+  old kit, old password/JWT/refresh token and already-connected session
+  must fail; listings and messages remain under same account UUID.
+- Recheck email and Apple, message names and retained build isolation.
+- Confirm no real SMS until approved, no public submission or release.
+
+All three live acceptance gates are still open. No production writes,
+hosted test writes, purchases, SMS, builds, merges, or public submission made.
