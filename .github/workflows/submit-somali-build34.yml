@@ -1,0 +1,30 @@
+name: Submit Somali Build 34 privately
+on:
+  push:
+    branches: ['release-prep/somali-testflight-upload-20261229']
+    paths: ['.github/workflows/submit-somali-build34.yml']
+permissions:
+  contents: read
+concurrency:
+  group: banana-private-submit-34
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      CI: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify staging target and finished build
+        run: |
+          node -e "const a=require('./app.json').expo,e=require('./eas.json'); if(a.ios.bundleIdentifier!=='com.bananamarketplace.app.staging'||a.extra.eas.projectId!=='0b642f87-9adb-4b60-a27d-0a4ac543adbb'||e.submit['private-testflight'].ios.ascAppId!=='6848997280')process.exit(1)"
+          npx --yes eas-cli@16.28.0 build:view 058da3c4-1d71-44c1-8c6a-47a640cbd3d5 --json > "$RUNNER_TEMP/build.json"
+          node -e "const b=require(process.env.RUNNER_TEMP+'/build.json'); if(b.id!=='058da3c4-1d71-44c1-8c6a-47a640cbd3d5'||b.status!=='FINISHED'||b.platform!=='IOS'||b.buildProfile!=='ios-testflight')process.exit(1); console.log('Verified finished iOS staging build')"
+      - name: Submit to private TestFlight group
+        run: npx --yes eas-cli@16.28.0 workflow:run .eas/workflows/submit-somali-build34.yml --ref release-prep/somali-testflight-upload-20261229 --non-interactive --wait
