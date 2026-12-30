@@ -145,6 +145,19 @@ test('app config permits Apple entitlement only on isolated iOS testflight',()=>
     const stage=config({config:base});
     assert.equal(stage.ios.usesAppleSignIn,true);
     assert.equal(stage.plugins.includes('expo-apple-authentication'),true);
+    // CLI config evaluation occurs before hosted EAS variables exist.
+    delete process.env.EAS_BUILD_PROFILE;
+    delete process.env.EAS_BUILD_PLATFORM;
+    assert.throws(()=>config({config:base}));
+    process.env.BANANA_TESTFLIGHT_TARGET='true';
+    assert.equal(config({config:base}).ios.usesAppleSignIn,true);
+    process.env.EAS_BUILD='true';
+    process.env.EAS_BUILD_PLATFORM='ios';
+    assert.throws(()=>config({config:base}));
+    process.env.EAS_BUILD_PROFILE='ios-testflight';
+    assert.equal(config({config:base}).ios.usesAppleSignIn,true);
+    delete process.env.EAS_BUILD;
+    delete process.env.BANANA_TESTFLIGHT_TARGET;
     process.env.EAS_BUILD_PLATFORM='android';
     assert.throws(()=>config({config:base}));
     process.env.EAS_BUILD_PLATFORM='ios';

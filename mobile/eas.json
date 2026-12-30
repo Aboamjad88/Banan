@@ -58,7 +58,12 @@
       "channel": "banana-test-testflight",
       "autoIncrement": true,
       "env": {
-        "BANANA_TESTFLIGHT_TARGET": "true"
+        "BANANA_TESTFLIGHT_TARGET": "true",
+        "EXPO_PUBLIC_APPLE_AUTH_ENABLED": "true"
+      },
+      "ios": {
+        "resourceClass": "medium",
+        "credentialsSource": "remote"
       }
     }
   },
@@ -66,6 +71,11 @@
     "production": {
       "ios": {
         "ascAppId": "6850812966"
+      }
+    },
+    "private-testflight": {
+      "ios": {
+        "ascAppId": "6848997280"
       }
     }
   }

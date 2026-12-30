@@ -70,7 +70,9 @@ jobs:
           CI: '1'
           EXPO_OFFLINE: '1'
           EXPO_NO_TELEMETRY: '1'
-          EAS_BUILD_PROFILE: preview
+          EAS_BUILD_PROFILE: ios-testflight
+          BANANA_TESTFLIGHT_TARGET: 'true'
+          EXPO_PUBLIC_APPLE_AUTH_ENABLED: 'true'
           EXPO_PUBLIC_SUPABASE_URL: https://cfusfmmlvifkfjymhexo.supabase.co
           EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
         run: |
@@ -78,6 +80,12 @@ jobs:
           npx expo export --platform ios --output-dir "$RUNNER_TEMP/banana-ios-export"
           npx expo prebuild --no-install --platform ios
           python3 scripts/verify_generated_ios.py ios
+          python3 - <<'PY'
+          import pathlib, plistlib
+          files = list(pathlib.Path('ios').rglob('*.entitlements'))
+          assert any('Default' in plistlib.loads(p.read_bytes()).get('com.apple.developer.applesignin', []) for p in files), 'Apple sign-in entitlement missing'
+          print('Unsigned Banana-Test Apple sign-in entitlement verified')
+          PY
       - name: Verify unsigned offline production iOS identity and provisional manifest
         working-directory: mobile
         env:

@@ -45,7 +45,12 @@ module.exports = ({ config }) => {
     authorizePlayInternal(process.env, __dirname);
   }
   const appleAuth = process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED === 'true';
-  if (appleAuth && (!staging || !testflight || profile !== 'ios-testflight' ||
+  // EAS evaluates app config before the remote worker supplies EAS_BUILD_PROFILE.
+  // The explicit profile marker is allowed only during that pre-worker evaluation;
+  // the hosted worker must still identify itself as ios-testflight.
+  const appleProfile = profile === 'ios-testflight' || (!profile &&
+    process.env.BANANA_TESTFLIGHT_TARGET === 'true' && !process.env.EAS_BUILD);
+  if (appleAuth && (!staging || !testflight || !appleProfile ||
       (process.env.EAS_BUILD_PLATFORM && process.env.EAS_BUILD_PLATFORM !== 'ios'))) {
     throw new Error('Apple authentication requires the isolated Banana-Test iOS TestFlight profile');
   }
