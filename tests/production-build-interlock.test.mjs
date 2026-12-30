@@ -14,7 +14,7 @@ const controlled = [
   'BANANA_PRODUCTION_TARGET', 'BANANA_IOS_PRODUCTION_PREFLIGHT',
   'BANANA_TESTFLIGHT_TARGET', 'BANANA_PLAY_INTERNAL_TARGET',
   'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
-  'EXPO_PUBLIC_PHONE_AUTH_ENABLED',
+  'EXPO_PUBLIC_PHONE_AUTH_ENABLED', 'EXPO_PUBLIC_APPLE_AUTH_ENABLED',
 ];
 function evaluate(env) {
   const saved = Object.fromEntries(controlled.map(k => [k, process.env[k]]));
@@ -59,7 +59,7 @@ test('exact local unsigned offline preflight still works', () => {
   assert.equal(out.ios.bundleIdentifier, 'com.bananamarketplace.app');
   assert.equal(out.ios.privacyManifests.NSPrivacyTracking, false);
 });
-for (const invalid of [{EAS_BUILD:'true'}, {EAS_BUILD_PLATFORM:'ios'}, {BANANA_PRODUCTION_TARGET:'true'}, {EXPO_OFFLINE:'0'}, {EXPO_PUBLIC_SUPABASE_URL:stagingUrl}, {EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'wrong'}]) {
+for (const invalid of [{EAS_BUILD:'true'}, {EAS_BUILD_PLATFORM:'ios'}, {BANANA_PRODUCTION_TARGET:'true'}, {EXPO_OFFLINE:'0'}, {EXPO_PUBLIC_SUPABASE_URL:stagingUrl}, {EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'wrong'}, {EXPO_PUBLIC_APPLE_AUTH_ENABLED:'true'}]) {
   test('offline preflight rejects '+Object.keys(invalid)[0]+' override', () => {
     assert.throws(() => evaluate({...offline,...invalid}), /Production preflight requires offline CI/);
   });

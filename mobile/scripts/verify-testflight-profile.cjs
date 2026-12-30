@@ -12,8 +12,10 @@ function verifyTestFlight(config) {
     distribution: 'store',
     channel: 'banana-test-testflight',
     autoIncrement: true,
-    env: { BANANA_TESTFLIGHT_TARGET: 'true' },
+    env: { BANANA_TESTFLIGHT_TARGET: 'true', EXPO_PUBLIC_APPLE_AUTH_ENABLED: 'true' },
+    ios: { resourceClass: 'medium', credentialsSource: 'remote' },
   }, 'TestFlight must use only the reviewed isolated store profile');
+  assert.deepEqual(config.submit?.['private-testflight'], { ios: { ascAppId: '6848997280' } }, 'Private upload must target the separate staging App Store record');
   assert.notEqual(config.build.preview.ios?.simulator, true);
   assert.notEqual(config.build.preview.ios?.withoutCredentials, true);
   assert.notEqual(config.build.preview.credentialsSource, 'local');

@@ -67,6 +67,10 @@ function assertSafePreviewProfiles(config) {
       }
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
         name + ' must obtain backend endpoints and keys from reviewed EAS environments, not inline eas.json');
+      if (key === 'EXPO_PUBLIC_APPLE_AUTH_ENABLED') {
+        assert.equal(name, 'ios-testflight', 'Apple auth must remain testflight only');
+        assert.equal(value, 'true');
+      }
       assert.doesNotMatch(key, /(?:SECRET|SERVICE_ROLE|TOKEN|PASSWORD|PRIVATE_KEY)/i,
         name + ' must not embed sensitive credentials in eas.json');
     }
@@ -90,6 +94,8 @@ test('regression: fail on inherited production settings or embedded credentials'
     (c) => { c.build.simulator.extends = 'production'; },
     (c) => { c.build.preview.env = { SUPABASE_SERVICE_ROLE_KEY: 'fixture-only' }; },
     (c) => { c.build.preview.autoSubmit = true; },
+    (c) => { c.build.preview.env = { EXPO_PUBLIC_APPLE_AUTH_ENABLED: 'true' }; },
+    (c) => { c.build.production.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED = 'true'; },
   ]) {
     const altered = structuredClone(eas);
     change(altered);
