@@ -73,7 +73,9 @@ jobs:
           assert.equal(result.data?.meActor?.username, 'aboamjad', 'Unexpected Expo token owner');
           const account = result.data.app.byId.ownerAccount;
           assert.match(account.subscription.name, /^starter$/i, 'Unexpected plan');
-          const cost = account.usageMetrics.byBillingPeriod.totalCost;
+          const usage = account.usageMetrics.byBillingPeriod;
+          const cost = usage.totalCost;
+          console.log('Billing metrics: ' + JSON.stringify({ cost, planMetrics: usage.planMetrics }));
           assert.ok(Number.isFinite(cost) && cost >= 38 && cost <= 43, 'Included credit cannot be verified for one $2 medium build');
           console.log('Starter included build credit verified for one medium iOS build');
           NODE
