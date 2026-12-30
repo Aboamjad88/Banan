@@ -314,5 +314,9 @@ export const somali = {
   "Show": "Muuji",
   "Browse as guest": "Daawo adigoon akoon gelin",
   "Use at least {count} characters for your password.": "Furaha sirta ah ha ka koobnaado ugu yaraan {count} xaraf.",
-  "Choose a stronger password. Try a longer passphrase.": "Dooro fure sir ah oo adag. Isku day weedh dheer oo aad xasuusan karto."
+  "Choose a stronger password. Try a longer passphrase.": "Dooro fure sir ah oo adag. Isku day weedh dheer oo aad xasuusan karto.",
+  "Choose country code": "Dooro furaha waddanka",
+  "Selecting a code replaces the entered number.": "Doorashada furaha waddanku waxay beddelaysaa lambarka aad gelisay.",
+  "Search country or calling code": "Raadi waddan ama furaha lambarka",
+  "No matching countries.": "Waddan la mid ah lama helin."
 };
