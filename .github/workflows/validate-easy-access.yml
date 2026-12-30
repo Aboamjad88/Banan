@@ -29,3 +29,5 @@ jobs:
         run: |
           npm run typecheck
           npm run lint
+
+# Validate the complete bilingual country selector and password accessibility change set.
