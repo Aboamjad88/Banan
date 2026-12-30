@@ -181,7 +181,7 @@ export const somali = {
   "Hide tips": "Qari talooyinka",
   "Choose a busy, well-lit public place, preferably during daylight. A shop or supermarket entrance can be a good option.": "Dooro goob dadweyne oo mashquul badan, iftiin fiicanna leh. Waxaa fiican inaad kulantaan maalintii. Albaabka dukaan ama suuq weyn ayaa ku habboon.",
   "Bring someone you trust or tell them where you are going. Avoid sharing your home address with strangers.": "Kaxayso qof aad ku kalsoon tahay, ama u sheeg meesha aad u socoto. Cinwaanka gurigaaga ha la wadaagin dad aadan aqoon.",
-  "Inspect the item and confirm the agreed price before paying. Never share passwords or verification codes.": "Alaabta hubi, xaqiijina qiimihii aad ku heshiiseen ka hor intaadan lacagta bixin. Weligaa cidna ha la wadaagin furahaaga sirta ah ama koodhadhka xaqiijinta.",
+  "Inspect the item and confirm the agreed price before paying. Never share passwords or verification codes.": "Alaabta hubi oo xaqiiji qiimaha aad ku heshiiseen ka hor intaadan lacagta bixin. Weligaa cidna ha la wadaagin furahaaga sirta ah ama koodhadhka xaqiijinta.",
   "If you feel unsafe or pressured, leave or cancel the deal. Your safety comes first.": "Haddii aad dareento cabsi ama cadaadis, meesha ka tag ama heshiiska jooji. Badbaadadaadu waa tan ugu muhiimsan.",
   "Search listing titles": "Raadi cinwaannada xayeysiisyada",
   "Clear filters": "Nadiifi shaandheeyayaasha",
