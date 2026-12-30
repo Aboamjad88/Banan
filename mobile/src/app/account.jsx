@@ -30,6 +30,14 @@ export default function Account() {
   const [deletionNotice, setDeletionNotice] = useState(/** @type {{userId: string, message: string}|null} */ (null));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  // Reveal only on deliberate user action; never carry this across screens or app backgrounding.
+  useFocusEffect(useCallback(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state !== 'active') setPasswordVisible(false);
+    });
+    return () => { listener.remove(); setPasswordVisible(false); };
+  }, []));
   const [mode, setMode] = useState('signIn');
   const [phoneMode, setPhoneMode] = useState(/** @type {import('../phoneAuth').PhoneIntent|null} */ (null));
   const [legalAccepted, setLegalAccepted] = useState(false);
@@ -54,6 +62,8 @@ export default function Account() {
     if ((parsed.path !== 'account' && parsed.hostname !== 'account') ||
       typeof code !== 'string' || code === seenCode.current) return;
     seenCode.current = code;
+    setPasswordVisible(false);
+    setPassword('');
     let recovery = false;
     const { data: listener } = client.auth.onAuthStateChange(event => {
       if (event === 'PASSWORD_RECOVERY') recovery = true;
@@ -76,6 +86,7 @@ export default function Account() {
   async function authenticate(action) {
     if (pending.current || !backend) return;
     pending.current = true;
+    setPasswordVisible(false);
     setBusy(true);
     setStatus('');
     try {
@@ -189,9 +200,18 @@ export default function Account() {
           <Text style={styles.heading}>{changing ? t("New password") : mode === "signUp" ? t("Join Banana") : mode === "reset" ? t("Reset password") : t("Welcome to Banana")}</Text>
           {!changing && <TextInput style={styles.input} accessibilityLabel={t("Email")} placeholder={t("Email")}
             autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} editable={!busy} />}
-          {mode !== 'reset' && <TextInput style={styles.input} accessibilityLabel={t("Password")} placeholder={t("Password")}
-            secureTextEntry autoComplete={changing || mode === 'signUp' ? 'new-password' : 'current-password'}
-            value={password} onChangeText={setPassword} editable={!busy} />}
+          {mode !== 'reset' && <View style={styles.passwordRow}>
+            <TextInput style={[styles.input, styles.passwordInput]} accessibilityLabel={t("Password")} placeholder={t("Password")}
+              secureTextEntry={!passwordVisible || busy} autoComplete={changing || mode === 'signUp' ? 'new-password' : 'current-password'}
+              autoCapitalize="none" autoCorrect={false} spellCheck={false}
+              value={password} onChangeText={value => { setPassword(value); if (!value) setPasswordVisible(false); }} editable={!busy} />
+            <Pressable style={styles.passwordToggle} accessibilityRole="button"
+              accessibilityLabel={t(passwordVisible ? 'Hide password' : 'Show password')}
+              accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => setPasswordVisible(value => !value)}>
+              <SymbolView name={passwordVisible ? { ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' } : { ios: 'eye', android: 'visibility', web: 'visibility' }} size={22} tintColor="#184b35" />
+              <Text style={styles.passwordToggleText}>{t(passwordVisible ? 'Hide' : 'Show')}</Text>
+            </Pressable>
+          </View>}
           {mode === 'signUp' && <>
             <Pressable style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: legalAccepted }}
               onPress={() => setLegalAccepted(value => !value)} disabled={busy}>
@@ -206,13 +226,14 @@ export default function Account() {
           <Button variant="primary" title={label} disabled={busy || (!changing && !email.trim()) || (mode !== 'reset' && !password) || (mode === 'signUp' && !legalAccepted)}
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
-            {mode === 'signIn' && <Button title={t("Create an account")} disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
+            {mode === 'signIn' && <Button title={t("Create an account")} disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
             {phoneAvailable && mode === 'signIn' && <Button title={t("Sign in with phone number")} disabled={busy}
-              onPress={() => { setPhoneMode('signIn'); setStatus(''); setPassword(''); }} />}
+              onPress={() => { setPhoneMode('signIn'); setStatus(''); setPassword(''); setPasswordVisible(false); }} />}
             {phoneAvailable && (mode === 'signUp' || mode === 'signIn') && <Button title={t("Sign up with phone number")} disabled={busy}
-              onPress={() => { setPhoneMode('signUp'); setStatus(''); setPassword(''); setLegalAccepted(false); }} />}
-            {mode === 'signIn' && <Button title={t("Forgot password?")} disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setStatus(''); }} />}
-            {mode !== 'signIn' && <Button title={t("Back to sign in")} disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setStatus(''); }} />}
+              onPress={() => { setPhoneMode('signUp'); setStatus(''); setPassword(''); setPasswordVisible(false); setLegalAccepted(false); }} />}
+            {mode === 'signIn' && <Button title={t("Browse as guest")} disabled={busy} onPress={() => { setPassword(''); setPasswordVisible(false); router.push('/'); }} />}
+            {mode === 'signIn' && <Button title={t("Forgot password?")} disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
+            {mode !== 'signIn' && <Button title={t("Back to sign in")} disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
           </>}
         </>
       )}
@@ -342,6 +363,10 @@ function SellerProfile({ userId }) {
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 14, backgroundColor: '#f7f8f5', flexGrow: 1 },
   input: { padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#bac9be', backgroundColor: 'white' },
+  passwordRow: { flexDirection: 'row', alignItems: 'stretch', gap: 8 },
+  passwordInput: { flex: 1, minWidth: 0, minHeight: 48 },
+  passwordToggle: { minWidth: 64, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: 8, borderColor: '#bac9be', backgroundColor: '#fff', paddingHorizontal: 8, paddingVertical: 4 },
+  passwordToggleText: { color: '#184b35', fontWeight: '600', fontSize: 12 },
   accountBody: { gap: 12 },
   profileHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#ffd21f', alignItems: 'center', justifyContent: 'center' },
