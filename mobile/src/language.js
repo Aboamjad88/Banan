@@ -16,6 +16,7 @@ function notify() {
   for (const listener of listeners) listener();
 }
 
+/** @param {() => void} listener */
 function subscribe(listener) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
