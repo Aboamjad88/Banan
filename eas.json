@@ -1,0 +1,9 @@
+{
+  "submit": {
+    "private-testflight": {
+      "ios": {
+        "ascAppId": "6848997280"
+      }
+    }
+  }
+}
