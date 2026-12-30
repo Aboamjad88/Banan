@@ -1,4 +1,4 @@
-const {PGlite}=require('@electric-sql/pglite');
+const {PGlite}=require(process.env.BANAN_PGLITE_MODULE || '@electric-sql/pglite');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const path=require('node:path');
