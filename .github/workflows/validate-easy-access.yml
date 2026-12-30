@@ -1,0 +1,31 @@
+name: Validate Easy Access (offline only)
+on:
+  push:
+    branches: [development/banana-easy-access-20261230]
+    paths: ['.github/workflows/validate-easy-access.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install locked mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Focused tests
+        working-directory: mobile
+        run: node --test tests/easy-access.test.cjs tests/language.test.cjs tests/chat-rules-onboarding.test.cjs
+      - name: Typecheck and lint
+        working-directory: mobile
+        run: |
+          npm run typecheck
+          npm run lint
