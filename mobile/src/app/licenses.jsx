@@ -1,6 +1,7 @@
 import { t, useLanguage } from '../language';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import notices from '../../config/notices/ios-third-party-notices-distribution.json';
+import { callingCodeLicense } from '../countryCallingCodes';
 
 // Local, selectable attribution text. No network, account, or storage access.
 const sections = notices.text.split('========================================================================\n');
@@ -15,6 +16,7 @@ export default function Licenses() {
           <Text selectable style={styles.notice}>{section.replace(/\r\n/g, '\n').trimEnd()}</Text>
         </View>
       )) : <Text>The notices on this page apply to the iPhone version of Banana Marketplace.</Text>}
+      <View style={styles.section}><Text selectable style={styles.notice}>{callingCodeLicense}</Text></View>
     </ScrollView>
   );
 }
