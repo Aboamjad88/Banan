@@ -16,3 +16,11 @@ test('translations contain no empty values', async () => {
     assert.ok(key.trim() && value.trim());
   }
 });
+
+test('Somali safety and saved-list labels use the reviewed wording', async () => {
+  const { somali } = await import('../src/translations.js');
+  assert.equal(somali['Save Money. Make Money.'], 'Lacag kaydso. Lacag kasbo.');
+  assert.equal(somali['Remove from saved'], 'Ka saar liiska kaydsan');
+  assert.equal(somali['Meet safely'], 'Si nabad ah u kulan');
+  assert.match(somali['Choose a busy, well-lit public place, preferably during daylight. A shop or supermarket entrance can be a good option.'], /goob dadweyne/);
+});

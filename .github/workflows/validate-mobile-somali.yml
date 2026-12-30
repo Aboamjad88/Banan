@@ -1,7 +1,7 @@
 name: Validate Somali mobile interface
 on:
   push:
-    branches: [validation/mobile-somali-20261229]
+    branches: [development/somali-wording-polish-20261229]
     paths: ['.github/workflows/validate-mobile-somali.yml']
 permissions:
   contents: read
@@ -43,4 +43,4 @@ jobs:
           npx expo export --platform ios --output-dir "$RUNNER_TEMP/banana-ios"
           npx expo export --platform android --output-dir "$RUNNER_TEMP/banana-android"
 
-# Recheck typed language subscription.
+# Validate reviewed Somali wording.
