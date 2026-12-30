@@ -76,7 +76,11 @@ jobs:
           const usage = account.usageMetrics.byBillingPeriod;
           const cost = usage.totalCost;
           console.log('Billing metrics: ' + JSON.stringify({ cost, planMetrics: usage.planMetrics }));
-          assert.ok(Number.isFinite(cost) && cost >= 38 && cost <= 43, 'Included credit cannot be verified for one $2 medium build');
+          assert.equal(cost, 0, 'Additional build charges detected');
+          const buildCredit = usage.planMetrics.find(m => m.serviceMetric === 'BUILDS' && m.metricType === 'BUILD');
+          assert.ok(buildCredit && Number.isFinite(buildCredit.value) && buildCredit.value >= 0 &&
+            buildCredit.limit === 4500 && buildCredit.value + 200 <= buildCredit.limit,
+            'Insufficient included credit for one $2 medium build');
           console.log('Starter included build credit verified for one medium iOS build');
           NODE
       - name: Start one private staging iOS build
