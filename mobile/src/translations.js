@@ -307,5 +307,12 @@ export const somali = {
   "Loading listing…": "Xayeysiiska waa la soo rarayaa…",
   "No conversations yet": "Weli wada hadallo ma jiraan",
   "No listings yet": "Weli xayeysiisyo ma jiraan",
-  "Refresh listings": "Cusboonaysii xayeysiisyada"
+  "Refresh listings": "Cusboonaysii xayeysiisyada",
+  "Hide password": "Qari furaha sirta ah",
+  "Show password": "Muuji furaha sirta ah",
+  "Hide": "Qari",
+  "Show": "Muuji",
+  "Browse as guest": "Daawo adigoon akoon gelin",
+  "Use at least {count} characters for your password.": "Furaha sirta ah ha ka koobnaado ugu yaraan {count} xaraf.",
+  "Choose a stronger password. Try a longer passphrase.": "Dooro fure sir ah oo adag. Isku day weedh dheer oo aad xasuusan karto."
 };
