@@ -1,0 +1,44 @@
+name: Validate Somali mobile interface
+on:
+  push:
+    branches: [validation/mobile-somali-20261229]
+    paths: ['.github/workflows/validate-mobile-somali.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Check translations and chat regression
+        working-directory: mobile
+        run: node --test tests/language.test.cjs tests/chat-rules-onboarding.test.cjs
+      - name: Typecheck and lint
+        working-directory: mobile
+        run: |
+          npm run typecheck
+          npm run lint
+      - name: Export offline staging bundles
+        working-directory: mobile
+        env:
+          CI: '1'
+          EXPO_OFFLINE: '1'
+          EXPO_NO_TELEMETRY: '1'
+          EAS_BUILD_PROFILE: preview
+          EXPO_PUBLIC_SUPABASE_URL: https://cfusfmmlvifkfjymhexo.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_offline_validation
+        run: |
+          node scripts/verify-ios-staging.cjs
+          npx expo export --platform ios --output-dir "$RUNNER_TEMP/banana-ios"
+          npx expo export --platform android --output-dir "$RUNNER_TEMP/banana-android"
