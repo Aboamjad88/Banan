@@ -37,3 +37,44 @@ For actual provider acceptance without SMS charges:
 - Before implementing recovery, test independent recovery enrollment, identity-bound proof and rotation, and provider-side old-session revocation using only fictional accounts. Test that a phone change requires recent authenticated password confirmation plus new number ownership, retains the original UUID, and never uses the old number alone to recover. Confirm old identifiers cannot authenticate and no cross-account access is possible. Direct API authorization must be tested, not merely UI button visibility.
 - Restore the exact prior Phone settings, remove all test-number overrides, invalidate test sessions, and clean up only the fictional accounts created for this test (requires explicit test/cleanup authorization). Recheck provider disabled, email and Apple settings unchanged, and pre-existing account count/identities unchanged. Record observed pass/fail and stop at any unexpected result.
 - No new signed build is necessary for these API-level tests. No live user registration or international SMS coverage is claimed. Only after the actual security checks and separately authorized delivery budget is the phone registration UI eligible for a private device build.
+
+## Hosted test result and remaining server gate
+The owner-approved temporary Banana-Test hosted test used only reserved fictional
+numbers, fixed test codes and non-delivering placeholder credentials. Signup
+correctly required confirmation, password login succeeded after confirmation,
+bad passwords failed, and the authenticated new-number verification retained the
+same account UUID. The old phone/password login failed after the change. However
+the native passwordless OTP endpoint also issued a session for the already
+confirmed fictional account. Fixed test codes do not prove actual carrier
+delivery or real-provider bypass; the exposed native path is a release blocker.
+The temporary provider settings/fixtures were removed; global sign-out and
+guarded deletion of the sole created fictional account restored the original
+10 users, 10 identities and zero phone accounts, with email and Apple still
+enabled and phone disabled. No production writes or real SMS.
+
+## Next review: server-only initial verification guard
+`phone-sms-guard/staging-sink.sql` and its manual PGlite review are a separate
+**staging-only, no-delivery** harness. It is not an SMS provider, production
+migration, mobile feature or real recovery system. It implements a narrowly
+permissioned Postgres Send SMS Hook, restricted to private, pre-reserved
+fictional NANP 555-01xx numbers with a maximum 15-minute fixture lifetime. It
+cross-checks trusted auth.users state (exact UUID/phone, still unconfirmed,
+nonempty password hash, not banned or deleted), invites no public calls and
+captures one Auth-generated test OTP only in the private fixture. A repeated
+or confirmed account request is denied even if the event omits confirmation.
+No real outbound transport exists. It deliberately also denies native
+phone changes; those must later use a separate, authenticated, recent-password
+and verified-new-number reservation, never code ownership alone.
+
+Eight local database review groups passed. The actual hosted GoTrue hook
+configuration, transaction visibility of an unconfirmed auth row, and direct
+verification/replay behavior require the separately approved temporary stage
+test; no fixed OTP overrides may be enabled for that test, because those
+could bypass delivery. The hook must be disabled and removed, with all fixture
+codes, records and sessions eliminated, before restoring original provider
+settings. If native verify still issues a confirmed-account session or
+pre-registration collision can preserve an attacker's password, stop and
+redesign enrollment rather than weakening security. A real deployment must
+add a signed/authorized transport, atomic budget and retry controls, an
+independent recovery path, and an approved policy on password length. No
+actual provider or live account access is authorized by this review.
