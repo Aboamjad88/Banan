@@ -1,10 +1,11 @@
 import { t, useLanguage } from '../language';
+import { acceptGuestRules, useKnownSession } from '../StartupRulesGate';
+import { LanguageSelector } from '../LanguageSelector';
 import { MeetupSafety } from '../MeetupSafety';
 import { useCallback, useRef, useState } from 'react';
 import { Button, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { backend, createRulesAcceptanceClient } from '../backend';
-import { useSession } from '../useSession';
 import { readRulesAcceptance, saveRulesAcceptance } from '../rulesAcceptance';
 
 /** @param {{userId: string, token: string}} props */
@@ -79,10 +80,33 @@ function RulesConsent({ userId, token }) {
   </>;
 }
 
+function GuestRulesConsent() {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const pending = useRef(false);
+  async function accept() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      await acceptGuestRules();
+      if (router.canGoBack()) router.back();
+      else router.replace('/');
+    } catch { setNotice('Could not save your acceptance. Try again.'); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  return <>
+    <Text>{t("You can browse without an account. You must sign in and accept the account rules before selling or messaging.")}</Text>
+    <Button title={t("I agree — browse Banana")} onPress={accept} disabled={busy} />
+    {notice ? <Text accessibilityRole="alert">{t(notice)}</Text> : null}
+  </>;
+}
+
 export default function Rules() {
   useLanguage();
-  const session = useSession();
+  const session = useKnownSession();
   return <ScrollView contentContainerStyle={styles.content}>
+    <LanguageSelector />
     <Text style={styles.heading}>{t("Marketplace rules")}</Text>
     <Text>{t("To register and use marketplace features, you must be at least 18 and legally able to accept these terms where you live. A higher age or additional consent may apply under local law. This is a self-attestation; the app does not independently verify age.")}</Text>
     <View style={styles.links}><Link href="/terms">{t("Read the Terms of Service")}</Link><Link href="/privacy">{t("Read the Privacy Notice")}</Link></View>
@@ -90,10 +114,10 @@ export default function Rules() {
     <Text>{t("Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment, and sharing someone else’s private information without permission are prohibited.")}</Text>
     <Text>{t("Use Report on a listing or message to contact moderators. You can block an account from its conversation.")}</Text>
     <Link href="/support" style={styles.supportLink}>{t("Help & support")}</Link>
-    <MeetupSafety initiallyExpanded />
     <Text>{t("Listings can be held for review and removed when they break these rules.")}</Text>
-    {session ? <RulesConsent key={session.user.id} userId={session.user.id} token={session.access_token} />
-      : <Link href="/account">Sign in to accept the rules</Link>}
+    {session === undefined ? <Text>{t("Checking saved acceptance…")}</Text> : session ? <RulesConsent key={session.user.id} userId={session.user.id} token={session.access_token} />
+      : <GuestRulesConsent />}
+    <MeetupSafety initiallyExpanded />
   </ScrollView>;
 }
 
