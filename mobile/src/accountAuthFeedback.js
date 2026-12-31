@@ -40,6 +40,17 @@ export function emailRetrySeconds(retryAt, now) {
   return Math.max(0, Math.ceil((retryAt - now) / 1000));
 }
 
+// The installed Supabase SDK stores simultaneous PKCE attempts in separate
+// slots. Supplying the callback flow ID selects only that specific verifier.
+// An absent flow ID may be a legitimate older link; an invalid ID must fail
+// closed rather than borrow the latest request's verifier.
+/** @param {unknown} flowId @returns {{flowId: string}|undefined|null} */
+export function emailLinkFlowOptions(flowId) {
+  if (flowId === undefined) return undefined;
+  if (typeof flowId !== 'string' || !/^[a-f0-9]{32}$/.test(flowId)) return null;
+  return {flowId};
+}
+
 /** @param {unknown} error */
 export function isAccountRateLimited(error) {
   if (!error || typeof error !== 'object') return false;

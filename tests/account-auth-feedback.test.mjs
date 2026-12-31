@@ -22,7 +22,7 @@ test('recovery rate limits use the same neutral notice as a successful request',
   assert.match(screen, /accountAuthFailureMessage\(action, error\)/);
 });
 
-import { validateAccountInput, passwordByteLength, validAccountEmail, emailRetrySeconds, CONFIRMATION_REQUEST_NOTICE, EMAIL_LINK_NOTICE, PASSWORD_HINT, EMAIL_RETRY_SECONDS } from '../mobile/src/accountAuthFeedback.js';
+import { validateAccountInput, passwordByteLength, validAccountEmail, emailRetrySeconds, CONFIRMATION_REQUEST_NOTICE, EMAIL_LINK_NOTICE, PASSWORD_HINT, EMAIL_RETRY_SECONDS, emailLinkFlowOptions } from '../mobile/src/accountAuthFeedback.js';
 import { somali } from '../mobile/src/translations.js';
 
 test('malformed email addresses are stopped without rejecting ordinary plus-addresses', () => {
@@ -132,4 +132,16 @@ test('screen includes help, retry guard, secure password toggle, and safe invali
   assert.match(screen,/parsed\.queryParams\?\.error_code\) setStatus\(EMAIL_LINK_NOTICE\)/);
   assert.match(screen,/emailExchangePending\.current = true/);
   assert.doesNotMatch(screen,/setStatus\(parsed\.queryParams/);
+});
+
+
+test('native callback selects the correct concurrent PKCE flow and rejects invalid IDs', () => {
+  const first = 'a'.repeat(32), second = 'b'.repeat(32);
+  assert.deepEqual(emailLinkFlowOptions(first), {flowId:first});
+  assert.deepEqual(emailLinkFlowOptions(second), {flowId:second});
+  assert.equal(emailLinkFlowOptions(undefined), undefined);
+  for (const invalid of ['', null, [first, second], 'x'.repeat(32), first+'\n']) assert.equal(emailLinkFlowOptions(invalid), null);
+  assert.match(screen,/emailLinkFlowOptions\(parsed\.queryParams\?\.sb_flow_id\)/);
+  assert.match(screen,/exchangeCodeForSession\(code, flowOptions\)/);
+  assert.match(screen,/flowOptions === null/);
 });

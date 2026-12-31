@@ -13,7 +13,7 @@ import { useSession } from '../useSession';
 import { registrationAcceptance, TERMS_VERSION } from '../registrationEligibility';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { appleAuthEnabled, completeAppleSignIn, appleAuthFeedback } from '../appleAuth';
-import { accountAuthFailureMessage, RESET_REQUEST_NOTICE, CONFIRMATION_REQUEST_NOTICE, EMAIL_LINK_NOTICE, PASSWORD_HINT, EMAIL_RETRY_SECONDS, emailRetrySeconds, validateAccountInput } from '../accountAuthFeedback';
+import { accountAuthFailureMessage, RESET_REQUEST_NOTICE, CONFIRMATION_REQUEST_NOTICE, EMAIL_LINK_NOTICE, PASSWORD_HINT, EMAIL_RETRY_SECONDS, emailRetrySeconds, validateAccountInput, emailLinkFlowOptions } from '../accountAuthFeedback';
 import { phoneAuthEnabled } from '../phoneAuth';
 import { LanguageSelector } from '../LanguageSelector';
 import { ProfilePictureEditor } from '../ProfilePictureEditor';
@@ -88,6 +88,8 @@ export default function Account() {
       if (parsed.queryParams?.error || parsed.queryParams?.error_code) setStatus(EMAIL_LINK_NOTICE);
       return;
     }
+    const flowOptions = emailLinkFlowOptions(parsed.queryParams?.sb_flow_id);
+    if (flowOptions === null) { setStatus(EMAIL_LINK_NOTICE); return; }
     if (code === seenCode.current) return;
     if (emailExchangePending.current) return;
     emailExchangePending.current = true;
@@ -98,7 +100,7 @@ export default function Account() {
     const { data: listener } = client.auth.onAuthStateChange(event => {
       if (event === 'PASSWORD_RECOVERY') recovery = true;
     });
-    client.auth.exchangeCodeForSession(code).then(({ error }) => {
+    client.auth.exchangeCodeForSession(code, flowOptions).then(({ error }) => {
       if (error) setStatus(EMAIL_LINK_NOTICE);
       else if (recovery) {
         setPhoneMode(null);
