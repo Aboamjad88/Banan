@@ -60,7 +60,8 @@
       "env": {
         "BANANA_TESTFLIGHT_TARGET": "true",
         "EXPO_PUBLIC_APPLE_AUTH_ENABLED": "true",
-        "EXPO_PUBLIC_BANANA_GROWTH_METRICS": "true"
+        "EXPO_PUBLIC_BANANA_GROWTH_METRICS": "true",
+        "EXPO_PUBLIC_BANANA_PUSH_NOTIFICATIONS": "true"
       },
       "ios": {
         "resourceClass": "medium",

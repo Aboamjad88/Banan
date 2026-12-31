@@ -35,21 +35,23 @@ test('worker is disabled by default and does not touch RPC or network',async()=>
   assert.deepEqual(await dispatchPush({rpc:never,transport:never}),{disabled:true,attempted:0});
   assert.deepEqual(await collectReceipts({rpc:never,transport:never}),{disabled:true,processed:0});
 });
-test('worker handles ticket, unregistered device and unknown transport result without retry',async()=>{
+test('worker batches tickets, handles unregistered device and ambiguous results without retry',async()=>{
   const calls=[];
   const rows=[1,2,3].map(event_id=>({event_id,token,kind:'message',language:'en'}));
   const rpc=async(name,args)=>{if(name==='banana_push_claim')return rows;calls.push(args)};
   let attempts=0;
   const transport=async(method,payload)=>{
-    assert.equal(method,'send');assert.deepEqual(payload.data,{kind:'message'});
+    assert.equal(method,'send');assert.equal(payload.length,3);
+    for(const p of payload)assert.deepEqual(p.data,{kind:'message'});
     attempts++;
-    if(attempts===1)return {data:{status:'ok',id:'test-ticket-1'}};
-    if(attempts===2)return {data:{status:'error',details:{error:'DeviceNotRegistered'}}};
-    throw Error('unknown network result');
+    return {data:[{status:'ok',id:'test-ticket-1'},{status:'error',details:{error:'DeviceNotRegistered'}},null]};
   };
   assert.deepEqual(await dispatchPush({rpc,transport,enabled:true}),{disabled:false,attempted:3,queued:1});
   assert.deepEqual(calls,[{p_id:1,p_ticket:'test-ticket-1',p_invalid:false},{p_id:2,p_ticket:null,p_invalid:true},{p_id:3,p_ticket:null,p_invalid:false}]);
-  assert.equal(attempts,3);
+  assert.equal(attempts,1);
+  calls.length=0;
+  assert.deepEqual(await dispatchPush({rpc,transport:async()=>{throw Error('network');},enabled:true}),{disabled:false,attempted:3,queued:0});
+  assert.ok(calls.every(c=>c.p_ticket===null&&c.p_invalid===false));
 });
 test('receipt collection does not treat missing receipts as failures',async()=>{
   const calls=[];

@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { BananaButton as Button } from '../BananaButton';
 import { useSession } from '../useSession';
-import { createRulesAcceptanceClient } from '../backend';
+import { backend, createRulesAcceptanceClient } from '../backend';
 import { useLanguage } from '../language';
 import { pushEnabled } from '../pushSettings';
 
@@ -29,12 +29,17 @@ function Settings({session}) {
         let permission=await Notifications.getPermissionsAsync();
         if(!permission.granted) permission=await Notifications.requestPermissionsAsync();
         if(!permission.granted) {
+          // Remove any earlier opt-in for this session after OS denial.
+          await client.rpc('banana_push_set_device',{p_enabled:false});
           setNotice(so?'Oggolaanshaha ka fur iPhone Settings.':'Allow notifications in iPhone Settings first.');return;
         }
         const projectId=Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
         if(!projectId)throw Error('Unavailable');
         token=(await Notifications.getExpoPushTokenAsync({projectId})).data;
       }
+      if(!backend)throw Error('Unavailable');
+      const {data}=await backend.auth.getSession();
+      if(data.session?.access_token!==session.access_token)throw Error('Session changed');
       const {error}=await client.rpc('banana_push_set_device',{p_enabled:enabled,p_token:token,p_language:language});
       if(error)throw error;
       setNotice(enabled?(so?'Ogeysiisyada waa la daaray.':'Notification preference saved.'):

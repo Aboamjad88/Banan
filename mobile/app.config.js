@@ -89,6 +89,15 @@ module.exports = ({ config }) => {
   }
   if (!staging) return config;
   const privacy = structuredClone(iosPrivacyManifest);
+  if (pushEnabled) {
+    // An opted-in routing token is linked to the tester account; no tracking.
+    privacy.NSPrivacyCollectedDataTypes.push({
+      NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypeDeviceID',
+      NSPrivacyCollectedDataTypeLinked: true,
+      NSPrivacyCollectedDataTypeTracking: false,
+      NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+    });
+  }
   if (process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true') {
     privacy.NSPrivacyCollectedDataTypes.push({
       NSPrivacyCollectedDataType: 'NSPrivacyCollectedDataTypePhoneNumber',

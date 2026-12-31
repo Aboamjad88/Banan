@@ -9,22 +9,28 @@ export async function dispatchPush({rpc, transport, enabled=false}) {
   if (enabled !== true) return { disabled:true, attempted:0 };
   const rows=await rpc('banana_push_claim');
   if(!Array.isArray(rows)||rows.length>50)throw Error('Invalid queue batch');
-  let attempted=0,queued=0;
-  for(const row of rows) {
-    const payload=notificationPayload(row);
-    let ticket=null,invalid=false;
-    if(payload) {
-      attempted++;
-      try {
-        const response=await transport('send',payload);
-        const value=Array.isArray(response?.data)?response.data[0]:response?.data;
-        if(value?.status==='ok' && validTicket(value.id)) {ticket=value.id;queued++;}
-        else if(value?.status==='error')invalid=unregistered(value);
-      } catch {
-        // Unknown result: never automatically resubmit (may already have sent).
+  const entries=rows.map(row=>({row,payload:notificationPayload(row),ticket:null,invalid:false}));
+  const valid=entries.filter(e=>e.payload);
+  let attempted=valid.length,queued=0;
+  if(valid.length) {
+    try {
+      const response=await transport('send',valid.map(e=>e.payload));
+      const tickets=response?.data;
+      // A malformed/mismatched response is ambiguous: never retry automatically.
+      if(Array.isArray(tickets)&&tickets.length===valid.length) {
+        for(let i=0;i<valid.length;i++) {
+          const value=tickets[i],entry=valid[i];
+          if(value?.status==='ok'&&validTicket(value.id)){entry.ticket=value.id;queued++;}
+          else if(value?.status==='error')entry.invalid=unregistered(value);
+        }
       }
-    }
-    await rpc('banana_push_finish',{p_id:row.event_id,p_ticket:ticket,p_invalid:invalid});
+    } catch { /* Unknown result: avoid duplicate delivery. */ }
+  }
+  // Bounded concurrent RPC completion, no user-token or provider error logging.
+  for(let i=0;i<entries.length;i+=5) {
+    await Promise.all(entries.slice(i,i+5).map(e=>rpc('banana_push_finish',{
+      p_id:e.row.event_id,p_ticket:e.ticket,p_invalid:e.invalid
+    })));
   }
   return {disabled:false,attempted,queued};
 }
