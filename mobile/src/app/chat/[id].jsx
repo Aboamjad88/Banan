@@ -1,3 +1,4 @@
+import { offerDraft } from '../../growthFeatures';
 import { t, useLanguage } from '../../language';
 import { MeetupSafety } from '../../MeetupSafety';
 import { randomUUID } from 'expo-crypto';
@@ -23,15 +24,15 @@ import { submitConfirmedChatSafetyAction } from '../../chatSafetyApi';
 
 export default function Chat() {
   useLanguage();
-  const { id } = useLocalSearchParams();
+  const { id, offer } = useLocalSearchParams();
   const userId = useSession()?.user.id;
   if (!userId || !backend) return <Link href="/account" style={styles.content}>{t("Sign in to view messages")}</Link>;
   if (typeof id !== 'string') return <Text>{t("Conversation unavailable.")}</Text>;
-  return <Thread key={userId + '/' + id} id={id} userId={userId} />;
+  return <Thread key={userId + '/' + id} id={id} userId={userId} initialOffer={typeof offer === 'string' ? offer : ''} />;
 }
 
-/** @param {{id: string, userId: string}} props */
-function Thread({ id, userId }) {
+/** @param {{id: string, userId: string, initialOffer: string}} props */
+function Thread({ id, userId, initialOffer }) {
   useLanguage();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
@@ -48,7 +49,7 @@ function Thread({ id, userId }) {
   const historyRequest = useRef(0);
   const historyDepth = useRef(1);
   const refreshingHistory = useRef(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => offerDraft(initialOffer));
   const [notice, setNotice] = useState('Loading conversation…');
   const [peer, setPeer] = useState('');
   const [context, setContext] = useState(/** @type {{peerId?: string, role?: 'Buyer'|'Seller', title?: string, name?: string, thumbnail?: string, profilePhoto?: string}} */ ({}));
