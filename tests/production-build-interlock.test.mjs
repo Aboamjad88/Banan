@@ -14,7 +14,7 @@ const controlled = [
   'BANANA_PRODUCTION_TARGET', 'BANANA_IOS_PRODUCTION_PREFLIGHT',
   'BANANA_TESTFLIGHT_TARGET', 'BANANA_PLAY_INTERNAL_TARGET',
   'EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
-  'EXPO_PUBLIC_PHONE_AUTH_ENABLED', 'EXPO_PUBLIC_APPLE_AUTH_ENABLED',
+  'EXPO_PUBLIC_PHONE_AUTH_ENABLED', 'EXPO_PUBLIC_APPLE_AUTH_ENABLED', 'EXPO_PUBLIC_BANANA_GROWTH_METRICS',
 ];
 function evaluate(env) {
   const saved = Object.fromEntries(controlled.map(k => [k, process.env[k]]));
@@ -68,6 +68,10 @@ test('existing isolated signed TestFlight config still works', () => {
   const out = evaluate({...stage, EAS_BUILD:'true', EAS_BUILD_PLATFORM:'ios', EAS_BUILD_PROFILE:'ios-testflight', ...eas.build['ios-testflight'].env});
   assert.equal(out.ios.bundleIdentifier, 'com.bananamarketplace.app.staging');
   assert.equal(out.ios.privacyManifests.NSPrivacyTracking, false);
+});
+test('growth flag rejects production or unidentified backend', () => {
+  assert.throws(() => evaluate({ ...stage, EAS_BUILD_PROFILE: 'production', EXPO_PUBLIC_BANANA_GROWTH_METRICS: 'true' }), /Growth metrics require Banana-Test/);
+  assert.throws(() => evaluate({ EXPO_PUBLIC_BANANA_GROWTH_METRICS: 'true' }), /Growth metrics require Banana-Test/);
 });
 test('preview config and ordinary local config remain functional', () => {
   assert.equal(evaluate({...stage,EAS_BUILD_PROFILE:'preview'}).ios.bundleIdentifier, 'com.bananamarketplace.app.staging');
