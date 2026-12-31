@@ -20,6 +20,7 @@ import { ProfileAvatar } from '../../ProfileAvatar';
 import { profilePictures } from '../../profilePicture';
 import { recordRecent } from '../../recentListings';
 import { offerDraft, testListingShare } from '../../growthFeatures';
+import { GrowthMetricsPanel, metricsEnabled } from '../../GrowthMetricsPanel';
 import { observeListingExtra } from '../../listingExtras';
 
 const reportReasons = [
@@ -34,11 +35,11 @@ export default function Listing() {
   if (session === undefined) return <ActivityIndicator accessibilityLabel={t('Loading listing')} />;
   const listingId = typeof id === 'string' ? id : '';
   const userId = session?.user.id || '';
-  return <ListingDetails key={JSON.stringify([listingId, refresh, userId])} id={listingId} userId={userId} />;
+  return <ListingDetails key={JSON.stringify([listingId, refresh, userId])} id={listingId} userId={userId} session={session} />;
 }
 
-/** @param {{id: string, userId: string}} props */
-function ListingDetails({ id, userId }) {
+/** @param {{id: string, userId: string, session: import('@supabase/supabase-js').Session|null}} props */
+function ListingDetails({ id, userId, session }) {
   useLanguage();
   const [listing, setListing] = useState(/** @type {(import('../../backend').Listing & {urls: string[],hidden:boolean,banana_published:boolean})|null} */ (null));
   const [seller, setSeller] = useState(/** @type {{name:string,uri?:string}|null} */ (null));
@@ -307,6 +308,7 @@ function ListingDetails({ id, userId }) {
           {seller && <View style={[styles.summary,{flexDirection:'row',alignItems:'center',gap:10}]}>
             <ProfileAvatar name={seller.name} uri={seller.uri} size={44}/><View><Text style={styles.section}>{seller.name}</Text><Text style={styles.meta}>{t("Seller")}</Text></View>
           </View>}
+          {metricsEnabled && listing.hidden === false && listing.banana_published && listing.banana_review_state === 'approved' && <GrowthMetricsPanel listingId={listing.id} session={session} owner={owner} sold={listing.sold}/>}
           {owner && sellerReviewMessage(listing) && <Text style={styles.description}>{sellerReviewMessage(listing)}</Text>}
           {listing.description ? <View style={styles.summary}><Text style={styles.section}>{t("Description")}</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
           {saved !== null && <Button selected={saved} title={saved ? t("Remove from saved") : t("Save listing")} disabled={busy} onPress={toggleSaved} />}
