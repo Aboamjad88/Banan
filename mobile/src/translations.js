@@ -1,6 +1,7 @@
 // UI labels only. Listing descriptions and messages remain as written by users.
 /** @type {Record<string, string>} */
 export const somali = {
+  "Refreshing listings…": "Xayeysiisyada waa la cusboonaysiinayaa…",
   "Seller ratings moderation": "Hubinta qiimaynta iibiyayaasha",
   "Approve this interaction rating?": "Ma ansixinaysaa qiimayntan wada-hadalka?",
   "Reject this interaction rating?": "Ma diidaysaa qiimayntan wada-hadalka?",
