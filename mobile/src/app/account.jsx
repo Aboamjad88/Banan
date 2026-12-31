@@ -161,7 +161,7 @@ export default function Account() {
         setRetrySeconds(EMAIL_RETRY_SECONDS);
         const { data, error } = await backend.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: emailRedirect, data: acceptance } });
         if (error) throw error;
-        setMode('signIn');
+        setMode(data.session ? 'signIn' : 'confirmEmail');
         setLegalAccepted(false);
         if (!data.session) setStatus(CONFIRMATION_REQUEST_NOTICE);
       } else {
@@ -263,6 +263,10 @@ export default function Account() {
     setPasswordVisible(false);
     setStatus('');
   }
+  function browseWithoutAccount() {
+    chooseAccess('welcome');
+    router.replace('/');
+  }
   const label = changing ? 'Save new password' : mode === 'signUp' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in';
 
   return (
@@ -287,11 +291,23 @@ export default function Account() {
       ) : mode === 'welcome' && !changing ? (
         <>
           <Text style={styles.heading}>{t("Welcome to Banana")}</Text>
-          {phoneAvailable && <Button variant="primary" title={t("Continue with phone number")} disabled={busy} onPress={() => chooseAccess('phoneChoose')} />}
-          <Button variant={phoneAvailable ? undefined : "primary"} title={t("Create an account")} disabled={busy} onPress={() => chooseAccess('signUp')} />
+          <Text style={styles.muted}>{t("Browse for free. Sign in only when you want to sell or message someone.")}</Text>
+          <Button variant="primary" title={t("Browse as guest")} disabled={busy} onPress={browseWithoutAccount} />
+          {phoneAvailable && <Button title={t("Continue with phone number")} disabled={busy} onPress={() => chooseAccess('phoneChoose')} />}
+          <Button title={t("Create an account")} disabled={busy} onPress={() => chooseAccess('signUp')} />
           <Button title={t("Sign in")} disabled={busy} onPress={() => chooseAccess('signIn')} />
           {appleAvailable && <Button title={t("Use your Apple Account")} disabled={busy} onPress={() => chooseAccess('apple')} />}
-          <Button title={t("Browse as guest")} disabled={busy} onPress={() => { setPassword(''); setPasswordVisible(false); router.push('/'); }} />
+        </>
+      ) : mode === 'confirmEmail' && !changing ? (
+        <>
+          <Text style={styles.heading}>{t("Check your email")}</Text>
+          <Text style={styles.muted}>{t("If you receive a confirmation email, tap Confirm email address to finish signing up.")}</Text>
+          <Text selectable style={styles.muted}>{email.trim()}</Text>
+          <Button variant="primary" title={t("Browse as guest")} disabled={busy} onPress={browseWithoutAccount} />
+          <Button title={t("I confirmed my email — sign in")} disabled={busy} onPress={() => chooseAccess('signIn')} />
+          <Button title={t("Resend confirmation email")} disabled={busy || retrySeconds > 0} onPress={() => authenticate('resend')} />
+          {retrySeconds > 0 && <Text style={styles.muted}>{t("Wait before requesting another email:")} {retrySeconds}s</Text>}
+          <Button title={t("Use a different email")} disabled={busy} onPress={() => chooseAccess('signUp')} />
         </>
       ) : mode === 'phoneChoose' && phoneAvailable && !phoneMode && !changing ? (
         <>
