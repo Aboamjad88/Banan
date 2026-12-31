@@ -67,8 +67,8 @@ function assertSafePreviewProfiles(config) {
       }
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
         name + ' must obtain backend endpoints and keys from reviewed EAS environments, not inline eas.json');
-      if (key === 'EXPO_PUBLIC_APPLE_AUTH_ENABLED') {
-        assert.equal(name, 'ios-testflight', 'Apple auth must remain testflight only');
+      if (['EXPO_PUBLIC_APPLE_AUTH_ENABLED', 'EXPO_PUBLIC_BANANA_GROWTH_METRICS'].includes(key)) {
+        assert.equal(name, 'ios-testflight', 'Public feature flags must remain testflight only');
         assert.equal(value, 'true');
       }
       assert.doesNotMatch(key, /(?:SECRET|SERVICE_ROLE|TOKEN|PASSWORD|PRIVATE_KEY)/i,
@@ -96,6 +96,8 @@ test('regression: fail on inherited production settings or embedded credentials'
     (c) => { c.build.preview.autoSubmit = true; },
     (c) => { c.build.preview.env = { EXPO_PUBLIC_APPLE_AUTH_ENABLED: 'true' }; },
     (c) => { c.build.production.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED = 'true'; },
+    (c) => { c.build.preview.env = { EXPO_PUBLIC_BANANA_GROWTH_METRICS: 'true' }; },
+    (c) => { c.build.production.env.EXPO_PUBLIC_BANANA_GROWTH_METRICS = 'true'; },
   ]) {
     const altered = structuredClone(eas);
     change(altered);
