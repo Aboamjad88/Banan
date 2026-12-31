@@ -1,7 +1,7 @@
 // UI labels only. Listing descriptions and messages remain as written by users.
 /** @type {Record<string, string>} */
 export const somali = {
-  "Browse for free. Sign in only when you want to sell or message someone.": "Si bilaash ah u daawo alaabta. Gal marka aad rabto inaad wax iibiso ama qof fariin u dirto.",
+  "Browse without an account. Sign in to sell or message someone.": "Daawo alaabta adigoon akoon lahayn. Gal si aad wax u iibiso ama qof fariin ugu dirto.",
   "Check your email": "Hubi iimaylkaaga",
   "If you receive a confirmation email, tap Confirm email address to finish signing up.": "Haddii iimayl xaqiijin ah kuu yimaado, taabo linkiga xaqiijinta si aad u dhammaystirto samaynta akoonka.",
   "I confirmed my email — sign in": "Iimaylkayga waan xaqiijiyay — gal",
