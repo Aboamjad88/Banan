@@ -1,6 +1,6 @@
 import { t, useLanguage } from '../../language';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SymbolView } from 'expo-symbols';
 import { StatusBar } from 'expo-status-bar';
@@ -15,9 +15,11 @@ import { backend, backendUrl, createRulesAcceptanceClient, listingFields, priceL
 import { readRulesAcceptance } from '../../rulesAcceptance';
 
 import { deleteOwnedListing, signListingPhotos, updateOwnedListing } from '../../listingApi';
-import { useSession } from '../../useSession';
+import { useKnownSession } from '../../StartupRulesGate';
 import { ProfileAvatar } from '../../ProfileAvatar';
 import { profilePictures } from '../../profilePicture';
+import { recordRecent } from '../../recentListings';
+import { offerDraft, testListingShare } from '../../growthFeatures';
 import { observeListingExtra } from '../../listingExtras';
 
 const reportReasons = [
@@ -28,7 +30,8 @@ const reportReasons = [
 export default function Listing() {
   useLanguage();
   const { id, refresh } = useLocalSearchParams();
-  const session = useSession();
+  const session = useKnownSession();
+  if (session === undefined) return <ActivityIndicator accessibilityLabel={t('Loading listing')} />;
   const listingId = typeof id === 'string' ? id : '';
   const userId = session?.user.id || '';
   return <ListingDetails key={JSON.stringify([listingId, refresh, userId])} id={listingId} userId={userId} />;
@@ -37,8 +40,10 @@ export default function Listing() {
 /** @param {{id: string, userId: string}} props */
 function ListingDetails({ id, userId }) {
   useLanguage();
-  const [listing, setListing] = useState(/** @type {(import('../../backend').Listing & {urls: string[]})|null} */ (null));
+  const [listing, setListing] = useState(/** @type {(import('../../backend').Listing & {urls: string[],hidden:boolean,banana_published:boolean})|null} */ (null));
   const [seller, setSeller] = useState(/** @type {{name:string,uri?:string}|null} */ (null));
+  const [similar, setSimilar] = useState(/** @type {import('../../backend').Listing[]} */ ([]));
+  const [offerAmount, setOfferAmount] = useState('');
   const [status, setStatus] = useState('loading');
 
   const [reason, setReason] = useState('');
@@ -58,6 +63,7 @@ function ListingDetails({ id, userId }) {
     setStatus('loading');
     if (request) setNotice('');
     setListing(null);
+    setSimilar([]);
     setSeller(null);
     setPhotosLoading(true);
     setPhotosUnavailable(false);
@@ -69,7 +75,7 @@ function ListingDetails({ id, userId }) {
         return;
       }
       try {
-        const item = await client.from('listings').select(listingFields)
+        const item = await client.from('listings').select(listingFields + ',hidden,banana_published')
           .eq('id', id).eq('banana_published', true).maybeSingle();
         if (current !== focus.current) return;
         if (item.error) throw item.error;
@@ -81,6 +87,13 @@ function ListingDetails({ id, userId }) {
         const listingData = item.data;
         setListing({ ...listingData, urls: [] });
         setStatus('ready');
+        void recordRecent(userId, listingData);
+        // Approved, public, available items only; never use private listing data.
+        void observeListingExtra(
+          client.from('listings').select(listingFields).eq('banana_published', true)
+            .eq('banana_review_state', 'approved').eq('hidden', false).eq('sold', false)
+            .eq('category', listingData.category).neq('id', id).order('created_at', { ascending: false }).limit(4),
+          () => current === focus.current, result => { if (!result.error) setSimilar(result.data ?? []); }, () => {});
 
         if (userId && listingData.seller_id && listingData.seller_id !== 'seed') {
           const sellerId = listingData.seller_id;
@@ -196,7 +209,10 @@ function ListingDetails({ id, userId }) {
     }
   }
 
-  async function openChat() {
+  /** @param {string} [amount] */
+  async function openChat(amount) {
+    const draft = amount === undefined ? '' : offerDraft(amount);
+    if (amount !== undefined && !draft) { setNotice('Enter a valid offer amount.'); return; }
     if (!backend || !canReport || busy || requestInFlight.current) return;
     const current = focus.current;
     requestInFlight.current = true;
@@ -216,7 +232,7 @@ function ListingDetails({ id, userId }) {
         }
       }
       if (error || !data) throw error || new Error('Conversation unavailable');
-      if (current === focus.current) router.push({ pathname: '/chat/[id]', params: { id: data } });
+      if (current === focus.current) router.push({ pathname: '/chat/[id]', params: { id: data, ...(draft ? { offer: amount } : {}) } });
     } catch {
       if (current === focus.current) setNotice('Could not open the conversation.');
     } finally {
@@ -294,6 +310,22 @@ function ListingDetails({ id, userId }) {
           {owner && sellerReviewMessage(listing) && <Text style={styles.description}>{sellerReviewMessage(listing)}</Text>}
           {listing.description ? <View style={styles.summary}><Text style={styles.section}>{t("Description")}</Text><Text style={styles.description}>{listing.description}</Text></View> : null}
           {saved !== null && <Button selected={saved} title={saved ? t("Remove from saved") : t("Save listing")} disabled={busy} onPress={toggleSaved} />}
+          {testListingShare(listing, backendUrl) && <Button title={t("Share test listing")} onPress={() => {
+            const payload = testListingShare(listing, backendUrl);
+            if (payload) void Share.share(payload).catch(() => setNotice('Could not open sharing. Try again.'));
+          }} />}
+          {canReport && !listing.sold && <View style={styles.summary}>
+            <Text style={styles.section}>{t("Make an offer")}</Text>
+            <TextInput style={styles.input} accessibilityLabel={t("Offer amount in USD")} placeholder={t("Offer amount in USD")} keyboardType="decimal-pad" maxLength={10} value={offerAmount} onChangeText={setOfferAmount} />
+            <Button title={t("Prepare offer in chat")} disabled={busy || !offerDraft(offerAmount)} onPress={() => openChat(offerAmount)} />
+            <Text style={styles.meta}>{t("Review your offer in chat before sending it.")}</Text>
+          </View>}
+          {similar.length > 0 && <View style={styles.summary}>
+            <Text style={styles.section}>{t("Similar products")}</Text>
+            {similar.map(item => <Pressable key={item.id} accessibilityRole="link" style={styles.edit} onPress={() => router.push({pathname:'/listings/[id]',params:{id:item.id}})}>
+              <Text style={styles.section}>{item.title}</Text><Text style={styles.meta}>{priceLabel(item.price)} · {item.city}</Text>
+            </Pressable>)}
+          </View>}
           {!owner && !listing.sold && listing.banana_review_state === 'approved' && <MeetupSafety initiallyExpanded />}
           {owner && <>
             <Button title={listing.sold ? 'Mark available' : 'Mark sold'} onPress={markAvailability} disabled={busy} />
@@ -321,7 +353,7 @@ function ListingDetails({ id, userId }) {
       )}
       </ScrollView>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
-        {status === 'ready' && listing && canReport && <Button variant="primary" title={t("Message seller")} disabled={busy} onPress={openChat} />}
+        {status === 'ready' && listing && canReport && <Button variant="primary" title={t("Message seller")} disabled={busy} onPress={() => openChat()} />}
         {status === 'ready' && listing && !userId && !listing.sold && listing.seller_id && listing.seller_id !== 'seed' && listing.banana_review_state === 'approved' &&
           <Button variant="primary" title={t("Sign in to message seller")} onPress={() => router.push('/account')} />}
       </SafeAreaView>
