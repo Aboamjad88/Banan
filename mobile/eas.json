@@ -59,7 +59,8 @@
       "autoIncrement": true,
       "env": {
         "BANANA_TESTFLIGHT_TARGET": "true",
-        "EXPO_PUBLIC_APPLE_AUTH_ENABLED": "true"
+        "EXPO_PUBLIC_APPLE_AUTH_ENABLED": "true",
+        "EXPO_PUBLIC_BANANA_GROWTH_METRICS": "true"
       },
       "ios": {
         "resourceClass": "medium",
