@@ -2,7 +2,7 @@
 export const EMAIL_RETRY_SECONDS = 60;
 export const CONFIRMATION_REQUEST_NOTICE = 'If confirmation is needed, check your email and spam folder on this device. Use the newest link, then sign in.';
 export const EMAIL_LINK_NOTICE = 'This email link could not be used. Request a new link and open it on this device.';
-export const PASSWORD_HINT = 'Use at least 12 characters. Maximum 72 bytes (72 plain English characters).';
+export const PASSWORD_HINT = 'Use at least 6 characters. A longer password is safer.';
 export const RESET_REQUEST_NOTICE = 'If an account matches that email, you will receive a reset link. Wait a few minutes before requesting another.';
 
 /** @param {string} value */
@@ -29,7 +29,7 @@ export function validateAccountInput(action, email, password) {
   // Existing accounts may have older passwords. Do not apply new-password
   // rules to sign-in; the server remains authoritative.
   if (action === 'signUp' || action === 'changePassword') {
-    if ([...password].length < 12) return 'Use at least 12 characters for your password.';
+    if ([...password].length < 6) return 'Use at least 6 characters for your password.';
     if (passwordByteLength(password) > 72) return 'Your password is too long. Use fewer characters.';
   }
   return '';
