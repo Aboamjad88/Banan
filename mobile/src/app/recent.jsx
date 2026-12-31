@@ -1,6 +1,6 @@
 import { t, useLanguage } from '../language';
 import { useCallback, useState } from 'react';
-import { ScrollView, Pressable, Text, View, StyleSheet } from 'react-native';
+import { ScrollView, Pressable, Text, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { BananaButton as Button } from '../BananaButton';
 import { backend, listingFields, priceLabel } from '../backend';
@@ -26,7 +26,7 @@ function RecentList({ userId }) {
     let current = true;
     setItems([]);
     setHistory([]);
-    setNotice('Loading listings…');
+    setNotice(generation ? 'Refreshing listings…' : 'Loading listings…');
     void (async () => {
       try {
         const rows = await getRecent(userId);
