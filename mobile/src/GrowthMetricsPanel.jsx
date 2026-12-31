@@ -7,17 +7,18 @@ import { BananaButton as Button } from './BananaButton';
 import { useLanguage, t } from './language';
 
 export const metricsEnabled = growthMetricsEnabled(backendUrl, process.env.EXPO_PUBLIC_BANANA_GROWTH_METRICS);
+/** @param {{listingId:string,session:import("@supabase/supabase-js").Session|null,owner:boolean,sold:boolean}} props */
 export function GrowthMetricsPanel({ listingId, session, owner, sold }) {
   useLanguage();
   const token = session?.access_token;
-  const [metrics,setMetrics] = useState(null);
+  const [metrics,setMetrics] = useState(/** @type {import("./growthMetrics").GrowthMetrics|null} */(null));
   const [stars,setStars] = useState(0);
   const [notice,setNotice] = useState('');
   const [busy,setBusy] = useState(false);
   const pending=useRef(false);
   const generation=useRef(0);
   const client=useCallback(()=>token?createRulesAcceptanceClient(token):backend,[token]);
-  const refresh=useCallback(async (current)=>{
+  const refresh=useCallback(async (/** @type {number} */ current)=>{
     const api=client();
     if (!api) return;
     const {data,error}=await api.rpc('banana_growth_metrics',metricArgs('stats',listingId));
@@ -36,6 +37,7 @@ export function GrowthMetricsPanel({ listingId, session, owner, sold }) {
     })();
     return ()=>{generation.current++;};
   },[client,listingId,token,owner,refresh]));
+  /** @param {string} action @param {{stars?:number,price?:number}} [options] */
   async function act(action,options={}){
     if(!token||pending.current||!metricsEnabled)return;
     const current=generation.current;pending.current=true;setBusy(true);setNotice('');
@@ -60,7 +62,7 @@ export function GrowthMetricsPanel({ listingId, session, owner, sold }) {
       <Button title={t('Submit rating for review')} disabled={!stars||busy} onPress={()=>act('rate',{stars})}/>
     </>}
     {!!token&&metrics.myRating==='pending'&&<Text>{t('Your rating is awaiting moderation.')}</Text>}
-    {!!token&&['pending','approved'].includes(metrics.myRating)&&<Button title={t('Withdraw my rating')} disabled={busy} onPress={()=>act('withdraw_rating')}/>}
+    {!!token&&metrics.myRating&&['pending','approved'].includes(metrics.myRating)&&<Button title={t('Withdraw my rating')} disabled={busy} onPress={()=>act('withdraw_rating')}/>}
     {notice?<Text accessibilityRole="alert">{t(notice)}</Text>:null}
   </View>;
 }
