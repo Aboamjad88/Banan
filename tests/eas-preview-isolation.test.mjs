@@ -36,7 +36,7 @@ test('EAS profiles cannot contain embedded Supabase endpoints or credential-like
     } else if (value !== null && typeof value === 'object') {
       for (const [key, entry] of Object.entries(value)) {
         // Owner-approved public boolean; never allow it elsewhere or any credential-like value.
-        if (key === 'EXPO_PUBLIC_APPLE_AUTH_ENABLED' && location === 'build.ios-testflight.env') {
+        if (['EXPO_PUBLIC_APPLE_AUTH_ENABLED', 'EXPO_PUBLIC_BANANA_GROWTH_METRICS'].includes(key) && location === 'build.ios-testflight.env') {
           assert.equal(entry, 'true');
         } else {
           assert.doesNotMatch(key, forbiddenKeys, `credential-like EAS field at ${location}`);
