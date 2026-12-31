@@ -7,6 +7,10 @@ const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
+  if (process.env.EXPO_PUBLIC_BANANA_GROWTH_METRICS === 'true' &&
+      (process.env.EXPO_PUBLIC_SUPABASE_URL !== testUrl || profile === 'production')) {
+    throw new Error('Growth metrics require Banana-Test');
+  }
   // Never allow this provisional manifest to sign/upload an app. This is an
   // offline-only generated-project check using an unroutable backend.
   if (process.env.BANANA_IOS_PRODUCTION_PREFLIGHT === 'true') {
