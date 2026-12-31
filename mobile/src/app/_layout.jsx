@@ -26,6 +26,7 @@ export default function Layout() {
       <Stack.Screen name="sell" options={{ title: t("Sell") }} />
       <Stack.Screen name="inbox" options={{ title: t("Messages"), headerShown: false }} />
       <Stack.Screen name="chat/[id]" options={{ title: t("Conversation") }} />
+      <Stack.Screen name="rating-review" options={{ title: t("Seller ratings moderation") }} />
       <Stack.Screen name="price-alerts" options={{ title: t("Price alerts") }} />
       <Stack.Screen name="recent" options={{ title: t("Recently viewed") }} />
       <Stack.Screen name="saved" options={{ title: t("Saved listings") }} />
