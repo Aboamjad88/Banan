@@ -139,6 +139,7 @@ function MarketplaceFeed({ userId }) {
           ))}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          <Link href="/recent" asChild><Pressable style={styles.filter} accessibilityRole="link"><Text style={styles.filterText}>{t("Recently viewed")}</Text></Pressable></Link>
           <Link href="/saved" asChild><Pressable style={styles.filter} accessibilityRole="link"><Text style={styles.filterText}>♡ Saved</Text></Pressable></Link>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}
             onPress={() => { setAvailableOnly(value => !value); setPage(0); }}
