@@ -322,6 +322,8 @@ function ListingDetails({ id, userId }) {
       </ScrollView>
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.footer}>
         {status === 'ready' && listing && canReport && <Button variant="primary" title={t("Message seller")} disabled={busy} onPress={openChat} />}
+        {status === 'ready' && listing && !userId && !listing.sold && listing.seller_id && listing.seller_id !== 'seed' && listing.banana_review_state === 'approved' &&
+          <Button variant="primary" title={t("Sign in to message seller")} onPress={() => router.push('/account')} />}
       </SafeAreaView>
     </View>
   );
@@ -511,4 +513,5 @@ const styles = StyleSheet.create({
   description: { color: '#173b2b', fontSize: 16, lineHeight: 23 },
   edit: { padding: 12, minHeight: 44, alignItems: 'center', borderRadius: 14, borderWidth: 1, borderColor: '#dce3dd', backgroundColor: '#fff' },
 });
+
 
