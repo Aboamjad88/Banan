@@ -1,6 +1,12 @@
 // UI labels only. Listing descriptions and messages remain as written by users.
 /** @type {Record<string, string>} */
 export const somali = {
+  "Seller ratings moderation": "Hubinta qiimaynta iibiyayaasha",
+  "Approve this interaction rating?": "Ma ansixinaysaa qiimayntan wada-hadalka?",
+  "Reject this interaction rating?": "Ma diidaysaa qiimayntan wada-hadalka?",
+  "Interaction rating (not a verified purchase)": "Qiimaynta wada-hadalka (ma aha iib la xaqiijiyay)",
+  "Approve rating": "Ansixi qiimaynta",
+  "Reject rating": "Diid qiimaynta",
   "Seller activity": "Dhaqdhaqaaqa iibiyaha",
   "Signed-in daily views in the last 30 days": "Daawashooyinka maalinlaha ee akoonnada galay 30-kii maalmood ee u dambeeyay",
   "Interaction reviewers": "Dadka qiimeeyay wada-hadalka",
