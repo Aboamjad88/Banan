@@ -34,7 +34,7 @@ test('detail carousel retains signed photo path and owner-only mutation guards',
 test('listing mutations synchronously exclude overlapping taps and ignore stale results', () => {
   const source = readFileSync(new URL('../mobile/src/app/listings/[id].jsx', import.meta.url), 'utf8');
   for (const name of ['markAvailability', 'toggleSaved', 'openChat', 'submitReport']) {
-    const body = source.split('async function ' + name + '() {')[1].split('\n  }')[0];
+    const body = source.split(new RegExp('async function ' + name + '\\([^)]*\\) \\{'))[1].split('\n  }')[0];
     assert.match(body, /requestInFlight.current\) return/);
     assert.ok(body.indexOf('requestInFlight.current = true') < body.indexOf('await '), name);
     assert.match(body, /current === focus.current/);
