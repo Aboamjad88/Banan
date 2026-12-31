@@ -79,39 +79,44 @@ export default function Account() {
   }, []);
 
   useEffect(() => {
-    const client = backend;
-    if (!client || !url || applePending.current) return;
-    const parsed = Linking.parse(url);
-    const code = parsed.queryParams?.code;
-    if (parsed.path !== 'account' && parsed.hostname !== 'account') return;
-    if (typeof code !== 'string' || !code) {
-      if (parsed.queryParams?.error || parsed.queryParams?.error_code) setStatus(EMAIL_LINK_NOTICE);
-      return;
-    }
-    const flowOptions = emailLinkFlowOptions(parsed.queryParams?.sb_flow_id);
-    if (flowOptions === null) { setStatus(EMAIL_LINK_NOTICE); return; }
-    if (code === seenCode.current) return;
-    if (emailExchangePending.current) return;
-    emailExchangePending.current = true;
-    seenCode.current = code;
-    setPasswordVisible(false);
-    setPassword('');
-    let recovery = false;
-    const { data: listener } = client.auth.onAuthStateChange(event => {
-      if (event === 'PASSWORD_RECOVERY') recovery = true;
-    });
-    client.auth.exchangeCodeForSession(code, flowOptions).then(({ error }) => {
-      if (error) setStatus(EMAIL_LINK_NOTICE);
-      else if (recovery) {
-        setPhoneMode(null);
-        setMode('changePassword');
-        setStatus('Set a new password.');
-      } else {
-        setMode('signIn');
-        setStatus('Email confirmed.');
+    // Process an incoming external link on the next turn; cancel a queued link
+    // if a newer URL replaces it before processing begins.
+    const timer = setTimeout(() => {
+      const client = backend;
+      if (!client || !url || applePending.current) return;
+      const parsed = Linking.parse(url);
+      const code = parsed.queryParams?.code;
+      if (parsed.path !== 'account' && parsed.hostname !== 'account') return;
+      if (typeof code !== 'string' || !code) {
+        if (parsed.queryParams?.error || parsed.queryParams?.error_code) setStatus(EMAIL_LINK_NOTICE);
+        return;
       }
-    }).catch(() => setStatus(EMAIL_LINK_NOTICE))
-      .finally(() => { emailExchangePending.current = false; listener.subscription.unsubscribe(); });
+      const flowOptions = emailLinkFlowOptions(parsed.queryParams?.sb_flow_id);
+      if (flowOptions === null) { setStatus(EMAIL_LINK_NOTICE); return; }
+      if (code === seenCode.current) return;
+      if (emailExchangePending.current) return;
+      emailExchangePending.current = true;
+      seenCode.current = code;
+      setPasswordVisible(false);
+      setPassword('');
+      let recovery = false;
+      const { data: listener } = client.auth.onAuthStateChange(event => {
+        if (event === 'PASSWORD_RECOVERY') recovery = true;
+      });
+      client.auth.exchangeCodeForSession(code, flowOptions).then(({ error }) => {
+        if (error) setStatus(EMAIL_LINK_NOTICE);
+        else if (recovery) {
+          setPhoneMode(null);
+          setMode('changePassword');
+          setStatus('Set a new password.');
+        } else {
+          setMode('signIn');
+          setStatus('Email confirmed.');
+        }
+      }).catch(() => setStatus(EMAIL_LINK_NOTICE))
+        .finally(() => { emailExchangePending.current = false; listener.subscription.unsubscribe(); });
+    }, 0);
+    return () => clearTimeout(timer);
   }, [url]);
 
   /** @param {string} action */
