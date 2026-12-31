@@ -1,6 +1,22 @@
 // UI labels only. Listing descriptions and messages remain as written by users.
 /** @type {Record<string, string>} */
 export const somali = {
+  "You can browse without an account. You must sign in and accept the account rules before selling or messaging.": "Waxaad daawan kartaa alaabta adigoon akoon lahayn. Gal oo aqbal xeerarka ka hor intaadan wax iibin ama farriin dirin.",
+  "I agree — browse Banana": "Waan aqbalay — daawo Banana",
+  "Recently viewed": "Alaabtii aad dhowaan daawatay",
+  "Your history is stored on this device.": "Taariikhda daawashada waxaa lagu kaydiyaa qalabkan.",
+  "No recently viewed items.": "Ma jirto alaab aad dhowaan daawatay.",
+  "Price dropped": "Qiimuhu wuu dhacay",
+  "Clear viewing history": "Tirtir taariikhda daawashada",
+  "Could not clear history. Try again.": "Taariikhda lama tirtiri karin. Mar kale isku day.",
+  "Similar products": "Alaab la mid ah",
+  "Share test listing": "La wadaag alaabta tijaabada",
+  "Could not open sharing. Try again.": "Wadaagista lama furi karin. Mar kale isku day.",
+  "Make an offer": "Qiime soo bandhig",
+  "Offer amount in USD": "Qiimaha aad soo bandhigayso (USD)",
+  "Prepare offer in chat": "Diyaari qiimaha farriinta",
+  "Review your offer in chat before sending it.": "Hubi qiimaha aad soo bandhigtay ka hor intaadan dirin.",
+  "Enter a valid offer amount.": "Geli qiime sax ah.",
   "Browse without an account. Sign in to sell or message someone.": "Daawo alaabta adigoon akoon lahayn. Gal si aad wax u iibiso ama qof fariin ugu dirto.",
   "Check your email": "Hubi iimaylkaaga",
   "If you receive a confirmation email, tap Confirm email address to finish signing up.": "Haddii iimayl xaqiijin ah kuu yimaado, taabo linkiga xaqiijinta si aad u dhammaystirto samaynta akoonka.",
@@ -362,3 +378,4 @@ export const somali = {
   "Search country or calling code": "Raadi waddan ama furaha lambarka",
   "No matching countries.": "Waddan la mid ah lama helin."
 };
+
