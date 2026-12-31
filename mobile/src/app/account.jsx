@@ -18,11 +18,12 @@ import { phoneAuthEnabled } from '../phoneAuth';
 import { LanguageSelector } from '../LanguageSelector';
 import { ProfilePictureEditor } from '../ProfilePictureEditor';
 import { PhoneAuth } from '../PhoneAuth';
+import { pushEnabled } from '../pushSettings';
 
 const emailRedirect = Linking.createURL('account');
 
 export default function Account() {
-  useLanguage();
+  const language = useLanguage();
   const session = useSession();
   const url = Linking.useURL();
   const seenCode = useRef('');
@@ -135,6 +136,8 @@ export default function Account() {
     setStatus('');
     try {
       if (action === 'signOut') {
+        // Revocation is also backed by the server's session foreign key.
+        if (pushEnabled) { try { await backend.rpc('banana_push_set_device', { p_enabled: false }); } catch {} }
         const { error } = await backend.auth.signOut({ scope: 'local' });
         if (error) throw error;
         setPhoneMode(null);
@@ -286,6 +289,7 @@ export default function Account() {
           <View style={styles.menu}>
             <AccountRow title={t("My listings")} icon={{ ios: "tag", android: "sell", web: "sell" }} onPress={() => router.push("/my-listings")} />
             <AccountRow title={t("Saved listings")} icon={{ ios: "heart", android: "favorite_border", web: "favorite_border" }} onPress={() => router.push("/saved")} />
+            {pushEnabled ? <AccountRow title={language === "so" ? "Ogeysiisyada" : "Notifications"} icon={{ ios: "bell", android: "notifications", web: "notifications" }} onPress={() => router.push("/notifications")} /> : null}
             <ModeratorLink key={session.user.id} />
             <AccountRow title={t("Blocked accounts")} icon={{ ios: "hand.raised", android: "block", web: "block" }} onPress={() => router.push("/blocked")} />
             <AccountRow title={t("Marketplace rules")} icon={{ ios: "doc.text", android: "description", web: "description" }} onPress={() => router.push("/rules")} />

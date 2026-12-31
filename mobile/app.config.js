@@ -7,6 +7,13 @@ const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
+  const pushEnabled = process.env.EXPO_PUBLIC_BANANA_PUSH_NOTIFICATIONS === 'true';
+  if (pushEnabled && (process.env.EXPO_PUBLIC_SUPABASE_URL !== testUrl ||
+      process.env.EXPO_PUBLIC_BANANA_GROWTH_METRICS !== 'true' ||
+      !(profile === 'ios-testflight' || (!profile && process.env.BANANA_TESTFLIGHT_TARGET === 'true' && !process.env.EAS_BUILD)) ||
+      (process.env.EAS_BUILD_PLATFORM && process.env.EAS_BUILD_PLATFORM !== 'ios'))) {
+    throw new Error('Push notifications require private iOS Banana-Test with growth metrics');
+  }
   if (process.env.EXPO_PUBLIC_BANANA_GROWTH_METRICS === 'true' &&
       (process.env.EXPO_PUBLIC_SUPABASE_URL !== testUrl || profile === 'production')) {
     throw new Error('Growth metrics require Banana-Test');
@@ -95,7 +102,7 @@ module.exports = ({ config }) => {
     name: 'Banana Test',
     scheme: 'bananamarket-test',
     android: { ...config.android, package: 'com.bananamarketplace.app.staging' },
-    ...(appleAuth ? { plugins: [...(config.plugins || []), 'expo-apple-authentication'] } : {}),
+    plugins: [...(config.plugins || []), ...(appleAuth ? ['expo-apple-authentication'] : []), ...(pushEnabled ? ['expo-notifications'] : [])],
     ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging', privacyManifests: privacy,
       ...(appleAuth ? { usesAppleSignIn: true } : {}) },
   };
