@@ -2,6 +2,11 @@
 begin;
 create schema banana_push_private;
 revoke all on schema banana_push_private from public, anon, authenticated;
+-- Stage enrollment is closed until the owner authorizes a specific tester.
+create table banana_push_private.test_accounts (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+alter table banana_push_private.test_accounts enable row level security;
 create table banana_push_private.devices (
   user_id uuid primary key references auth.users(id) on delete cascade,
   session_id uuid not null references auth.sessions(id) on delete cascade,
@@ -16,6 +21,7 @@ create table banana_push_private.outbox (
   kind text not null check (kind in ('message','approved','price_drop','sold')),
   listing_id uuid not null references public.listings(id) on delete cascade,
   message_id uuid references public.messages(id) on delete cascade,
+  listing_revision integer,
   created_at timestamptz not null default now(),
   state text not null default 'pending' check (state in ('pending','claimed','sent','failed','skipped')),
   claimed_at timestamptz,
@@ -24,6 +30,7 @@ create table banana_push_private.outbox (
   ticket text,
   receipt_state text check (receipt_state in ('accepted','failed'))
 );
+create unique index push_listing_event_once on banana_push_private.outbox(recipient,kind,listing_id,listing_revision) where kind<>'message';
 create index push_pending on banana_push_private.outbox(id) where state='pending';
 alter table banana_push_private.devices enable row level security;
 alter table banana_push_private.outbox enable row level security;
@@ -44,6 +51,7 @@ begin
     p_token !~ '^(ExpoPushToken|ExponentPushToken)\[[A-Za-z0-9_-]{10,200}\]$' or
     p_language not in ('en','so') or p_language is null or
     not banana_growth_private.active_account(u) or
+    not exists(select 1 from banana_push_private.test_accounts a where a.user_id=u) or
     not exists(select 1 from auth.sessions a where a.id=s and a.user_id=u and (a.not_after is null or a.not_after>now()))
   then raise exception 'Unavailable' using errcode='42501'; end if;
   -- A token can never remain registered to two accounts on a shared device.
@@ -92,21 +100,21 @@ language plpgsql security definer set search_path='' as $$
 begin
   if new.banana_published and not new.hidden and new.banana_review_state='approved' then
     if old.banana_review_state is distinct from 'approved' and not new.sold then
-      insert into banana_push_private.outbox(recipient,kind,listing_id)
-      select new.seller_id,'approved',new.id from banana_push_private.devices d where d.user_id=new.seller_id;
+      insert into banana_push_private.outbox(recipient,kind,listing_id,listing_revision)
+      select new.seller_id,'approved',new.id,new.banana_revision from banana_push_private.devices d where d.user_id=new.seller_id on conflict do nothing;
     end if;
     if new.sold and not old.sold then
-      insert into banana_push_private.outbox(recipient,actor,kind,listing_id)
-      select f.user_id,new.seller_id,'sold',new.id
+      insert into banana_push_private.outbox(recipient,actor,kind,listing_id,listing_revision)
+      select f.user_id,new.seller_id,'sold',new.id,new.banana_revision
       from public.favorites f join banana_push_private.devices d on d.user_id=f.user_id
       where f.listing_id=new.id and f.user_id<>new.seller_id
-        and banana_growth_private.unblocked(f.user_id,new.seller_id);
-    elsif not new.sold and new.price<old.price then
-      insert into banana_push_private.outbox(recipient,actor,kind,listing_id)
-      select w.watcher_id,new.seller_id,'price_drop',new.id
+        and banana_growth_private.unblocked(f.user_id,new.seller_id) on conflict do nothing;
+    elsif not new.sold and (new.price<old.price or old.banana_review_state is distinct from 'approved' or not old.banana_published) then
+      insert into banana_push_private.outbox(recipient,actor,kind,listing_id,listing_revision)
+      select w.watcher_id,new.seller_id,'price_drop',new.id,new.banana_revision
       from banana_growth_private.watches w join banana_push_private.devices d on d.user_id=w.watcher_id
       where w.listing_id=new.id and w.watcher_id<>new.seller_id and new.price<w.baseline
-        and banana_growth_private.unblocked(w.watcher_id,new.seller_id);
+        and banana_growth_private.unblocked(w.watcher_id,new.seller_id) on conflict do nothing;
     end if;
   end if;
   return new;
@@ -143,8 +151,10 @@ language sql security definer set search_path='' as $$
   where d.updated_at<=q.created_at
     and (s.not_after is null or s.not_after>now())
     and banana_growth_private.active_account(q.recipient)
+    and exists(select 1 from banana_push_private.test_accounts a where a.user_id=q.recipient)
     and (q.actor is null or (banana_growth_private.active_account(q.actor)
       and banana_growth_private.unblocked(q.recipient,q.actor)))
+    and (q.kind='message' or q.listing_revision=l.banana_revision)
     and (q.kind='message' and exists(select 1 from public.messages m where m.id=q.message_id
       and not exists(select 1 from public.banana_message_reads r where r.user_id=q.recipient and r.message_id=m.id))
       or q.kind='approved' and l.seller_id=q.recipient and l.banana_review_state='approved' and l.banana_published and not l.hidden
