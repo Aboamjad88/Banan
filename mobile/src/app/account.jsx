@@ -291,7 +291,7 @@ export default function Account() {
       ) : mode === 'welcome' && !changing ? (
         <>
           <Text style={styles.heading}>{t("Welcome to Banana")}</Text>
-          <Text style={styles.muted}>{t("Browse for free. Sign in only when you want to sell or message someone.")}</Text>
+          <Text style={styles.muted}>{t("Browse without an account. Sign in to sell or message someone.")}</Text>
           <Button variant="primary" title={t("Browse as guest")} disabled={busy} onPress={browseWithoutAccount} />
           {phoneAvailable && <Button title={t("Continue with phone number")} disabled={busy} onPress={() => chooseAccess('phoneChoose')} />}
           <Button title={t("Create an account")} disabled={busy} onPress={() => chooseAccess('signUp')} />
