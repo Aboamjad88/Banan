@@ -87,8 +87,8 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
 
   if (!enabled) return null;
   return <View style={styles.content}>
-    <Text style={styles.title}>{creating ? 'Create an account with phone' : 'Sign in with phone'}</Text>
-    <Text>Enter your number with its country code, such as +252 for Somalia. We use the number to verify your access through an SMS delivery provider; it does not appear on your public seller profile.</Text>
+    <Text style={styles.title}>{t(creating ? 'Create an account with phone' : 'Sign in with phone')}</Text>
+    <Text>{t("Enter your number with its country code, such as +252 for Somalia. We use the number to verify your access through an SMS delivery provider; it does not appear on your public seller profile.")}</Text>
     {!challengePhone && <CountryCodePicker disabled={busy} onSelect={code => { setPhone(code); setStatus(''); }} />}
     <TextInput style={styles.input} accessibilityLabel={t("Phone number")} placeholder="+252 ..."
       autoComplete="tel" keyboardType="phone-pad" value={challengePhone || phone} maxLength={26}
@@ -104,24 +104,24 @@ export function PhoneAuth({ auth, enabled, intent, onCancel, onVerified }) {
         <Link href="/privacy" style={styles.link}>{t("Privacy Policy")}</Link>
       </View>
     </>}
-    <Text>The security check is provided by hCaptcha, which may process device and network information to prevent abuse.</Text>
-    <Text>{challengePhone ? 'Complete this check if you need another code.' : 'Complete the security check before requesting an SMS.'}</Text>
+    <Text>{t("The security check is provided by hCaptcha, which may process device and network information to prevent abuse.")}</Text>
+    <Text>{t(challengePhone ? 'Complete this check if you need another code.' : 'Complete the security check before requesting an SMS.')}</Text>
     <PhoneCaptcha key={captchaAttempt} siteKey={process.env.EXPO_PUBLIC_PHONE_CAPTCHA_SITE_KEY || ''}
       origin={process.env.EXPO_PUBLIC_PHONE_CAPTCHA_ORIGIN || ''} onToken={setCaptchaToken} />
     {challengePhone ? <>
-      <TextInput style={styles.input} accessibilityLabel={t("SMS verification code")} placeholder="6-digit code"
+      <TextInput style={styles.input} accessibilityLabel={t("SMS verification code")} placeholder={t("6-digit code")}
         keyboardType="number-pad" autoComplete="one-time-code"
         maxLength={6} value={token} onChangeText={setToken} editable={!busy} />
       <Button title={t("Verify code")} onPress={verify} disabled={busy || !validPhoneCode(token)} />
-      <Button title={seconds ? 'Resend in ' + seconds + 's' : 'Send another code'} onPress={send} disabled={busy || seconds > 0 || !captchaToken} />
+      <Button title={seconds ? t('Wait before requesting another code:') + ' ' + seconds + 's' : t('Send another code')} onPress={send} disabled={busy || seconds > 0 || !captchaToken} />
       <Button title={t("Edit phone number")} disabled={busy} onPress={() => {
         setChallengePhone('');
         setToken('');
         setStatus('');
       }} />
-    </> : <Button title={seconds ? 'Try again in ' + seconds + 's' : 'Send SMS code'} onPress={send}
+    </> : <Button title={seconds ? t('Wait before requesting another code:') + ' ' + seconds + 's' : t('Send SMS code')} onPress={send}
       disabled={busy || seconds > 0 || !captchaToken || !normalizePhoneNumber(phone) || (creating && !accepted)} />}
-    <Button title="Back to email" onPress={onCancel} disabled={busy} />
+    <Button title={t("Back to welcome")} onPress={onCancel} disabled={busy} />
     {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
   </View>;
 }
