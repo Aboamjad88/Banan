@@ -40,7 +40,7 @@ export default function Account() {
     });
     return () => { listener.remove(); setPasswordVisible(false); };
   }, []));
-  const [mode, setMode] = useState('signIn');
+  const [mode, setMode] = useState('welcome');
   const [phoneMode, setPhoneMode] = useState(/** @type {import('../phoneAuth').PhoneIntent|null} */ (null));
   const [legalAccepted, setLegalAccepted] = useState(false);
   const [phoneAvailable, setPhoneAvailable] = useState(false);
@@ -255,6 +255,14 @@ export default function Account() {
 
   const changing = mode === 'changePassword' && Boolean(session);
   const signedIn = Boolean(session) && !changing;
+  function chooseAccess(nextMode) {
+    setMode(nextMode);
+    setPhoneMode(null);
+    setLegalAccepted(false);
+    setPassword('');
+    setPasswordVisible(false);
+    setStatus('');
+  }
   const label = changing ? 'Save new password' : mode === 'signUp' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in';
 
   return (
@@ -276,6 +284,24 @@ export default function Account() {
           <Button variant="danger" title={t("Request account deletion")} disabled={busy} onPress={requestDeletion} />
           {deletionNotice?.userId === session.user.id ? <Text accessibilityRole="alert">{deletionNotice.message}</Text> : null}
         </View>
+      ) : mode === 'welcome' && !changing ? (
+        <>
+          <Text style={styles.heading}>{t("Welcome to Banana")}</Text>
+          {phoneAvailable && <Button variant="primary" title={t("Continue with phone number")} disabled={busy} onPress={() => chooseAccess('phoneChoose')} />}
+          <Button variant={phoneAvailable ? undefined : "primary"} title={t("Create an account")} disabled={busy} onPress={() => chooseAccess('signUp')} />
+          <Button title={t("Sign in")} disabled={busy} onPress={() => chooseAccess('signIn')} />
+          {appleAvailable && <Button title={t("Use your Apple Account")} disabled={busy} onPress={() => chooseAccess('apple')} />}
+          <Button title={t("Browse as guest")} disabled={busy} onPress={() => { setPassword(''); setPasswordVisible(false); router.push('/'); }} />
+        </>
+      ) : mode === 'phoneChoose' && phoneAvailable && !phoneMode && !changing ? (
+        <>
+          <Text style={styles.heading}>{t("Continue with phone number")}</Text>
+          <Button variant="primary" title={t("Sign up with phone number")} disabled={busy}
+            onPress={() => { setPhoneMode('signUp'); setLegalAccepted(false); setStatus(''); }} />
+          <Button title={t("Sign in with phone number")} disabled={busy}
+            onPress={() => { setPhoneMode('signIn'); setStatus(''); }} />
+          <Button title={t("Back to welcome")} disabled={busy} onPress={() => chooseAccess('welcome')} />
+        </>
       ) : appleAvailable && mode === 'apple' && !changing ? (
         <>
           <Text style={styles.heading}>{t("Use your Apple Account")}</Text>
@@ -296,12 +322,11 @@ export default function Account() {
               cornerRadius={8} style={{ width: '100%', height: 48 }}
               onPress={() => void authenticateApple()} />
             : <Text style={styles.muted}>{t("Confirm your eligibility and accept the terms to continue.")}</Text>}
-          <Button title={t("Back to sign in")} disabled={busy}
-            onPress={() => { setMode('signIn'); setLegalAccepted(false); setStatus(''); }} />
+          <Button title={t("Back to welcome")} disabled={busy} onPress={() => chooseAccess('welcome')} />
         </>
       ) : phoneAvailable && phoneMode && !changing ? (
         <PhoneAuth key={phoneMode} auth={backend.auth} enabled={phoneAvailable} intent={phoneMode}
-          onCancel={() => { setPhoneMode(null); setStatus(''); }}
+          onCancel={() => chooseAccess('welcome')}
           onVerified={() => { setPhoneMode(null); setMode('signIn'); setLegalAccepted(false); setStatus('Signed in.'); }} />
       ) : (
         <>
@@ -336,19 +361,12 @@ export default function Account() {
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
             {mode === 'signIn' && <Button title={t("Create an account")} disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
-            {appleAvailable && (mode === 'signIn' || mode === 'signUp') &&
-              <Button title={t("Use your Apple Account")} disabled={busy}
-                onPress={() => { setMode('apple'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
-            {phoneAvailable && mode === 'signIn' && <Button title={t("Sign in with phone number")} disabled={busy}
-              onPress={() => { setPhoneMode('signIn'); setStatus(''); setPassword(''); setPasswordVisible(false); }} />}
-            {phoneAvailable && (mode === 'signUp' || mode === 'signIn') && <Button title={t("Sign up with phone number")} disabled={busy}
-              onPress={() => { setPhoneMode('signUp'); setStatus(''); setPassword(''); setPasswordVisible(false); setLegalAccepted(false); }} />}
-            {mode === 'signIn' && <Button title={t("Browse as guest")} disabled={busy} onPress={() => { setPassword(''); setPasswordVisible(false); router.push('/'); }} />}
-            {mode === 'signIn' && <Button title={t("Resend confirmation email")} disabled={busy || !email.trim() || retrySeconds > 0}
+            {mode === 'signIn' && email.trim() && <Button title={t("Resend confirmation email")} disabled={busy || !email.trim() || retrySeconds > 0}
               onPress={() => authenticate('resend')} />}
             {retrySeconds > 0 && <Text style={styles.muted}>{t("Wait before requesting another email:")} {retrySeconds}s</Text>}
             {mode === 'signIn' && <Button title={t("Forgot password?")} disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
-            {mode !== 'signIn' && <Button title={t("Back to sign in")} disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
+            {mode === 'reset' ? <Button title={t("Back to sign in")} disabled={busy} onPress={() => chooseAccess('signIn')} /> :
+              <Button title={t("Back to welcome")} disabled={busy} onPress={() => chooseAccess('welcome')} />}
           </>}
         </>
       )}
