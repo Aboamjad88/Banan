@@ -1,3 +1,4 @@
+import { metricsEnabled } from '../GrowthMetricsPanel';
 import { t, useLanguage } from '../language';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -139,6 +140,7 @@ function MarketplaceFeed({ userId }) {
           ))}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          {metricsEnabled && <Link href="/price-alerts" asChild><Pressable style={styles.filter} accessibilityRole="link"><Text style={styles.filterText}>{t("Price alerts")}</Text></Pressable></Link>}
           <Link href="/recent" asChild><Pressable style={styles.filter} accessibilityRole="link"><Text style={styles.filterText}>{t("Recently viewed")}</Text></Pressable></Link>
           <Link href="/saved" asChild><Pressable style={styles.filter} accessibilityRole="link"><Text style={styles.filterText}>♡ Saved</Text></Pressable></Link>
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: availableOnly }}
