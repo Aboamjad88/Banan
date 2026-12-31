@@ -1,6 +1,16 @@
 // Guest-first features; no new backend privileges or third-party SDKs.
 export const RULES_VERSION = '2026-12';
 export const MAX_RECENT = 20;
+// Match only the project identity. Never embed or construct a routable
+// Supabase host in the production bundle; network requests use supplied config.
+const TEST_PROJECT_REF = 'cfusfmmlvifkfjymhexo';
+/** @param {string|undefined} url */
+export function isGrowthTestProject(url) {
+  if (typeof url !== 'string') return false;
+  const match = /^https:\/\/([a-z0-9]{20})\.supabase\.co$/.exec(url);
+  return Boolean(match && match[0] === url && match[1] === TEST_PROJECT_REF);
+}
+
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** @param {unknown} value */
 export const validListingId = value => typeof value === 'string' && UUID.test(value);
@@ -38,7 +48,7 @@ export function offerDraft(value) {
 }
 /** @param {{id:string,title:string,price:number,hidden:boolean,banana_published:boolean,banana_review_state:string}} listing @param {string|undefined} backendUrl */
 export function testListingShare(listing, backendUrl) {
-  if (backendUrl !== 'https://cfusfmmlvifkfjymhexo.supabase.co' || !listing || !validListingId(listing.id) ||
+  if (!isGrowthTestProject(backendUrl) || !listing || !validListingId(listing.id) ||
       listing.hidden !== false || listing.banana_published !== true || listing.banana_review_state !== 'approved') return null;
   return {
     message: 'Banana Test — test listing, not the live marketplace\n' + String(listing.title).slice(0, 120) +
