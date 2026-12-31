@@ -18,7 +18,11 @@ create table banana_push_private.outbox (
   message_id uuid references public.messages(id) on delete cascade,
   created_at timestamptz not null default now(),
   state text not null default 'pending' check (state in ('pending','claimed','sent','failed','skipped')),
-  claimed_at timestamptz
+  claimed_at timestamptz,
+  device_session uuid,
+  device_updated_at timestamptz,
+  ticket text,
+  receipt_state text check (receipt_state in ('accepted','failed'))
 );
 create index push_pending on banana_push_private.outbox(id) where state='pending';
 alter table banana_push_private.devices enable row level security;
@@ -125,11 +129,15 @@ language sql security definer set search_path='' as $$
     where q.state='pending' and q.created_at>now()-interval '15 minutes'
     order by q.id limit 50 for update skip locked
   ), claimed as (
-    update banana_push_private.outbox q set state='claimed',claimed_at=now()
-    from picked p where q.id=p.id returning q.*
+    update banana_push_private.outbox q set state='claimed',claimed_at=now(),
+      device_session=d.session_id,device_updated_at=d.updated_at
+    from picked p left join banana_push_private.outbox item on item.id=p.id
+      left join banana_push_private.devices d on d.user_id=item.recipient
+    where q.id=p.id returning q.*
   )
   select q.id,d.token,d.language,q.kind
   from claimed q join banana_push_private.devices d on d.user_id=q.recipient
+    and d.session_id=q.device_session and d.updated_at=q.device_updated_at
     join auth.sessions s on s.id=d.session_id and s.user_id=d.user_id
     join public.listings l on l.id=q.listing_id
   where d.updated_at<=q.created_at
@@ -147,4 +155,43 @@ language sql security definer set search_path='' as $$
 $$;
 revoke all on function public.banana_push_claim() from public,anon,authenticated;
 grant execute on function public.banana_push_claim() to service_role;
+-- Store only provider ticket IDs, never provider error messages or token copies.
+create function public.banana_push_finish(p_id bigint,p_ticket text,p_invalid boolean default false)
+returns void language plpgsql security definer set search_path='' as $$
+declare q banana_push_private.outbox%rowtype;
+begin
+  update banana_push_private.outbox set state=case when p_ticket is null then 'failed' else 'sent' end,
+    ticket=p_ticket where id=p_id and state='claimed'
+    and (p_ticket is null or (length(p_ticket)<=128 and p_ticket ~ '^[A-Za-z0-9_-]+$'))
+    returning * into q;
+  if found and p_invalid and p_ticket is null then
+    delete from banana_push_private.devices where user_id=q.recipient and session_id=q.device_session
+      and updated_at=q.device_updated_at;
+  end if;
+end $$;
+create function public.banana_push_receipts()
+returns table(event_id bigint,ticket text) language sql security definer set search_path='' as $$
+  select q.id,q.ticket from banana_push_private.outbox q
+  where q.state='sent' and q.receipt_state is null and q.ticket is not null
+    and q.claimed_at between now()-interval '23 hours' and now()-interval '15 minutes'
+  order by q.claimed_at limit 100
+$$;
+create function public.banana_push_receipt(p_id bigint,p_accepted boolean,p_invalid boolean default false)
+returns void language plpgsql security definer set search_path='' as $$
+declare q banana_push_private.outbox%rowtype;
+begin
+  if p_accepted is null then return; end if;
+  update banana_push_private.outbox set receipt_state=case when p_accepted then 'accepted' else 'failed' end
+  where id=p_id and state='sent' and receipt_state is null returning * into q;
+  if found and not p_accepted and p_invalid then
+    delete from banana_push_private.devices where user_id=q.recipient and session_id=q.device_session
+      and updated_at=q.device_updated_at;
+  end if;
+end $$;
+revoke all on function public.banana_push_finish(bigint,text,boolean) from public,anon,authenticated;
+revoke all on function public.banana_push_receipts() from public,anon,authenticated;
+revoke all on function public.banana_push_receipt(bigint,boolean,boolean) from public,anon,authenticated;
+grant execute on function public.banana_push_finish(bigint,text,boolean) to service_role;
+grant execute on function public.banana_push_receipts() to service_role;
+grant execute on function public.banana_push_receipt(bigint,boolean,boolean) to service_role;
 commit;

@@ -28,3 +28,33 @@ test('SQL candidate has narrow grants, session and block checks, no user-facing 
   assert.match(sql,/banana_message_reads/);
   assert.doesNotMatch(sql,/grant (select|insert|update|delete) .* to authenticated/i);
 });
+
+import {dispatchPush,collectReceipts} from '../notification-candidates/push-worker.mjs';
+test('worker is disabled by default and does not touch RPC or network',async()=>{
+  const never=()=>{throw Error('must not call')};
+  assert.deepEqual(await dispatchPush({rpc:never,transport:never}),{disabled:true,attempted:0});
+  assert.deepEqual(await collectReceipts({rpc:never,transport:never}),{disabled:true,processed:0});
+});
+test('worker handles ticket, unregistered device and unknown transport result without retry',async()=>{
+  const calls=[];
+  const rows=[1,2,3].map(event_id=>({event_id,token,kind:'message',language:'en'}));
+  const rpc=async(name,args)=>{if(name==='banana_push_claim')return rows;calls.push(args)};
+  let attempts=0;
+  const transport=async(method,payload)=>{
+    assert.equal(method,'send');assert.deepEqual(payload.data,{kind:'message'});
+    attempts++;
+    if(attempts===1)return {data:{status:'ok',id:'test-ticket-1'}};
+    if(attempts===2)return {data:{status:'error',details:{error:'DeviceNotRegistered'}}};
+    throw Error('unknown network result');
+  };
+  assert.deepEqual(await dispatchPush({rpc,transport,enabled:true}),{disabled:false,attempted:3,queued:1});
+  assert.deepEqual(calls,[{p_id:1,p_ticket:'test-ticket-1',p_invalid:false},{p_id:2,p_ticket:null,p_invalid:true},{p_id:3,p_ticket:null,p_invalid:false}]);
+  assert.equal(attempts,3);
+});
+test('receipt collection does not treat missing receipts as failures',async()=>{
+  const calls=[];
+  const rpc=async(name,args)=>name==='banana_push_receipts'?[{event_id:1,ticket:'a'},{event_id:2,ticket:'b'},{event_id:3,ticket:'c'}]:calls.push(args);
+  const transport=async()=>({data:{a:{status:'ok'},c:{status:'error',details:{error:'DeviceNotRegistered'}}}});
+  assert.deepEqual(await collectReceipts({rpc,transport,enabled:true}),{disabled:false,processed:2});
+  assert.deepEqual(calls,[{p_id:1,p_accepted:true,p_invalid:false},{p_id:3,p_accepted:false,p_invalid:true}]);
+});
