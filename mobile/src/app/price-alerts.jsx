@@ -4,7 +4,7 @@ import { router,useFocusEffect } from 'expo-router';
 import { useKnownSession } from '../StartupRulesGate';
 import { createRulesAcceptanceClient,priceLabel } from '../backend';
 import { metricsEnabled } from '../GrowthMetricsPanel';
-import { metricArgs } from '../growthMetrics';
+import { metricArgs,readAlerts,readWatches } from '../growthMetrics';
 import { BananaButton as Button } from '../BananaButton';
 import { t,useLanguage } from '../language';
 export default function PriceAlerts(){
@@ -15,25 +15,27 @@ export default function PriceAlerts(){
   if(!session)return <View><Text>{t('Sign in to see price alerts.')}</Text><Button title={t('Sign in')} onPress={()=>router.push('/account')}/></View>;
   return <Alerts key={session.user.id} token={session.access_token}/>;
 }
+/** @param {{token:string}} props */
 function Alerts({token}){
   useLanguage();
-  const [alerts,setAlerts]=useState([]);
-  const [watches,setWatches]=useState([]);
+  const [alerts,setAlerts]=useState(/** @type {import("../growthMetrics").PriceAlert[]} */([]));
+  const [watches,setWatches]=useState(/** @type {import("../growthMetrics").PriceWatch[]} */([]));
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const version=useRef(0),pending=useRef(false);
-  const refresh=useCallback(async(v)=>{
+  const refresh=useCallback(async(/** @type {number} */ v)=>{
     const c=createRulesAcceptanceClient(token);
     const [a,w]=await Promise.all([c.rpc('banana_growth_metrics',metricArgs('alerts')),c.rpc('banana_growth_metrics',metricArgs('watches'))]);
     if(v!==version.current)return;
     if(a.error||w.error)throw Error();
-    setAlerts(Array.isArray(a.data)?a.data:[]);setWatches(Array.isArray(w.data)?w.data:[]);setNotice('');
+    setAlerts(readAlerts(a.data));setWatches(readWatches(w.data));setNotice('');
   },[token]);
   useFocusEffect(useCallback(()=>{
     const v=++version.current;setAlerts([]);setWatches([]);setNotice('Loading listings…');
     void refresh(v).catch(()=>{if(v===version.current)setNotice('Could not update. Try again.');});
     return ()=>{version.current++;};
   },[refresh]));
+  /** @param {string} action @param {string} id @param {number} [price] */
   async function change(action,id,price){
     if(pending.current)return;pending.current=true;setBusy(true);const v=version.current;
     try{const c=createRulesAcceptanceClient(token);const {error,data}=await c.rpc('banana_growth_metrics',metricArgs(action,id,{price}));
