@@ -76,7 +76,7 @@ function ListingDetails({ id, userId, session }) {
         return;
       }
       try {
-        const item = await client.from('listings').select(listingFields + ',hidden,banana_published')
+        const item = await client.from('listings').select('id,title,description,price,city,category,sold,seller_id,banana_review_state,hidden,banana_published')
           .eq('id', id).eq('banana_published', true).maybeSingle();
         if (current !== focus.current) return;
         if (item.error) throw item.error;
