@@ -1,3 +1,4 @@
+import { metricsEnabled } from '../GrowthMetricsPanel';
 import { t, useLanguage } from '../language';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet, Text, View } from 'react-native';
@@ -182,6 +183,7 @@ function ModerationQueue() {
     <View style={styles.controls}>
       {/** @type {[Queue, string][]} */ ([['listings', 'Listing reports'], ['new', 'New listings'], ['messages', 'Message reports'], ['accounts', 'Account deletion']])
         .map(([value, title]) => <Button key={value} title={title} disabled={queue === value} onPress={() => select(value)} />)}
+      {allowed && metricsEnabled && <Link href="/rating-review">{t("Seller ratings moderation")}</Link>}
       {allowed && <Link href="/profile-picture-review">{t("Profile pictures")}</Link>}
       {allowed && queue === 'listings' && <Button title={reviewed ? 'Show open reports' : 'Show reviewed reports'}
         onPress={() => { clear(); setNotice(''); setReviewed(value => !value); }} />}
