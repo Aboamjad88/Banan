@@ -13,7 +13,7 @@ import { useSession } from '../useSession';
 import { registrationAcceptance, TERMS_VERSION } from '../registrationEligibility';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { appleAuthEnabled, completeAppleSignIn, appleAuthFeedback } from '../appleAuth';
-import { accountAuthFailureMessage, RESET_REQUEST_NOTICE } from '../accountAuthFeedback';
+import { accountAuthFailureMessage, RESET_REQUEST_NOTICE, CONFIRMATION_REQUEST_NOTICE, EMAIL_LINK_NOTICE, PASSWORD_HINT, EMAIL_RETRY_SECONDS, emailRetrySeconds, validateAccountInput } from '../accountAuthFeedback';
 import { phoneAuthEnabled } from '../phoneAuth';
 import { LanguageSelector } from '../LanguageSelector';
 import { ProfilePictureEditor } from '../ProfilePictureEditor';
@@ -49,6 +49,16 @@ export default function Account() {
   const emailExchangePending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
+  // One local cooldown for email-sending actions on this screen; the backend
+  // still enforces its own limits, including across devices and app restarts.
+  const emailRetryAt = useRef(0);
+  const [retrySeconds, setRetrySeconds] = useState(0);
+  const retryActive = retrySeconds > 0;
+  useEffect(() => {
+    if (!retryActive) return;
+    const timer = setInterval(() => setRetrySeconds(emailRetrySeconds(emailRetryAt.current, Date.now())), 1000);
+    return () => clearInterval(timer);
+  }, [retryActive]);
 
   useEffect(() => {
     let active = true;
@@ -73,8 +83,12 @@ export default function Account() {
     if (!client || !url || applePending.current) return;
     const parsed = Linking.parse(url);
     const code = parsed.queryParams?.code;
-    if ((parsed.path !== 'account' && parsed.hostname !== 'account') ||
-      typeof code !== 'string' || code === seenCode.current) return;
+    if (parsed.path !== 'account' && parsed.hostname !== 'account') return;
+    if (typeof code !== 'string' || !code) {
+      if (parsed.queryParams?.error || parsed.queryParams?.error_code) setStatus(EMAIL_LINK_NOTICE);
+      return;
+    }
+    if (code === seenCode.current) return;
     if (emailExchangePending.current) return;
     emailExchangePending.current = true;
     seenCode.current = code;
@@ -85,7 +99,7 @@ export default function Account() {
       if (event === 'PASSWORD_RECOVERY') recovery = true;
     });
     client.auth.exchangeCodeForSession(code).then(({ error }) => {
-      if (error) setStatus('This email link could not be used. Request a new one on this device.');
+      if (error) setStatus(EMAIL_LINK_NOTICE);
       else if (recovery) {
         setPhoneMode(null);
         setMode('changePassword');
@@ -94,13 +108,20 @@ export default function Account() {
         setMode('signIn');
         setStatus('Email confirmed.');
       }
-    }).catch(() => setStatus('Could not verify that email link. Try again.'))
+    }).catch(() => setStatus(EMAIL_LINK_NOTICE))
       .finally(() => { emailExchangePending.current = false; listener.subscription.unsubscribe(); });
   }, [url]);
 
   /** @param {string} action */
   async function authenticate(action) {
-    if (pending.current || !backend) return;
+    if (pending.current || emailExchangePending.current || !backend) return;
+    const invalid = validateAccountInput(action, email, password);
+    if (invalid) { setStatus(invalid); return; }
+    const sendingEmail = ['signUp', 'reset', 'resend'].includes(action);
+    if (sendingEmail && emailRetrySeconds(emailRetryAt.current, Date.now()) > 0) {
+      setStatus('Please wait before requesting another email.');
+      return;
+    }
     pending.current = true;
     setPasswordVisible(false);
     setBusy(true);
@@ -112,9 +133,17 @@ export default function Account() {
         setPhoneMode(null);
         setMode('signIn');
       } else if (action === 'reset') {
+        emailRetryAt.current = Date.now() + EMAIL_RETRY_SECONDS * 1000;
+        setRetrySeconds(EMAIL_RETRY_SECONDS);
         const { error } = await backend.auth.resetPasswordForEmail(email.trim(), { redirectTo: emailRedirect });
         if (error) throw error;
         setStatus(RESET_REQUEST_NOTICE);
+      } else if (action === 'resend') {
+        emailRetryAt.current = Date.now() + EMAIL_RETRY_SECONDS * 1000;
+        setRetrySeconds(EMAIL_RETRY_SECONDS);
+        const { error } = await backend.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: emailRedirect } });
+        if (error) throw error;
+        setStatus(CONFIRMATION_REQUEST_NOTICE);
       } else if (action === 'changePassword') {
         const { error } = await backend.auth.updateUser({ password });
         if (error) throw error;
@@ -126,11 +155,13 @@ export default function Account() {
           setStatus('Confirm that you meet the age and legal-capacity requirement and accept the Terms of Service.');
           return;
         }
+        emailRetryAt.current = Date.now() + EMAIL_RETRY_SECONDS * 1000;
+        setRetrySeconds(EMAIL_RETRY_SECONDS);
         const { data, error } = await backend.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: emailRedirect, data: acceptance } });
         if (error) throw error;
         setMode('signIn');
         setLegalAccepted(false);
-        if (!data.session) setStatus('Check your email on this device to confirm your account.');
+        if (!data.session) setStatus(CONFIRMATION_REQUEST_NOTICE);
       } else {
         const { error } = await backend.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
@@ -274,7 +305,7 @@ export default function Account() {
         <>
           <Text style={styles.heading}>{changing ? t("New password") : mode === "signUp" ? t("Join Banana") : mode === "reset" ? t("Reset password") : t("Welcome to Banana")}</Text>
           {!changing && <TextInput style={styles.input} accessibilityLabel={t("Email")} placeholder={t("Email")}
-            autoCapitalize="none" keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} editable={!busy} />}
+            autoCapitalize="none" autoCorrect={false} spellCheck={false} keyboardType="email-address" autoComplete="email" value={email} onChangeText={setEmail} editable={!busy} />}
           {mode !== 'reset' && <View style={styles.passwordRow}>
             <TextInput style={[styles.input, styles.passwordInput]} accessibilityLabel={t("Password")} placeholder={t("Password")}
               secureTextEntry={!passwordVisible || busy} autoComplete={changing || mode === 'signUp' ? 'new-password' : 'current-password'}
@@ -287,6 +318,7 @@ export default function Account() {
               <Text style={styles.passwordToggleText}>{t(passwordVisible ? 'Hide' : 'Show')}</Text>
             </Pressable>
           </View>}
+          {(changing || mode === 'signUp') && <Text style={styles.muted}>{t(PASSWORD_HINT)}</Text>}
           {mode === 'signUp' && <>
             <Pressable style={styles.consent} accessibilityRole="checkbox" accessibilityState={{ checked: legalAccepted }}
               onPress={() => setLegalAccepted(value => !value)} disabled={busy}>
@@ -298,7 +330,7 @@ export default function Account() {
               <Link href="/privacy" style={styles.link}>{t("Privacy Policy")}</Link>
             </View>
           </>}
-          <Button variant="primary" title={label} disabled={busy || (!changing && !email.trim()) || (mode !== 'reset' && !password) || (mode === 'signUp' && !legalAccepted)}
+          <Button variant="primary" title={t(label)} disabled={busy || (retrySeconds > 0 && (mode === 'signUp' || mode === 'reset')) || (!changing && !email.trim()) || (mode !== 'reset' && !password) || (mode === 'signUp' && !legalAccepted)}
             onPress={() => authenticate(changing ? 'changePassword' : mode)} />
           {!changing && <>
             {mode === 'signIn' && <Button title={t("Create an account")} disabled={busy} onPress={() => { setMode('signUp'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
@@ -310,6 +342,9 @@ export default function Account() {
             {phoneAvailable && (mode === 'signUp' || mode === 'signIn') && <Button title={t("Sign up with phone number")} disabled={busy}
               onPress={() => { setPhoneMode('signUp'); setStatus(''); setPassword(''); setPasswordVisible(false); setLegalAccepted(false); }} />}
             {mode === 'signIn' && <Button title={t("Browse as guest")} disabled={busy} onPress={() => { setPassword(''); setPasswordVisible(false); router.push('/'); }} />}
+            {mode === 'signIn' && <Button title={t("Resend confirmation email")} disabled={busy || !email.trim() || retrySeconds > 0}
+              onPress={() => authenticate('resend')} />}
+            {retrySeconds > 0 && <Text style={styles.muted}>{t("Wait before requesting another email:")} {retrySeconds}s</Text>}
             {mode === 'signIn' && <Button title={t("Forgot password?")} disabled={busy} onPress={() => { setMode('reset'); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
             {mode !== 'signIn' && <Button title={t("Back to sign in")} disabled={busy} onPress={() => { setMode('signIn'); setLegalAccepted(false); setPassword(''); setPasswordVisible(false); setStatus(''); }} />}
           </>}

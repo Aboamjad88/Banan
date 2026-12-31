@@ -1,6 +1,18 @@
 // UI labels only. Listing descriptions and messages remain as written by users.
 /** @type {Record<string, string>} */
 export const somali = {
+  "Confirm that you meet the age and legal-capacity requirement and accept the Terms of Service.": "Xaqiiji inaad buuxisay shuruudaha da’da iyo awoodda sharci, oo aqbal Shuruudaha Adeegga.",
+  "Too many requests. Please wait a few minutes before trying again.": "Codsiyo badan ayaa la diray. Sug dhowr daqiiqo ka hor intaadan mar kale isku dayin.",
+  "If an account matches that email, you will receive a reset link. Wait a few minutes before requesting another.": "Haddii akoon ku xiran yahay iimaylkaas, waxaa laguu soo diri doonaa linkiga dib u dejinta. Sug dhowr daqiiqo intaadan codsan mid kale.",
+  "If confirmation is needed, check your email and spam folder on this device. Use the newest link, then sign in.": "Haddii xaqiijin loo baahan yahay, ka hubi iimaylkaaga iyo galka spam-ka qalabkan. Isticmaal linkiga ugu dambeeyay, kadibna gal.",
+  "This email link could not be used. Request a new link and open it on this device.": "Linkigan iimaylka lama isticmaali karo. Codso linki cusub oo ku fur qalabkan.",
+  "Use at least 12 characters. Maximum 72 bytes (72 plain English characters).": "Isticmaal ugu yaraan 12 xaraf. Ugu badnaan 72 byte (72 xaraf oo Ingiriisi ah).",
+  "Your password is too long. Use fewer characters.": "Furahaaga sirta ah aad buu u dheer yahay. Isticmaal xarfo ka yar.",
+  "Could not sign in. Check your email and password, confirm your email, or reset your password.": "Lama geli karin. Hubi iimaylka iyo furaha sirta ah, xaqiiji iimaylkaaga, ama dib u deji furaha sirta ah.",
+  "Please wait before requesting another email.": "Sug intaadan codsan iimayl kale.",
+  "Wait before requesting another email:": "Sug intaadan codsan iimayl kale:",
+  "Resend confirmation email": "Dib u dir iimaylka xaqiijinta",
+
   "Use your Apple Account": "Isticmaal akoonkaaga Apple",
   "You can continue without typing an email or Banana password. Apple may let you hide your email.": "Waxaad sii wadan kartaa adigoon qorin iimayl ama furaha Banana. Apple waxa laga yaabaa inay kuu oggolaato inaad qariso iimaylkaaga.",
   "Confirm your eligibility and accept the terms to continue.": "Xaqiiji inaad buuxisay shuruudaha oo aqbal heshiiska si aad u sii wadato.",
