@@ -53,3 +53,14 @@ test('rating moderation route requires a live session, flag and private RPC',()=
   assert.match(source,/Alert\.alert/);
   assert.match(source,/generation.current\+\+;pending.current=false;setRows\(\[\]\);setAllowed\(false\)/);
 });
+
+test('test project checks fail closed without embedding a live host in client source',()=>{
+  const url='https://cfusfmmlvifkfjymhexo.supabase.co';
+  for(const bad of [url+'/',url+'\n',url+'.evil.example',url+'?x=1',url.replace('https:','http:'),'https://banana-offline-production.invalid',undefined]){
+    assert.equal(growthMetricsEnabled(bad,'true'),false);
+  }
+  for(const name of ['growthFeatures.js','growthMetrics.js']){
+    const source=fs.readFileSync(new URL('../mobile/src/'+name,import.meta.url),'utf8');
+    assert.doesNotMatch(source,/[a-z0-9]{20}\.supabase\.co/);
+  }
+});
