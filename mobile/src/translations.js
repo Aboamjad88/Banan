@@ -1,6 +1,13 @@
 // UI labels only. Listing descriptions and messages remain as written by users.
 /** @type {Record<string, string>} */
 export const somali = {
+  "Browse for free. Sign in only when you want to sell or message someone.": "Si bilaash ah u daawo alaabta. Gal marka aad rabto inaad wax iibiso ama qof fariin u dirto.",
+  "Check your email": "Hubi iimaylkaaga",
+  "If you receive a confirmation email, tap Confirm email address to finish signing up.": "Haddii iimayl xaqiijin ah kuu yimaado, taabo linkiga xaqiijinta si aad u dhammaystirto samaynta akoonka.",
+  "I confirmed my email — sign in": "Iimaylkayga waan xaqiijiyay — gal",
+  "Use a different email": "Isticmaal iimayl kale",
+  "Sign in to message seller": "Gal si aad iibiyaha fariin ugu dirto",
+
   "Confirm that you meet the age and legal-capacity requirement and accept the Terms of Service.": "Xaqiiji inaad buuxisay shuruudaha da’da iyo awoodda sharci, oo aqbal Shuruudaha Adeegga.",
   "Too many requests. Please wait a few minutes before trying again.": "Codsiyo badan ayaa la diray. Sug dhowr daqiiqo ka hor intaadan mar kale isku dayin.",
   "If an account matches that email, you will receive a reset link. Wait a few minutes before requesting another.": "Haddii akoon ku xiran yahay iimaylkaas, waxaa laguu soo diri doonaa linkiga dib u dejinta. Sug dhowr daqiiqo intaadan codsan mid kale.",
