@@ -97,7 +97,7 @@ test('screen submits valid signup with the exact accepted metadata and blocks im
   await h.authenticate('signUp');
   assert.deepEqual(h.calls[0],['signUp',{email:'test@example.com',password:'valid-password',options:{emailRedirectTo:'bananamarket-test://account',data:{terms:'test'}}}]);
   assert.equal(h.statuses.at(-1),CONFIRMATION_REQUEST_NOTICE);
-  assert.equal(h.modes.at(-1),'signIn');
+  assert.equal(h.modes.at(-1),'confirmEmail');
   assert.equal(h.retries.at(-1),60);
   await h.authenticate('resend'); assert.equal(h.calls.length,1);
 });
@@ -149,7 +149,7 @@ test('native callback selects the correct concurrent PKCE flow and rejects inval
 test('welcome separates registration, login and phone choices without weakening the phone rollout gate', () => {
   assert.match(screen, /useState\('welcome'\)/);
   assert.match(screen, /mode === 'welcome' && !changing/);
-  assert.match(screen, /phoneAvailable && <Button variant="primary" title=\{t\("Continue with phone number"\)\}/);
+  assert.match(screen, /phoneAvailable && <Button title=\{t\("Continue with phone number"\)\}/);
   assert.match(screen, /mode === 'phoneChoose' && phoneAvailable && !phoneMode/);
   assert.match(screen, /chooseAccess\('signUp'\)/);
   assert.match(screen, /chooseAccess\('signIn'\)/);
@@ -168,4 +168,29 @@ test('six-character password reaches hosted signup and recovery APIs while five 
   for (const action of ['signUp','changePassword']) {
     const h=handler({password:'five1'}); await h.authenticate(action); assert.equal(h.calls.length,0);
   }
+});
+
+test('guest browsing is primary and does not create a user or send verification', () => {
+  const welcome = screen.slice(screen.indexOf("mode === 'welcome' && !changing"),screen.indexOf("mode === 'confirmEmail' && !changing"));
+  assert.ok(welcome.indexOf('Browse as guest') < welcome.indexOf('Create an account'));
+  assert.match(welcome,/variant="primary" title=\{t\("Browse as guest"\)\}/);
+  const browse = screen.slice(screen.indexOf('function browseWithoutAccount()'),screen.indexOf('const label = changing'));
+  assert.match(browse,/router.replace\('\/'\)/);
+  assert.doesNotMatch(browse,/auth\.|authenticate\(|signInAnonymously/);
+});
+test('unconfirmed email signup offers immediate guest browse, clear instructions and neutral resend', async () => {
+  const h=handler({password:'six123'}); await h.authenticate('signUp');
+  assert.equal(h.modes.at(-1),'confirmEmail');
+  const confirm=screen.slice(screen.indexOf("mode === 'confirmEmail' && !changing"),screen.indexOf("mode === 'phoneChoose' && phoneAvailable"));
+  for(const label of ['Check your email','Browse as guest','I confirmed my email — sign in','Resend confirmation email','Use a different email']) assert.ok(confirm.includes(label),label);
+  assert.match(confirm,/retrySeconds > 0/);
+  assert.match(confirm,/authenticate\('resend'\)/);
+  assert.ok(somali['Check your email']);
+  assert.ok(somali['Sign in to message seller']);
+});
+test('guest contact CTA navigates to account without calling chat APIs', () => {
+  const listing=readFileSync(new URL('../mobile/src/app/listings/[id].jsx',import.meta.url),'utf8');
+  assert.match(listing, /!userId && !listing.sold && listing.seller_id/);
+  assert.match(listing, /title=\{t\("Sign in to message seller"\)\} onPress=\{\(\) => router.push\('\/account'\)\}/);
+  assert.match(listing, /if \(!backend \|\| !canReport \|\| busy/);
 });
