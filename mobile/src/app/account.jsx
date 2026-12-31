@@ -255,6 +255,7 @@ export default function Account() {
 
   const changing = mode === 'changePassword' && Boolean(session);
   const signedIn = Boolean(session) && !changing;
+  /** @param {string} nextMode */
   function chooseAccess(nextMode) {
     setMode(nextMode);
     setPhoneMode(null);
