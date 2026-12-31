@@ -1,8 +1,8 @@
 // Isolated rollout: only a deliberate Banana-Test build may call the candidate RPC.
-import { validListingId } from './growthFeatures.js';
+import { validListingId, isGrowthTestProject } from './growthFeatures.js';
 /** @param {string|undefined} url @param {string|undefined} flag */
 export const growthMetricsEnabled = (url, flag) =>
-  url === 'https://cfusfmmlvifkfjymhexo.supabase.co' && flag === 'true';
+  isGrowthTestProject(url) && flag === 'true';
 /** @param {string} action @param {string|null} [listing] @param {{stars?:number,price?:number}} [options] */
 export function metricArgs(action, listing = null, options = {}) {
   if (!['stats','view','rate','watch','unwatch','alerts','watches','ack','withdraw_rating'].includes(action)) throw new Error('Invalid action');
