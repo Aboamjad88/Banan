@@ -33,3 +33,23 @@ test('candidate private tables use RLS and deny direct client access',()=>{
 test('candidate protects ratings, views, response thresholds and price alerts',()=>{
   for (const marker of ['primary key (listing_id,buyer_id)','primary key (listing_id, viewer_id, day)','actor=l.seller_id','active_account(actor)','banana_marketplace_rules_accepted()','interacted(l.id,actor,l.seller_id)','review_count>=3','reply_count>=5','distinct on (buyer_id)','watcher_id=actor','x.price < w.baseline','p_price<>l.price','state=\'pending\'','banana_private.moderators','on delete cascade']) assert.ok(sql.includes(marker),marker);
 });
+test('price alert parsing rejects malformed or private watch data',async()=>{
+  const {readAlerts,readWatches}=await import('../mobile/src/growthMetrics.js');
+  assert.deepEqual(readAlerts([{listing_id:id,title:'Test',previous_price:100,current_price:80},{listing_id:id,title:'Invalid',previous_price:80,current_price:100}]),[{listing_id:id,title:'Test',previous_price:100,current_price:80}]);
+  assert.deepEqual(readWatches([{listing_id:id,title:'Private title',available:false},{listing_id:id,title:null,available:false}]),[{listing_id:id,title:null,available:false}]);
+});
+test('hosted rollback test runs exact candidate and contains no commit',()=>{
+  const scenario=fs.readFileSync(new URL('../database-candidates/growth-rollback-test.sql',import.meta.url),'utf8');
+  assert.ok(scenario.startsWith(sql.trimEnd().slice(0,-'commit;'.length)));
+  assert.doesNotMatch(scenario,/^\s*commit\s*;/im);
+  assert.match(scenario,/rollback;\s*select 'rollback-only scenario passed'/);
+});
+test('rating moderation route requires a live session, flag and private RPC',()=>{
+  const source=fs.readFileSync(new URL('../mobile/src/app/rating-review.jsx',import.meta.url),'utf8');
+  assert.match(source,/!metricsEnabled \|\| !session/);
+  assert.match(source,/createRulesAcceptanceClient\(token\)/);
+  assert.match(source,/p_action:'moderate_queue'/);
+  assert.match(source,/p_action:'moderate_rating'/);
+  assert.match(source,/Alert\.alert/);
+  assert.match(source,/generation.current\+\+;pending.current=false;setRows\(\[\]\);setAllowed\(false\)/);
+});
