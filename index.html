@@ -161,7 +161,7 @@ var TXT={
   welcome:'Welcome to Banana, {n}!',profSaved:'Profile saved',
   marketplaceRules:'Accept the Marketplace rules to post or message. Use accurate information and photos you can share. Scams, counterfeit or stolen goods, weapons, illegal drugs, sexual content, threats, harassment and sharing private information without permission are prohibited. Report abuse from a listing or conversation.',
   legalAgeBackendConfirm:'Confirm that you are at least 18 and legally able to accept the current Terms where you live. A higher age or added consent may apply under local law. This is a self-attestation; age is not independently verified. The Terms and Privacy Notice apply.',
-  listingPending:'Listing submitted for review',item:'Item',back:'Back',messageSeller:'Message seller',removeListing:'Remove my listing',removed:'Listing removed',
+  listingUnavailable:'This listing is unavailable.',listingPending:'Listing submitted for review',item:'Item',back:'Back',messageSeller:'Message seller',removeListing:'Remove my listing',removed:'Listing removed',
   sellerIn:'Seller in {c}',noDesc:'No description.',sellerFallback:'Seller',buyerFallback:'Buyer',removedListing:'Removed listing',archivedChat:'This listing was removed. You can still read the conversation.',
   chatHello:'Say hello to {n}. Tap a message to start.',q1:'Is this still available?',q2:'Can you do {p}?',q3:'Where can we meet?',
   sample:'Sample listing. Replies are automatic.',writeMsg:'Write a message',send:'Send',msgLbl:'Message',you:'You: ',msgFail:'Message not sent. Try again.',
@@ -199,7 +199,7 @@ var TXT={
   needPost:'Samee akoon si aad alaab u soo dhigto.',needMsg:'Samee akoon si aad ula hadasho iibiyayaasha.',
   welcome:'Soo dhawaaw Banana, {n}!',profSaved:'Bogga waa la keydiyay',
   marketplaceRules:'Aqbal xeerarka suuqa si aad wax u soo geliso ama farriin u dirto. Isticmaal xog sax ah iyo sawirro aad xaq u leedahay. Waa mamnuuc khiyaanada, alaab been abuur ah ama la xaday, hubka, daroogada sharci darrada ah, waxyaabaha galmada, hanjabaadda, dhibaataynta iyo faafinta xog gaar ah oggolaansho la’aan.',
-  listingPending:'Alaabta waxaa loo diray dib-u-eegis',item:'Alaabta',back:'Dib',messageSeller:'Fariin u dir iibiyaha',removeListing:'Ka saar alaabtayda',removed:'Alaabta waa laga saaray',
+  listingUnavailable:'Alaabtan lama heli karo.',listingPending:'Alaabta waxaa loo diray dib-u-eegis',item:'Alaabta',back:'Dib',messageSeller:'Fariin u dir iibiyaha',removeListing:'Ka saar alaabtayda',removed:'Alaabta waa laga saaray',
   sellerIn:'Iibiye ku yaal {c}',noDesc:'Faahfaahin ma jirto.',sellerFallback:'Iibiye',buyerFallback:'Iibsade',removedListing:'Xayeysiis la saaray',archivedChat:'Xayeysiiskan waa la saaray. Weli waad akhrin kartaa wada hadalka.',
   chatHello:'U salaan {n}. Taabo fariin si aad u bilowdo.',q1:'Weli ma diyaar baa?',q2:'Ma ka dhigi kartaa {p}?',q3:'Xaggee isla kulmi karnaa?',
   sample:'Alaab tijaabo ah. Jawaabuhu waa kuwo toos ah.',writeMsg:'Qor fariin',send:'Dir',msgLbl:'Fariin',you:'Adiga: ',msgFail:'Fariinta lama dirin. Mar kale isku day.',
@@ -266,7 +266,7 @@ function isMine(l){return !!UID&&l.sellerId===UID}
 var toastT=null;
 function toast(m){var b=document.getElementById('toastBox');b.innerHTML='<div class="toast">'+esc(m)+'</div>';clearTimeout(toastT);toastT=setTimeout(function(){b.innerHTML=''},2600)}
 function go(v,extra){
-  if(v!=='auth'&&(location.hash==='#sign-in'||location.hash==='#create-account')){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+  if((v!=='auth'&&(location.hash==='#sign-in'||location.hash==='#create-account'))||(location.hash.indexOf('#listing=')===0&&(v!=='detail'||(extra&&extra.sel&&location.hash!=='#listing='+extra.sel)))){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
   S.view=v;if(extra)for(var k in extra)S[k]=extra[k];
   if(v!=='chat'){stopMsgs();S.activeChat=null;S.msgs=[]}
   render();window.scrollTo(0,0);
@@ -685,7 +685,26 @@ function setAuthMode(mode){
   try{var hh=mode==='up'?'#create-account':'#sign-in';if(location.hash!==hh)history.replaceState(null,'',hh)}catch(e){}
 }
 /* Backup route: if a tap ever fails to reach the click handler, the link still changes the web address and this takes over. */
+var sharedRouteGeneration=0;
+async function openSharedListing(hash){
+  var version=++sharedRouteGeneration;
+  var match=/^#listing=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(hash);
+  if(!match||!SB||!S.ready)return;
+  try{
+    // Always re-check current public visibility; never trust the URL or a cached card.
+    var result=await SB.from('listings').select('id,title,description,price,city,category,seller_id,created_at,sold')
+      .eq('id',match[1]).eq('banana_published',true).eq('banana_review_state','approved').eq('hidden',false).maybeSingle();
+    if(version!==sharedRouteGeneration||location.hash!==hash)return;
+    if(result.error||!result.data){toast(t('listingUnavailable'));return}
+    var r=result.data;
+    S.listings=S.listings.filter(function(i){return i.id!==r.id});
+    S.listings.push({id:r.id,title:r.title,desc:r.description||'',price:Number(r.price),city:r.city,cat:r.category,sellerId:r.seller_id,ts:Date.parse(r.created_at),sold:!!r.sold,thumb:null});
+    go('detail',{sel:r.id});
+  }catch(e){if(version===sharedRouteGeneration&&location.hash===hash)toast(t('listingUnavailable'))}
+}
 function routeHash(){
+  if(location.hash.indexOf('#listing=')===0){void openSharedListing(location.hash);return}
+  sharedRouteGeneration++;
   if(USER)return;
   if(location.hash==='#create-account')setAuthMode('up');
   else if(location.hash==='#sign-in')setAuthMode('in');
@@ -973,6 +992,7 @@ render();routeHash();
     S.ready=true;
     if(USER&&!isReg()&&!S.welcomed){S.welcomed=true;S.view='welcome'}
     render();
+    if(location.hash.indexOf('#listing=')===0)routeHash();
     var reloadInbox=debounce(function(){
       loadChats().then(function(){
         var chat=S.activeChat;
