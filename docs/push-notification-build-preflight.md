@@ -15,3 +15,8 @@ References:
 - https://docs.expo.dev/push-notifications/sending-notifications/
 - https://supabase.com/docs/guides/functions/auth-headers
 - https://developer.apple.com/documentation/technotes/tn3184-adding-data-collection-details-to-your-privacy-manifest
+
+
+## Disabled staging deployment and iPhone credential review — 2026-12-31
+
+Banana-Test Edge Function banana-staging-push v1 deployed with verify_jwt=true and the separate index-disabled.ts entrypoint, hardcoded to report delivery disabled regardless of runtime flag. Retrieved deployed code verified this guard. No secrets configured, no scheduled invocation, no sends, no enrolled devices or outbox events. The normal sender entrypoint remains a candidate requiring separate approval to deploy. Expo staging bundle credentials show valid distribution certificate and provisioning profile, but no push key. Apple staging profile lists In-App Purchase and Sign In with Apple, not Push Notifications. Need owner approval for staging-only Apple Push Notifications capability, APNs key configuration and refreshed staging provisioning profile; existing production credentials untouched. Expo billing showed included build credits already exceeded, so owner approval of incremental cost is required before running one private iPhone build. No build started.
