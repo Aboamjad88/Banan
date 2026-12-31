@@ -34,8 +34,8 @@ test('malformed email addresses are stopped without rejecting ordinary plus-addr
 
 test('password bounds apply to creation and recovery, not existing sign-in', () => {
   for (const action of ['signUp', 'changePassword']) {
-    assert.equal(validateAccountInput(action, 'test@example.com', 'a'.repeat(11)), 'Use at least 12 characters for your password.');
-    assert.equal(validateAccountInput(action, 'test@example.com', 'a'.repeat(12)), '');
+    assert.equal(validateAccountInput(action, 'test@example.com', 'a'.repeat(5)), 'Use at least 6 characters for your password.');
+    assert.equal(validateAccountInput(action, 'test@example.com', 'a'.repeat(6)), '');
     assert.equal(validateAccountInput(action, 'test@example.com', 'a'.repeat(72)), '');
     assert.equal(validateAccountInput(action, 'test@example.com', 'a'.repeat(73)), 'Your password is too long. Use fewer characters.');
     assert.equal(validateAccountInput(action, 'test@example.com', 'é'.repeat(36)), '');
@@ -144,4 +144,28 @@ test('native callback selects the correct concurrent PKCE flow and rejects inval
   assert.match(screen,/emailLinkFlowOptions\(parsed\.queryParams\?\.sb_flow_id\)/);
   assert.match(screen,/exchangeCodeForSession\(code, flowOptions\)/);
   assert.match(screen,/flowOptions === null/);
+});
+
+test('welcome separates registration, login and phone choices without weakening the phone rollout gate', () => {
+  assert.match(screen, /useState\('welcome'\)/);
+  assert.match(screen, /mode === 'welcome' && !changing/);
+  assert.match(screen, /phoneAvailable && <Button variant="primary" title=\{t\("Continue with phone number"\)\}/);
+  assert.match(screen, /mode === 'phoneChoose' && phoneAvailable && !phoneMode/);
+  assert.match(screen, /chooseAccess\('signUp'\)/);
+  assert.match(screen, /chooseAccess\('signIn'\)/);
+  assert.match(screen, /phoneAvailable && phoneMode && !changing/);
+  assert.equal(PASSWORD_HINT, 'Use at least 6 characters. A longer password is safer.');
+  assert.ok(somali['Continue with phone number']);
+  assert.ok(somali['Back to welcome']);
+  assert.ok(somali['Send SMS code']);
+});
+
+test('six-character password reaches hosted signup and recovery APIs while five is blocked', async () => {
+  const signup=handler({password:'six123'}); await signup.authenticate('signUp');
+  assert.equal(signup.calls[0][0],'signUp'); assert.equal(signup.calls[0][1].password,'six123');
+  const recovery=handler({password:'six123'}); await recovery.authenticate('changePassword');
+  assert.deepEqual(recovery.calls,[['updateUser',{password:'six123'}]]);
+  for (const action of ['signUp','changePassword']) {
+    const h=handler({password:'five1'}); await h.authenticate(action); assert.equal(h.calls.length,0);
+  }
 });
