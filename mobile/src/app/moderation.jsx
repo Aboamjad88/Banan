@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl } from '../backend';
 import { signListingPhotos } from '../listingApi';
-import { mergeModerationItems, moderationAction, moderationPage, moderationResult, moderationScreeningText, photoScreeningText, aiTestSummary } from '../moderationApi';
+import { mergeModerationItems, moderationAction, moderationPage, moderationResult, moderationScreeningText, photoScreeningText, aiTestSummary, reviewPriority } from '../moderationApi';
 import { useSession } from '../useSession';
 
 /** @typedef {import('../moderationApi').Queue} Queue */
@@ -124,7 +124,7 @@ function ModerationQueue() {
     const prompts = {
       remove: 'Remove this listing and queue its photos for cleanup?',
       complete: 'Confirm account deletion and all required data cleanup are complete.',
-      approve: 'Approve this listing?',
+      approve: 'Approve only after you have personally reviewed the details and all photos. Continue?',
       decline: 'Decline this listing?',
     };
     const run = async () => {
@@ -191,6 +191,7 @@ function ModerationQueue() {
       <Button title={t("Refresh")} onPress={() => { clear(); setNotice(''); setRequest(value => value + 1); }} disabled={busy} />
     </View>
     {testSummary ? <Text style={styles.screening}>{testSummary}</Text> : null}
+    {allowed && queue === 'new' ? <Text>Priority flags are ordered within each loaded page. Every listing needs manual review.</Text> : null}
     {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
     {notice ? <Text accessibilityRole="alert">{t(notice)}</Text> : null}
     {busy && <ActivityIndicator accessibilityLabel="Loading moderation" />}
@@ -219,6 +220,7 @@ function ModerationCard({ item, queue, busy, onAction }) {
   const [loaded, setLoaded] = useState(/** @type {number[]} */ ([]));
   const [failed, setFailed] = useState(false);
   const approvalAllowed = useRef(false);
+  const priority = reviewPriority(item);
   const canApprove = item.photos.length >= 1 && item.photos.length <= 4 &&
     item.photos.every(Boolean) && loaded.length === item.photos.length && !failed;
   useEffect(() => {
@@ -241,6 +243,7 @@ function ModerationCard({ item, queue, busy, onAction }) {
       <Text>{item.city} · {item.category} · ${item.price}</Text>
       <Text style={styles.screening}>{moderationScreeningText(item.moderation_flags)}</Text>
       <Text style={styles.screening}>{photoScreeningText(item.photo_integrity_flags)}</Text>
+      <Text style={[styles.priority, priority.rank === 3 ? styles.prioritySerious : priority.rank > 0 ? styles.priorityCaution : null]}>{priority.label}</Text>
       {item.description ? <Text>{item.description}</Text> : null}
       {item.photos.map((uri, index) => uri ? <Image key={index} source={{ uri }} style={styles.photo}
         accessibilityLabel={'Listing photo ' + (index + 1)}
@@ -266,5 +269,8 @@ const styles = StyleSheet.create({
   heading: { fontWeight: '700', fontSize: 18 },
   card: { padding: 12, gap: 8, marginBottom: 12, borderRadius: 10, backgroundColor: 'white' },
   screening: { fontSize: 14, fontWeight: '600', color: '#694C0C', backgroundColor: '#FFF5D4', padding: 8, borderRadius: 8 },
+  priority: { padding: 8, borderRadius: 8, backgroundColor: '#edf2ec', color: '#24442a', fontWeight: '700' },
+  prioritySerious: { backgroundColor: '#ffe5e1', color: '#85251d' },
+  priorityCaution: { backgroundColor: '#fff0cd', color: '#694c0c' },
   photo: { width: '100%', height: 180, resizeMode: 'contain' },
 });

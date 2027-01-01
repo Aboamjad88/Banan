@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult, moderationFlagLabels, moderationScreeningText, photoFlagLabels, photoScreeningText, aiTestSummary } from '../mobile/src/moderationApi.js';
+import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult, moderationFlagLabels, moderationScreeningText, photoFlagLabels, photoScreeningText, aiTestSummary, reviewPriority, compareReviewPriority } from '../mobile/src/moderationApi.js';
 
 function clientWith(data, error = null) {
   const calls = [];
@@ -155,3 +155,34 @@ test('photo alerts prioritize the current page without changing the last server 
 test('Somali fallback flag and missing AI screen never imply clearance',()=>{assert.deepEqual(moderationFlagLabels(['possible_harmful_language']),['Possible harmful language (review)']);assert.match(moderationScreeningText(['possible_harmful_language']),/Possible harmful language.*not confirmed violations.*Manual review required/);assert.match(moderationScreeningText([]),/AI text screening is off.*Manual review required/);});
 
 test('historical fictional benchmark restricted to exact staging backend and authorized UI',async()=>{assert.match(aiTestSummary('https://cfusfmmlvifkfjymhexo.supabase.co'),/Fictional AI connection test completed.*AI screening of actual listings is off.*Manual review required/);for(const url of [null,undefined,'https://production.supabase.co','https://cfusfmmlvifkfjymhexo.supabase.co.evil.invalid'])assert.equal(aiTestSummary(url),null);const src=await readFile(new URL('../mobile/src/app/moderation.jsx',import.meta.url),'utf8');assert.match(src,/allowed \? aiTestSummary\(backendUrl\) : null/);});
+
+test('priority review distinguishes serious risk, other flags, missing checks and manual review',()=>{
+ const complete=(flags=[],photos=[])=>({moderation_flags:flags,photo_integrity_flags:photos});
+ const safe=complete(), unavailable={photo_integrity_flags:[]};
+ const other=complete(['external_link','possible_duplicate','high_posting_frequency']);
+ const serious=complete(['possible_harmful_language']);
+ const photoAlert=complete([],['photo_unavailable']);
+ const order=[safe,unavailable,other,serious,photoAlert].sort(compareReviewPriority);
+ assert.deepEqual(order,[serious,other,photoAlert,unavailable,safe]);
+ assert.match(reviewPriority(serious).label,/Priority review.*possible serious risk/);
+ assert.match(reviewPriority({...serious,photo_integrity_flags:null}).label,/Some checks unavailable/);
+ assert.match(reviewPriority(unavailable).label,/Screening incomplete/);
+ assert.match(reviewPriority(safe).label,/Manual review/);
+ assert.equal(reviewPriority({moderation_flags:['constructor'],photo_integrity_flags:[]}).rank,1);
+});
+test('serious risk outranks many minor flags and preserves server cursor, without review writes',async()=>{
+ const rows=Array.from({length:moderationPageSize},(_,i)=>({...row(i),item:{id:String(i),moderation_flags:[],photo_integrity_flags:[]}}));
+ rows[1].item.moderation_flags=['external_link','possible_duplicate','high_posting_frequency'];
+ rows[19].item.moderation_flags=['possible_harmful_language'];
+ const client=clientWith(rows); const result=await moderationPage(client,'new');
+ assert.deepEqual(result.items.slice(0,2).map(x=>x.id),['19','1']);
+ assert.equal(result.cursor.id,'19');
+ assert.equal(client.calls.length,1);assert.equal(client.calls[0].name,'banana_admin_queue');
+});
+test('native priority is displayed, but human confirmation and photo loading remain necessary',async()=>{
+ const source=await readFile(new URL('../mobile/src/app/moderation.jsx',import.meta.url),'utf8');
+ assert.match(source,/reviewPriority\(item\)/);
+ assert.match(source,/personally reviewed the details and all photos/);
+ assert.match(source,/button\('approve', 'Approve', !canApprove\)/);
+ assert.match(source,/Every listing needs manual review/);
+});

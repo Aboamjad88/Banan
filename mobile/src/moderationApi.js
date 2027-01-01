@@ -72,6 +72,28 @@ export function photoScreeningText(value) {
   return 'Photo file review: '+labels.join(' · ')+'.'+visual;
 }
 
+/** @param {ModerationItem} item */
+export function reviewPriority(item) {
+  const text = moderationFlagLabels(item.moderation_flags);
+  const photos = photoFlagLabels(item.photo_integrity_flags);
+  const count = (text?.length ?? 0) + (photos?.length ?? 0);
+  const incomplete = text === null || photos === null;
+  const serious = text !== null && Array.isArray(item.moderation_flags) &&
+    item.moderation_flags.some(code => ['possible_harmful_language','restricted_product_terms','credential_request'].includes(code));
+  const rank = serious ? 3 : count ? 2 : incomplete ? 1 : 0;
+  const label = rank === 3 ? 'Priority review — possible serious risk'
+    : rank === 2 ? 'Review first — possible risk'
+    : rank === 1 ? 'Screening incomplete — review carefully'
+    : 'Manual review — no known rule flags';
+  return { rank, count, label: label + (incomplete && rank >= 2 ? '. Some checks unavailable.' : '.') };
+}
+
+/** @param {ModerationItem} a @param {ModerationItem} b */
+export function compareReviewPriority(a,b) {
+  const left=reviewPriority(a),right=reviewPriority(b);
+  return right.rank-left.rank || right.count-left.count;
+}
+
 /** @param {unknown} value */
 function validId(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= 128 && /^[A-Za-z0-9_-]+$/.test(value);
@@ -99,9 +121,7 @@ export async function moderationPage(client, queue, reviewed = false, cursor = n
   const last = data.at(-1);
   const items = /** @type {ModerationItem[]} */ (data.map(row => row.item));
   // Prioritize within the loaded page, never change the server pagination cursor.
-  if (queue === 'new') items.sort((a, b) =>
-    ((moderationFlagLabels(b.moderation_flags)?.length ?? 0) + (photoFlagLabels(b.photo_integrity_flags)?.length ?? 0)) -
-    ((moderationFlagLabels(a.moderation_flags)?.length ?? 0) + (photoFlagLabels(a.photo_integrity_flags)?.length ?? 0)));
+  if (queue === 'new') items.sort(compareReviewPriority);
   return {
     items,
     cursor: data.length === moderationPageSize && last ? { at: last.cursor_at, id: last.cursor_id } : null,

@@ -470,3 +470,49 @@ test('web photo checks show file warnings and retain manual visual review', asyn
 });
 
 test('staging benchmark is explicitly historical and not a live listing clearance',()=>{assert.match(html,/Fictional AI connection test completed.*AI screening of actual listings is off.*Manual review required/);});
+
+test('web priority sorting never equates unflagged or incomplete listings with approval', async()=>{
+ const selectors=['#signin','#signout','#status','#queues','#history','#reports','#reload','#actionNotice','#more','#aiTestStatus'];
+ const ui=new Map(selectors.map(id=>[id,element()]));
+ const data=[
+  {id:'0',title:'Manual',paths:[],revision:1,moderation_flags:[],photo_integrity_flags:[]},
+  {id:'1',title:'Incomplete',paths:[],revision:1,photo_integrity_flags:[]},
+  {id:'2',title:'Other',paths:[],revision:1,moderation_flags:['external_link','possible_duplicate','high_posting_frequency'],photo_integrity_flags:[]},
+  {id:'3',title:'Serious',paths:[],revision:1,moderation_flags:['possible_harmful_language'],photo_integrity_flags:[]},
+  {id:'4',title:'Photo',paths:[],revision:1,moderation_flags:[],photo_integrity_flags:['photo_unavailable']}
+ ];
+ const calls=[];
+ const client={auth:{async getSession(){return {data:{session:{user:{id:'moderator'}}}};},onAuthStateChange(){}},
+ async rpc(name,args){calls.push(name);return {data:page(args.p_queue==='new'?data:[])};}};
+ runInNewContext(script,{document:{querySelector:id=>ui.get(id),createElement:tag=>({...element(),tag})},URL,
+ window:{BANANA_ADMIN_CONFIG:config,supabase:{createClient:()=>client}},setTimeout});
+ await flush();ui.get('#queues').onclick({target:{closest:()=>({dataset:{queue:'new'}})}});await flush();
+ const cards=ui.get('#reports').children;assert.deepEqual(cards.map(x=>x.children[0].textContent),['Serious','Other','Photo','Incomplete','Manual']);
+ const priority=card=>card.children.find(el=>el.className==='priority').textContent;
+ assert.match(priority(cards[0]),/Priority review.*possible serious risk/);
+ assert.match(priority(cards[3]),/Screening incomplete/);
+ assert.match(priority(cards[4]),/Manual review/);
+ assert.match(ui.get('#status').textContent,/1 priority.*2 other flags.*1 incomplete.*1 manual.*Every listing needs manual review/);
+ assert.equal(cards.every(c=>c.children.find(el=>el.textContent==='Approve').disabled),true);
+ assert.ok(calls.every(name=>name==='banana_admin_queue'));
+});
+test('web approval requires an explicit confirmation and rechecks loaded photos',async()=>{
+ const selectors=['#signin','#signout','#status','#queues','#history','#reports','#reload','#actionNotice','#more','#aiTestStatus'];
+ const ui=new Map(selectors.map(id=>[id,element()]));
+ let accept=false,confirmCount=0,writeCount=0,failDuringConfirm=false,photo=null;
+ const item={id:'listing',title:'Fictional item',paths:['fixture.jpg'],revision:1,moderation_flags:['possible_harmful_language'],photo_integrity_flags:[]};
+ const client={auth:{async getSession(){return {data:{session:{user:{id:'moderator'}}}};},onAuthStateChange(){}},
+ async rpc(name,args){if(name==='banana_admin_queue')return {data:page(args.p_queue==='new' ? [item] : [])};
+ assert.equal(name,'banana_review_listing');assert.equal(args.p_approve,true);writeCount++;return {data:true};},
+ storage:{from(){return {async createSignedUrls(paths){return {data:paths.map(path=>({path,signedUrl:config.url+'/storage/v1/object/sign/photos/'+path+'?token=abc'}))};}};}}};
+ runInNewContext(script,{document:{querySelector:id=>ui.get(id),createElement:tag=>({...element(),tag,dataset:{},querySelector(){return null;}})},URL,
+ window:{BANANA_ADMIN_CONFIG:config,supabase:{createClient:()=>client},confirm(message){confirmCount++;assert.match(message,/personally reviewed/);if(failDuringConfirm)photo.onerror();return accept;}},setTimeout});
+ await flush();ui.get('#queues').onclick({target:{closest:()=>({dataset:{queue:'new'}})}});await flush();
+ let card=ui.get('#reports').children[0];photo=card.children.find(n=>n.tag==='img');let approve=card.children.find(n=>n.textContent==='Approve');
+ await approve.onclick();assert.equal(confirmCount,0);assert.equal(writeCount,0);
+ photo.onload();await approve.onclick();assert.equal(confirmCount,1);assert.equal(writeCount,0);
+ accept=true;failDuringConfirm=true;await approve.onclick();assert.equal(confirmCount,2);assert.equal(writeCount,0);
+ failDuringConfirm=false;ui.get('#reload').onclick();await flush();
+ card=ui.get('#reports').children[0];photo=card.children.find(n=>n.tag==='img');approve=card.children.find(n=>n.textContent==='Approve');
+ photo.onload();await approve.onclick();assert.equal(confirmCount,3);assert.equal(writeCount,1);
+});

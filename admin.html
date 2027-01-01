@@ -10,6 +10,9 @@
     article { background: white; padding: 1rem; margin: 1rem 0; border: 1px solid #dfd2a5; border-radius: .6rem; overflow-wrap: anywhere; }
     button { cursor: pointer; }
     .screening { background: #fff5d4; color: #694c0c; font-weight: 600; padding: .65rem; border-radius: .45rem; }
+    .priority { font-weight: 700; padding: .65rem; border-radius: .45rem; background: #edf2ec; color: #24442a; }
+    .priority[data-rank='3'] { background: #ffe5e1; color: #85251d; }
+    .priority[data-rank='2'], .priority[data-rank='1'] { background: #fff0cd; color: #694c0c; }
     article img { display: inline-block; width: min(100%, 14rem); max-height: 14rem; object-fit: contain; }
   </style>
 </head>
@@ -121,6 +124,27 @@
         return 'Photo file review: '+labels.join(' · ')+'.'+visual;
       }
       
+      function reviewPriority(item) {
+        const text = moderationFlagLabels(item.moderation_flags);
+        const photos = photoFlagLabels(item.photo_integrity_flags);
+        const count = (text?.length ?? 0) + (photos?.length ?? 0);
+        const incomplete = text === null || photos === null;
+        const serious = text !== null && Array.isArray(item.moderation_flags) &&
+          item.moderation_flags.some(code => ['possible_harmful_language','restricted_product_terms','credential_request'].includes(code));
+        const rank = serious ? 3 : count ? 2 : incomplete ? 1 : 0;
+        const label = rank === 3 ? 'Priority review — possible serious risk'
+          : rank === 2 ? 'Review first — possible risk'
+          : rank === 1 ? 'Screening incomplete — review carefully'
+          : 'Manual review — no known rule flags';
+        return { rank, count, label: label + (incomplete && rank >= 2 ? '. Some checks unavailable.' : '.') };
+      }
+
+      function compareReviewPriority(a,b) {
+        const left=reviewPriority(a),right=reviewPriority(b);
+        return right.rank-left.rank || right.count-left.count;
+      }
+
+
       async function refresh(append = false) {
         if (signingOut || document.hidden) return;
         if (append && (loadingMore || !cursor)) return;
@@ -176,9 +200,7 @@
         }
         const last = rows.at(-1);
         // Prioritize the current page but retain the server's original cursor.
-        if (queue === 'new') data.sort((a, b) =>
-          ((moderationFlagLabels(b.moderation_flags)?.length ?? 0) + (photoFlagLabels(b.photo_integrity_flags)?.length ?? 0)) -
-          ((moderationFlagLabels(a.moderation_flags)?.length ?? 0) + (photoFlagLabels(a.photo_integrity_flags)?.length ?? 0)));
+        if (queue === 'new') data.sort(compareReviewPriority);
         cursor = rows.length === 50 && last ? { at: last.cursor_at, id: last.cursor_id } : null;
         more.hidden = !cursor;
         queues.hidden = false;
@@ -197,6 +219,14 @@
         };
         reports.setAttribute('aria-label', headings[queue]);
         if (!append || data.length) status.textContent = data.length ? headings[queue] : 'No ' + headings[queue].toLowerCase() + '.';
+
+        if (queue === 'new' && data.length) {
+          const urgent = data.filter(row => reviewPriority(row).rank === 3).length;
+          const flagged = data.filter(row => reviewPriority(row).rank === 2).length;
+          const incomplete = data.filter(row => reviewPriority(row).rank === 1).length;
+          const manual = data.length-urgent-flagged-incomplete;
+          status.textContent = 'Latest loaded page: ' + urgent + ' priority · ' + flagged + ' other flags · ' + incomplete + ' incomplete · ' + manual + ' manual. Every listing needs manual review. More pages may contain risks.';
+        }
 
         const photoUrls = new Map();
         if (queue === 'new') {
@@ -230,6 +260,7 @@
           button.onclick = async () => {
             if (reviewing || version !== refreshVersion || !canRun()) return;
             if (confirmText && !window.confirm(confirmText)) return;
+            if (reviewing || version !== refreshVersion || !canRun()) return;
             reviewing = true;
             button.disabled = true;
             try {
@@ -298,6 +329,12 @@
             photoScreening.className = 'screening';
             photoScreening.textContent = photoScreeningText(row.photo_integrity_flags);
             card.append(photoScreening);
+            const priority = document.createElement('p');
+            const review = reviewPriority(row);
+            priority.className = 'priority';
+            priority.setAttribute('data-rank',String(review.rank));
+            priority.textContent = review.label;
+            card.append(priority);
             const allPhotosAvailable = row.paths.length > 0 && row.paths.every(path => photoUrls.has(path));
             const loadedPhotos = new Set();
             let photoLoadFailed = false;
@@ -326,11 +363,13 @@
             }
             if (!allPhotosAvailable) addText(card, 'p', 'Refresh the queue to review the missing photos.');
             const approve = action(card, 'Approve', 'banana_review_listing',
-              { p_id: row.id, p_revision: row.revision, p_approve: true }, null,
+              { p_id: row.id, p_revision: row.revision, p_approve: true },
+              'Approve only after you have personally reviewed the details and all photos. Continue?',
               value => value ? 'Listing approved.' : 'The listing changed or was already reviewed.', canApprove);
             approve.disabled = true;
             action(card, 'Decline', 'banana_review_listing',
-              { p_id: row.id, p_revision: row.revision, p_approve: false }, null,
+              { p_id: row.id, p_revision: row.revision, p_approve: false },
+              'Decline this listing after manual review?',
               value => value ? 'Listing declined.' : 'The listing changed or was already reviewed.');
           } else if (queue === 'messages') {
             addText(card, 'h2', 'Reported message');
