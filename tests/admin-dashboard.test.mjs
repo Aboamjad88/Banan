@@ -21,7 +21,7 @@ const config = { url: 'https://cfusfmmlvifkfjymhexo.supabase.co', anonKey: 'sb_p
 const page = items => items.map((item, index) => ({ item, cursor_at: '2026-12-01T00:00:00Z', cursor_id: String(index) }));
 
 test('a failed queue can be retried, and moderator controls disappear on a permission error', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const responses = [
     { error: { code: '503' } },
@@ -42,20 +42,23 @@ test('a failed queue can be retried, and moderator controls disappear on a permi
   });
   await flush();
   assert.equal(ui.get('#reload').hidden, false);
+  assert.equal(ui.get('#aiTestStatus').hidden, true);
   ui.get('#reload').onclick();
   await flush();
   assert.equal(ui.get('#reports').children.length, 1);
   assert.equal(ui.get('#queues').hidden, false);
+  assert.equal(ui.get('#aiTestStatus').hidden, false);
   ui.get('#reload').onclick();
   await flush();
   assert.equal(ui.get('#reports').children.length, 0);
   assert.equal(ui.get('#queues').hidden, true);
   assert.equal(ui.get('#reload').hidden, true);
   assert.equal(ui.get('#status').textContent, 'Moderator access required.');
+  assert.equal(ui.get('#aiTestStatus').hidden, true);
 });
 
 test('the moderator can review signed photos and cannot approve when one is unavailable', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const client = {
     auth: {
@@ -97,7 +100,7 @@ test('the moderator can review signed photos and cannot approve when one is unav
 });
 
 test('approval requires every signed image to load successfully', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const client = {
     auth: {
@@ -146,7 +149,7 @@ test('approval requires every signed image to load successfully', async () => {
 });
 
 test('signed-out visitors cannot see moderation controls or load queues', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus'];
   const ui = new Map(selectors.map(id => [id, element()]));
   let calls = 0;
   const client = {
@@ -172,7 +175,7 @@ test('signed-out visitors cannot see moderation controls or load queues', async 
 });
 
 test('loading another page keeps existing cards and uses the returned cursor', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const calls = [];
   const client = {
@@ -220,7 +223,7 @@ test('admin preview refuses production or missing configuration before creating 
 
 test('moderator sessions are not persisted or imported from URL fragments', async () => {
   let options;
-  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus']
     .map(id => [id, element()]));
   runInNewContext(script, {
     document: { querySelector: id => ui.get(id), createElement: element },
@@ -239,7 +242,7 @@ test('moderator sessions are not persisted or imported from URL fragments', asyn
 });
 
 test('sign-out immediately hides moderator data and blocks stale responses until retry succeeds', async () => {
-  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus']
     .map(id => [id, element()]));
   let session = { user: { id: 'moderator' } };
   let resolveQueue, resolveSignout, authChange;
@@ -287,7 +290,7 @@ test('sign-out immediately hides moderator data and blocks stale responses until
 });
 
 test('a revoked moderator loses visible reports when an action is denied', async () => {
-  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus']
     .map(id => [id, element()]));
   const client = {
     auth: { async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; }, onAuthStateChange() {} },
@@ -312,7 +315,7 @@ test('a revoked moderator loses visible reports when an action is denied', async
 });
 
 test('already closed message reports are not presented as newly closed', async () => {
-  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus']
     .map(id => [id, element()]));
   const client = {
     auth: { async getSession() { return { data: { session: { user: { id: 'moderator' } } } }; }, onAuthStateChange() {} },
@@ -333,7 +336,7 @@ test('already closed message reports are not presented as newly closed', async (
 });
 
 test('hiding the admin tab clears reports and discards an in-flight queue', async () => {
-  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus']
     .map(id => [id, element()]));
   let visibilityChanged;
   let release;
@@ -376,7 +379,7 @@ test('hiding the admin tab clears reports and discards an in-flight queue', asyn
 });
 
 test('an obsolete pagination response cannot unlock a newer request', async () => {
-  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more']
+  const ui = new Map(['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus']
     .map(id => [id, element()]));
   let calls = 0;
   let oldPage, newPage;
@@ -417,12 +420,12 @@ test('an obsolete pagination response cannot unlock a newer request', async () =
 });
 
 test('web moderator shows safe reason labels and prioritizes only the current page', async () => {
-  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more', '#aiTestStatus'];
   const ui = new Map(selectors.map(id => [id, element()]));
   const data = Array.from({ length: 50 }, (_,i) => ({id:String(i),title:'Listing '+i,paths:[],revision:1}));
   data[0].moderation_flags = [];
   data[48].moderation_flags = ['<script>'];
-  data[49].moderation_flags = ['possible_duplicate','external_link'];
+  data[49].moderation_flags = ['possible_duplicate','external_link','possible_harmful_language'];
   const calls = [];
   const client = {
     auth: {async getSession(){return {data:{session:{user:{id:'moderator'}}}};},onAuthStateChange(){}},
@@ -438,8 +441,8 @@ test('web moderator shows safe reason labels and prioritizes only the current pa
   const cards=ui.get('#reports').children;
   assert.equal(cards[0].children[0].textContent,'Listing 49');
   const text=card=>card.children.find(el=>el.className==='screening').textContent;
-  assert.match(text(cards[0]),/Possible duplicate listing.*External link.*not confirmed violations/);
-  assert.match(text(cards[1]),/No automated text or spam flags.*Review photos/);
+  assert.match(text(cards[0]),/Possible duplicate listing.*External link.*Possible harmful language.*not confirmed violations.*AI text screening is off/);
+  assert.match(text(cards[1]),/No automated text or spam flags.*Review photos.*Manual review required/);
   assert.match(text(cards.find(c=>c.children[0].textContent==='Listing 48')),/unavailable.*Manual review/);
   assert.equal(cards.every(c=>c.children.find(el=>el.textContent==='Approve').disabled),true);
   ui.get('#more').onclick(); await flush();
@@ -447,7 +450,7 @@ test('web moderator shows safe reason labels and prioritizes only the current pa
 });
 
 test('web photo checks show file warnings and retain manual visual review', async () => {
-  const selectors=['#signin','#signout','#status','#queues','#history','#reports','#reload','#actionNotice','#more'];
+  const selectors=['#signin','#signout','#status','#queues','#history','#reports','#reload','#actionNotice','#more','#aiTestStatus'];
   const ui=new Map(selectors.map(id=>[id,element()]));
   const data=[{id:'0',title:'Normal',paths:[],revision:1,photo_integrity_flags:[]},
     {id:'1',title:'Flagged',paths:[],revision:1,photo_integrity_flags:['photo_unavailable']},
@@ -465,3 +468,5 @@ test('web photo checks show file warnings and retain manual visual review', asyn
   assert.match(text(cards[2]),/unavailable.*review the actual photos/);
   assert.equal(cards.every(c=>c.children.find(el=>el.textContent==='Approve').disabled),true);
 });
+
+test('staging benchmark is explicitly historical and not a live listing clearance',()=>{assert.match(html,/Fictional AI connection test completed.*AI screening of actual listings is off.*Manual review required/);});

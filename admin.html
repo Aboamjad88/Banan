@@ -31,6 +31,7 @@
   <button id="reload" type="button" hidden>Refresh queue</button>
   <button id="more" type="button" hidden>Load more</button>
   <p id="status" role="status">Connecting…</p>
+  <p id="aiTestStatus" class="screening" hidden>Fictional AI connection test completed. AI screening of actual listings is off. Manual review required.</p>
   <p id="actionNotice" role="status" hidden></p>
   <section id="reports" aria-label="Open reports"></section>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
@@ -46,6 +47,7 @@
     const reload = document.querySelector('#reload');
     const more = document.querySelector('#more');
     const actionNotice = document.querySelector('#actionNotice');
+    const aiTestStatus = document.querySelector('#aiTestStatus');
 
     async function start() {
       if (!config || config.url !== 'https://cfusfmmlvifkfjymhexo.supabase.co' ||
@@ -79,7 +81,8 @@
         advance_payment_request: 'Possible advance payment request',
         external_link: 'External link',
         possible_duplicate: 'Possible duplicate listing',
-        high_posting_frequency: 'High posting frequency'
+        high_posting_frequency: 'High posting frequency',
+        possible_harmful_language: 'Possible harmful language (review)'
       });
       
       function moderationFlagLabels(value) {
@@ -90,9 +93,10 @@
       
       function moderationScreeningText(value) {
         const labels = moderationFlagLabels(value);
-        if (labels === null) return 'Automated screening unavailable. Manual review required.';
-        if (labels.length === 0) return 'No automated text or spam flags. Review photos and details.';
-        return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.';
+        const note = ' AI text screening is off for this listing. Manual review required.';
+        if (labels === null) return 'Automated screening unavailable. Manual review required.' + note;
+        if (labels.length === 0) return 'No automated text or spam flags. Review photos and details.' + note;
+        return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.' + note;
       }
       
       const photoReasons = Object.freeze({
@@ -161,6 +165,7 @@
         const rows = page.data || [];
         const data = rows.map(row => row.item);
         if (error) {
+          aiTestStatus.hidden = true;
           if (error.code === '42501') {
             clearReports();
             hideModeratorControls();
@@ -177,6 +182,7 @@
         cursor = rows.length === 50 && last ? { at: last.cursor_at, id: last.cursor_id } : null;
         more.hidden = !cursor;
         queues.hidden = false;
+        aiTestStatus.hidden = false;
         reload.hidden = reload.disabled = false;
         for (const button of queues.querySelectorAll('[data-queue]')) {
           button.setAttribute('aria-pressed', String(button.dataset.queue === queue));
@@ -344,6 +350,7 @@
       }
 
       function hideModeratorControls() {
+        aiTestStatus.hidden = true;
         queues.hidden = true;
         history.hidden = true;
         reload.hidden = true;
@@ -356,6 +363,7 @@
       }
 
       function clearReports() {
+        aiTestStatus.hidden = true;
         reports.replaceChildren();
         cursor = null;
         more.hidden = true;

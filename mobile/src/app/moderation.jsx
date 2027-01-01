@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl } from '../backend';
 import { signListingPhotos } from '../listingApi';
-import { mergeModerationItems, moderationAction, moderationPage, moderationResult, moderationScreeningText, photoScreeningText } from '../moderationApi';
+import { mergeModerationItems, moderationAction, moderationPage, moderationResult, moderationScreeningText, photoScreeningText, aiTestSummary } from '../moderationApi';
 import { useSession } from '../useSession';
 
 /** @typedef {import('../moderationApi').Queue} Queue */
@@ -178,6 +178,7 @@ function ModerationQueue() {
     setQueue(next);
   }
 
+  const testSummary = allowed ? aiTestSummary(backendUrl) : null;
   return <View style={styles.screen}>
     <Text style={styles.heading}>{t("Moderator dashboard")}</Text>
     <View style={styles.controls}>
@@ -189,6 +190,7 @@ function ModerationQueue() {
         onPress={() => { clear(); setNotice(''); setReviewed(value => !value); }} />}
       <Button title={t("Refresh")} onPress={() => { clear(); setNotice(''); setRequest(value => value + 1); }} disabled={busy} />
     </View>
+    {testSummary ? <Text style={styles.screening}>{testSummary}</Text> : null}
     {status ? <Text accessibilityRole="alert">{t(status)}</Text> : null}
     {notice ? <Text accessibilityRole="alert">{t(notice)}</Text> : null}
     {busy && <ActivityIndicator accessibilityLabel="Loading moderation" />}

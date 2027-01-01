@@ -15,7 +15,8 @@ const moderationReasons = Object.freeze({
   advance_payment_request: 'Possible advance payment request',
   external_link: 'External link',
   possible_duplicate: 'Possible duplicate listing',
-  high_posting_frequency: 'High posting frequency'
+  high_posting_frequency: 'High posting frequency',
+  possible_harmful_language: 'Possible harmful language (review)'
 });
 
 /** Only trusted, known reason labels are displayed. Missing/malformed results are not a pass.
@@ -31,9 +32,19 @@ export function moderationFlagLabels(value) {
 /** @param {unknown} value */
 export function moderationScreeningText(value) {
   const labels = moderationFlagLabels(value);
-  if (labels === null) return 'Automated screening unavailable. Manual review required.';
-  if (labels.length === 0) return 'No automated text or spam flags. Review photos and details.';
-  return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.';
+  const note = ' AI text screening is off for this listing. Manual review required.';
+  if (labels === null) return 'Automated screening unavailable. Manual review required.' + note;
+  if (labels.length === 0) return 'No automated text or spam flags. Review photos and details.' + note;
+  return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.' + note;
+}
+
+/** Historical fictional test evidence, shown only for the exact staging backend.
+ * @param {unknown} url
+ * @returns {string|null}
+ */
+export function aiTestSummary(url) {
+  if (url !== 'https://cfusfmmlvifkfjymhexo.supabase.co') return null;
+  return 'Fictional AI connection test completed. AI screening of actual listings is off. Manual review required.';
 }
 
 /** @type {Record<string,string>} */

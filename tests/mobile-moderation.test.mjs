@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult, moderationFlagLabels, moderationScreeningText, photoFlagLabels, photoScreeningText } from '../mobile/src/moderationApi.js';
+import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult, moderationFlagLabels, moderationScreeningText, photoFlagLabels, photoScreeningText, aiTestSummary } from '../mobile/src/moderationApi.js';
 
 function clientWith(data, error = null) {
   const calls = [];
@@ -106,7 +106,7 @@ test('overlapping moderation pages update entries without duplicates or older re
 
 test('automated moderation labels are allowlisted and do not falsely signal safety', () => {
   assert.deepEqual(moderationFlagLabels(['external_link','external_link','possible_duplicate']), ['External link','Possible duplicate listing']);
-  for (const value of [null, undefined, 'external_link', ['constructor'], ['__proto__'], ['<script>'], [null], Array(8).fill('external_link')]) {
+  for (const value of [null, undefined, 'external_link', ['constructor'], ['__proto__'], ['<script>'], [null], Array(9).fill('external_link')]) {
     assert.equal(moderationFlagLabels(value), null);
     assert.match(moderationScreeningText(value), /unavailable.*Manual review/);
   }
@@ -151,3 +151,7 @@ test('photo alerts prioritize the current page without changing the last server 
   assert.match(source,/photoScreeningText\(item\.photo_integrity_flags\)/);
   assert.match(source,/button\('approve', 'Approve', !canApprove\)/);
 });
+
+test('Somali fallback flag and missing AI screen never imply clearance',()=>{assert.deepEqual(moderationFlagLabels(['possible_harmful_language']),['Possible harmful language (review)']);assert.match(moderationScreeningText(['possible_harmful_language']),/Possible harmful language.*not confirmed violations.*Manual review required/);assert.match(moderationScreeningText([]),/AI text screening is off.*Manual review required/);});
+
+test('historical fictional benchmark restricted to exact staging backend and authorized UI',async()=>{assert.match(aiTestSummary('https://cfusfmmlvifkfjymhexo.supabase.co'),/Fictional AI connection test completed.*AI screening of actual listings is off.*Manual review required/);for(const url of [null,undefined,'https://production.supabase.co','https://cfusfmmlvifkfjymhexo.supabase.co.evil.invalid'])assert.equal(aiTestSummary(url),null);const src=await readFile(new URL('../mobile/src/app/moderation.jsx',import.meta.url),'utf8');assert.match(src,/allowed \? aiTestSummary\(backendUrl\) : null/);});
