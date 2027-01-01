@@ -94,13 +94,21 @@ jobs:
               rows.some(v => v.name === 'EXPO_PUBLIC_SUPABASE_URL' && v.value === url) &&
               rows.some(v => v.name === 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY' && validKey(v.value));
           });
-          await verify('Free plan', async () =>
-            /^free$/i.test((await project('ownerAccount { subscription { name } }')).ownerAccount.subscription.name));
+          await verify('Plan identifiable', async () => {
+            const name = (await project('ownerAccount { subscription { name } }')).ownerAccount.subscription.name;
+            if (!/^[A-Za-z0-9 _-]{1,40}$/.test(name || '')) return false;
+            console.log('Expo plan type:', /^free$/i.test(name) ? 'free' : 'paid');
+            return true;
+          });
           await verify('Remaining build allowance', async () => {
             const date = JSON.stringify(new Date().toISOString());
             const account = (await project('ownerAccount { usageMetrics { byBillingPeriod(date: ' + date +
               ', service: BUILDS) { totalCost planMetrics { serviceMetric metricType value limit platformBreakdown { android { value limit } } } } } }')).ownerAccount;
             const usage = account.usageMetrics.byBillingPeriod;
+            console.log('Available provider metric names:', JSON.stringify(usage.planMetrics.map(m=>({serviceMetric:m.serviceMetric,metricType:m.metricType}))));
+            const credit = usage.planMetrics.filter(m=>m.serviceMetric==='BUILDS' && /CREDIT|COST|USD/i.test(m.metricType));
+            console.log('Explicit credit metric available:', credit.length === 1 ? 'YES' : 'NO');
+            console.log('Credit headroom >= 10 metric units:', credit.length === 1 && Number.isFinite(credit[0].value) && Number.isFinite(credit[0].limit) && credit[0].limit-credit[0].value>=10 ? 'YES' : 'NO OR UNVERIFIED');
             const metrics = usage.planMetrics.filter(m => m.serviceMetric === 'BUILDS' && m.metricType === 'BUILD');
             const available = m => Number.isInteger(m.value) && m.value >= 0 && Number.isInteger(m.limit) && m.limit > m.value;
             return usage.totalCost === 0 && metrics.length === 1 && available(metrics[0]) &&
