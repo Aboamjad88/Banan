@@ -1,0 +1,69 @@
+name: Banana-Test AI scheduler
+on:
+  push:
+    branches:
+      - development/banana-ai-scheduler-staging-20270101
+    paths:
+      - .github/workflows/banana-ai-moderator-staging.yml
+  schedule:
+    - cron: "17 14,15,16 1 1 *"
+permissions:
+  id-token: write
+concurrency:
+  group: banana-test-ai-scheduler
+  cancel-in-progress: false
+jobs:
+  staging-check:
+    if: github.repository == 'Aboamjad88/Banan' && ((github.event_name == 'push' && github.ref == 'refs/heads/development/banana-ai-scheduler-staging-20270101') || (github.event_name == 'schedule' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request fictional staging check
+        env:
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_REF: ${{ vars.STAGING_SUPABASE_PROJECT_REF }}
+          APPROVED_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+        run: |
+          python - <<'PY'
+          import datetime, hashlib, json, os, sys, urllib.parse, urllib.request
+          now = datetime.datetime.now(datetime.timezone.utc)
+          if now >= datetime.datetime(2027, 1, 1, 17, 0, tzinfo=datetime.timezone.utc):
+              print("Pilot window closed. No request made.")
+              sys.exit(0)
+          url = os.environ.get("STAGING_URL", "").rstrip("/")
+          ref = os.environ.get("STAGING_REF", "")
+          approved = os.environ.get("APPROVED_REF", "")
+          if not ref or ref != approved or url != "https://" + ref + ".supabase.co":
+              sys.exit("Staging configuration mismatch. No request made.")
+          if hashlib.sha256(url.encode()).hexdigest() != "53ca014e334361a827834737ee6bb1ef3c89d031d576404138ea154161daeb95":
+              sys.exit("Staging identity mismatch. No request made.")
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          client = urllib.request.build_opener(NoRedirect)
+          try:
+              oidc_url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+              urlparts = urllib.parse.urlsplit(oidc_url)
+              host = urlparts.hostname or ""
+              if urlparts.scheme != "https" or not (host == "actions.githubusercontent.com" or host.endswith(".actions.githubusercontent.com")):
+                  raise ValueError("unexpected identity host")
+              oidc_url += ("&" if "?" in oidc_url else "?") + urllib.parse.urlencode({"audience": "banana-test-moderation-scheduler-v1"})
+              oidc_req = urllib.request.Request(oidc_url, headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+              with client.open(oidc_req, timeout=10) as resp:
+                  token = json.loads(resp.read())["value"]
+              if not isinstance(token,str) or len(token)>16000:
+                  raise ValueError("invalid identity")
+              worker_req = urllib.request.Request(url + "/functions/v1/banana-moderation-scheduled-test",
+                  method="POST", headers={"X-Banana-Scheduler-Token": token})
+              with client.open(worker_req, timeout=65) as resp:
+                  result = json.loads(resp.read()).get("status")
+              if result not in ("screened","idle","held_unavailable"):
+                  raise ValueError("unexpected worker response")
+              print("Banana-Test scheduler:", result)
+              if result == "held_unavailable":
+                  sys.exit("Provider unavailable; fixture held for review.")
+              if os.environ.get("GITHUB_EVENT_NAME") == "push" and result != "screened":
+                  sys.exit("Branch verification did not complete the screened test.")
+          except Exception:
+              sys.exit("Staging scheduler request failed safely. No credentials or response details logged.")
+          PY
