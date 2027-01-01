@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl } from '../backend';
 import { signListingPhotos } from '../listingApi';
-import { mergeModerationItems, moderationAction, moderationPage, moderationResult, moderationScreeningText } from '../moderationApi';
+import { mergeModerationItems, moderationAction, moderationPage, moderationResult, moderationScreeningText, photoScreeningText } from '../moderationApi';
 import { useSession } from '../useSession';
 
 /** @typedef {import('../moderationApi').Queue} Queue */
@@ -238,6 +238,7 @@ function ModerationCard({ item, queue, busy, onAction }) {
       <Text style={styles.heading}>{item.title || 'Listing'}</Text>
       <Text>{item.city} · {item.category} · ${item.price}</Text>
       <Text style={styles.screening}>{moderationScreeningText(item.moderation_flags)}</Text>
+      <Text style={styles.screening}>{photoScreeningText(item.photo_integrity_flags)}</Text>
       {item.description ? <Text>{item.description}</Text> : null}
       {item.photos.map((uri, index) => uri ? <Image key={index} source={{ uri }} style={styles.photo}
         accessibilityLabel={'Listing photo ' + (index + 1)}

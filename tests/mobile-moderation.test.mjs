@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult, moderationFlagLabels, moderationScreeningText } from '../mobile/src/moderationApi.js';
+import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult, moderationFlagLabels, moderationScreeningText, photoFlagLabels, photoScreeningText } from '../mobile/src/moderationApi.js';
 
 function clientWith(data, error = null) {
   const calls = [];
@@ -130,4 +130,24 @@ test('native new-listing moderation shows screening labels without relaxing phot
   const source = await readFile(new URL('../mobile/src/app/moderation.jsx', import.meta.url), 'utf8');
   assert.match(source, /moderationScreeningText\(item\.moderation_flags\)/);
   assert.match(source, /button\('approve', 'Approve', !canApprove\)/);
+});
+
+test('photo file flags use known labels and never claim image content is safe', () => {
+  assert.deepEqual(photoFlagLabels(['photo_unavailable','possible_repeated_photo']),['Photo file unavailable','Possible repeated photo']);
+  assert.match(photoScreeningText([]),/No photo file flags.*AI image-content screening is not enabled/);
+  for (const value of [undefined, null, 'photo_unavailable', ['constructor'], ['<script>'], Array(6).fill('photo_unavailable')]) {
+    assert.equal(photoFlagLabels(value),null);
+    assert.match(photoScreeningText(value),/unavailable.*review the actual photos/);
+  }
+});
+test('photo alerts prioritize the current page without changing the last server cursor or approving listings', async () => {
+  const rows=Array.from({length:moderationPageSize},(_,i)=>row(i));
+  rows[19].item.photo_integrity_flags=['photo_unavailable'];
+  rows[18].item.photo_integrity_flags=['possible_repeated_photo','photo_file_needs_review'];
+  const client=clientWith(rows); const result=await moderationPage(client,'new');
+  assert.deepEqual(result.items.slice(0,3).map(x=>x.id),['18','19','0']);
+  assert.equal(result.cursor.id,'19');assert.equal(client.calls.length,1);
+  const source=await readFile(new URL('../mobile/src/app/moderation.jsx',import.meta.url),'utf8');
+  assert.match(source,/photoScreeningText\(item\.photo_integrity_flags\)/);
+  assert.match(source,/button\('approve', 'Approve', !canApprove\)/);
 });

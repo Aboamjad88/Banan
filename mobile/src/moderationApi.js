@@ -5,7 +5,7 @@ export const moderationPageSize = 20;
 
 /** @typedef {'listings'|'new'|'messages'|'accounts'} Queue */
 /** @typedef {{at: string, id: string}} Cursor */
-/** @typedef {{id?: string, user_id?: string, title?: string, listing_title?: string, reason?: string, details?: string, description?: string, city?: string, category?: string, price?: number, revision?: number, paths?: string[], body?: string, submitted_at?: string, requested_at?: string, review_decision?: string, moderation_flags?: unknown}} ModerationItem */
+/** @typedef {{id?: string, user_id?: string, title?: string, listing_title?: string, reason?: string, details?: string, description?: string, city?: string, category?: string, price?: number, revision?: number, paths?: string[], body?: string, submitted_at?: string, requested_at?: string, review_decision?: string, moderation_flags?: unknown, photo_integrity_flags?: unknown, photo_ai_status?: unknown}} ModerationItem */
 
 /** @type {Record<string, string>} */
 const moderationReasons = Object.freeze({
@@ -36,6 +36,31 @@ export function moderationScreeningText(value) {
   return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.';
 }
 
+/** @type {Record<string,string>} */
+const photoReasons = Object.freeze({
+  photo_count_needs_review: 'Photo count needs review',
+  photo_unavailable: 'Photo file unavailable',
+  photo_location_needs_review: 'Photo location needs review',
+  photo_file_needs_review: 'Photo format or size needs review',
+  possible_repeated_photo: 'Possible repeated photo'
+});
+
+/** @param {unknown} value @returns {string[]|null} */
+export function photoFlagLabels(value) {
+  if (!Array.isArray(value) || value.length > Object.keys(photoReasons).length ||
+    value.some(code => typeof code !== 'string' || !Object.prototype.hasOwnProperty.call(photoReasons,code))) return null;
+  return [...new Set(value)].map(code => photoReasons[code]);
+}
+
+/** @param {unknown} value */
+export function photoScreeningText(value) {
+  const labels=photoFlagLabels(value);
+  const visual=' AI image-content screening is not enabled; review the actual photos.';
+  if (labels === null) return 'Photo file checks unavailable.'+visual;
+  if (!labels.length) return 'No photo file flags.'+visual;
+  return 'Photo file review: '+labels.join(' · ')+'.'+visual;
+}
+
 /** @param {unknown} value */
 function validId(value) {
   return typeof value === 'string' && value.length > 0 && value.length <= 128 && /^[A-Za-z0-9_-]+$/.test(value);
@@ -64,7 +89,8 @@ export async function moderationPage(client, queue, reviewed = false, cursor = n
   const items = /** @type {ModerationItem[]} */ (data.map(row => row.item));
   // Prioritize within the loaded page, never change the server pagination cursor.
   if (queue === 'new') items.sort((a, b) =>
-    (moderationFlagLabels(b.moderation_flags)?.length ?? 0) - (moderationFlagLabels(a.moderation_flags)?.length ?? 0));
+    ((moderationFlagLabels(b.moderation_flags)?.length ?? 0) + (photoFlagLabels(b.photo_integrity_flags)?.length ?? 0)) -
+    ((moderationFlagLabels(a.moderation_flags)?.length ?? 0) + (photoFlagLabels(a.photo_integrity_flags)?.length ?? 0)));
   return {
     items,
     cursor: data.length === moderationPageSize && last ? { at: last.cursor_at, id: last.cursor_id } : null,

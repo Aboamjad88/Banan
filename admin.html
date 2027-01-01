@@ -95,6 +95,28 @@
         return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.';
       }
       
+      const photoReasons = Object.freeze({
+        photo_count_needs_review: 'Photo count needs review',
+        photo_unavailable: 'Photo file unavailable',
+        photo_location_needs_review: 'Photo location needs review',
+        photo_file_needs_review: 'Photo format or size needs review',
+        possible_repeated_photo: 'Possible repeated photo'
+      });
+      
+      function photoFlagLabels(value) {
+        if (!Array.isArray(value) || value.length > Object.keys(photoReasons).length ||
+          value.some(code => typeof code !== 'string' || !Object.prototype.hasOwnProperty.call(photoReasons,code))) return null;
+        return [...new Set(value)].map(code => photoReasons[code]);
+      }
+      
+      function photoScreeningText(value) {
+        const labels=photoFlagLabels(value);
+        const visual=' AI image-content screening is not enabled; review the actual photos.';
+        if (labels === null) return 'Photo file checks unavailable.'+visual;
+        if (!labels.length) return 'No photo file flags.'+visual;
+        return 'Photo file review: '+labels.join(' · ')+'.'+visual;
+      }
+      
       async function refresh(append = false) {
         if (signingOut || document.hidden) return;
         if (append && (loadingMore || !cursor)) return;
@@ -150,7 +172,8 @@
         const last = rows.at(-1);
         // Prioritize the current page but retain the server's original cursor.
         if (queue === 'new') data.sort((a, b) =>
-          (moderationFlagLabels(b.moderation_flags)?.length ?? 0) - (moderationFlagLabels(a.moderation_flags)?.length ?? 0));
+          ((moderationFlagLabels(b.moderation_flags)?.length ?? 0) + (photoFlagLabels(b.photo_integrity_flags)?.length ?? 0)) -
+          ((moderationFlagLabels(a.moderation_flags)?.length ?? 0) + (photoFlagLabels(a.photo_integrity_flags)?.length ?? 0)));
         cursor = rows.length === 50 && last ? { at: last.cursor_at, id: last.cursor_id } : null;
         more.hidden = !cursor;
         queues.hidden = false;
@@ -265,6 +288,10 @@
             screening.className = 'screening';
             screening.textContent = moderationScreeningText(row.moderation_flags);
             card.append(screening);
+            const photoScreening = document.createElement('p');
+            photoScreening.className = 'screening';
+            photoScreening.textContent = photoScreeningText(row.photo_integrity_flags);
+            card.append(photoScreening);
             const allPhotosAvailable = row.paths.length > 0 && row.paths.every(path => photoUrls.has(path));
             const loadedPhotos = new Set();
             let photoLoadFailed = false;

@@ -445,3 +445,23 @@ test('web moderator shows safe reason labels and prioritizes only the current pa
   ui.get('#more').onclick(); await flush();
   assert.equal(calls.at(-1).p_after_id,'49');
 });
+
+test('web photo checks show file warnings and retain manual visual review', async () => {
+  const selectors=['#signin','#signout','#status','#queues','#history','#reports','#reload','#actionNotice','#more'];
+  const ui=new Map(selectors.map(id=>[id,element()]));
+  const data=[{id:'0',title:'Normal',paths:[],revision:1,photo_integrity_flags:[]},
+    {id:'1',title:'Flagged',paths:[],revision:1,photo_integrity_flags:['photo_unavailable']},
+    {id:'2',title:'Unknown',paths:[],revision:1,photo_integrity_flags:['<script>']}];
+  const client={auth:{async getSession(){return {data:{session:{user:{id:'moderator'}}}};},onAuthStateChange(){}},
+    async rpc(name,args){assert.equal(name,'banana_admin_queue');return {data:page(args.p_queue==='new'?data:[])};}};
+  runInNewContext(script,{document:{querySelector:id=>ui.get(id),createElement:tag=>({...element(),tag})},URL,
+    window:{BANANA_ADMIN_CONFIG:config,supabase:{createClient:()=>client}},setTimeout});
+  await flush();ui.get('#queues').onclick({target:{closest:()=>({dataset:{queue:'new'}})}});await flush();
+  const cards=ui.get('#reports').children;
+  assert.equal(cards[0].children[0].textContent,'Flagged');
+  const text=card=>card.children.filter(el=>el.className==='screening').at(-1).textContent;
+  assert.match(text(cards[0]),/Photo file unavailable.*AI image-content screening is not enabled/);
+  assert.match(text(cards[1]),/No photo file flags.*review the actual photos/);
+  assert.match(text(cards[2]),/unavailable.*review the actual photos/);
+  assert.equal(cards.every(c=>c.children.find(el=>el.textContent==='Approve').disabled),true);
+});
