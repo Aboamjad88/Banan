@@ -1,0 +1,68 @@
+name: Banana scheduler delivery diagnostic
+# Diagnostic only: no checkout, credentials, network requests, app, database or provider.
+on:
+  push:
+    branches:
+      - development/banana-ai-scheduler-diagnostic-20270102
+    paths:
+      - .github/workflows/banana-ai-scheduler-diagnostic.yml
+  workflow_dispatch:
+  schedule:
+    - cron: "13 15 2 1 *"
+    - cron: "29 16 2 1 *"
+    - cron: "43 17 2 1 *"
+permissions: {}
+jobs:
+  delivery-check:
+    if: github.repository == 'Aboamjad88/Banan' && ((github.event_name == 'push' && github.ref == 'refs/heads/development/banana-ai-scheduler-diagnostic-20270102') || ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check scheduler delivery without external calls
+        env:
+          SCHEDULE_EXPR: ${{ github.event.schedule }}
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime, timedelta, timezone
+          import os
+
+          utc = timezone.utc
+          cutoff = datetime(2027, 1, 2, 19, 0, tzinfo=utc)
+          slots = {
+              "13 15 2 1 *": datetime(2027, 1, 2, 15, 13, tzinfo=utc),
+              "29 16 2 1 *": datetime(2027, 1, 2, 16, 29, tzinfo=utc),
+              "43 17 2 1 *": datetime(2027, 1, 2, 17, 43, tzinfo=utc),
+          }
+
+          def valid_delivery(expr, now, attempt):
+              due = slots.get(expr)
+              return bool(
+                  due is not None and attempt == "1"
+                  and due <= now < min(due + timedelta(minutes=70), cutoff)
+              )
+
+          def self_test():
+              for expr, due in slots.items():
+                  assert not valid_delivery(expr, due - timedelta(seconds=1), "1")
+                  assert valid_delivery(expr, due, "1")
+                  assert valid_delivery(expr, due + timedelta(minutes=69), "1")
+                  assert not valid_delivery(expr, due + timedelta(minutes=70), "1")
+                  assert not valid_delivery(expr, due, "2")
+                  assert not valid_delivery(expr, due.replace(year=2028), "1")
+                  assert not valid_delivery(expr, cutoff, "1")
+              assert not valid_delivery("invalid", cutoff, "1")
+              print("DIAGNOSTIC_SELF_TEST_PASS: 22 checks")
+
+          self_test()
+          event = os.environ.get("GITHUB_EVENT_NAME")
+          if event in ("push", "workflow_dispatch"):
+              print("CONTROL_ONLY: not evidence of automatic delivery")
+          elif event == "schedule":
+              expr = os.environ.get("SCHEDULE_EXPR", "")
+              now = datetime.now(utc)
+              if not valid_delivery(expr, now, os.environ.get("GITHUB_RUN_ATTEMPT")):
+                  raise SystemExit("DIAGNOSTIC_MISSED_OR_EXPIRED: no external request")
+              print("DIAGNOSTIC_SCHEDULE_PASS:", expr, now.isoformat())
+          else:
+              raise SystemExit("Unexpected trigger: no external request")
+          PY
