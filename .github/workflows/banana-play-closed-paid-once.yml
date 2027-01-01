@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/android-closed-test-paid-once-20270101' && github.event.before == '9c582ce9dede5a8809d6b99ae99c838679982a17' && github.run_attempt == 1
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/android-closed-test-paid-once-20270101' && github.event.before == 'b704671e437ec7d067396360f4f7881bcab60f96' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -112,6 +112,8 @@ jobs:
           npm ci
           npm run typecheck
           npx expo install --check
+          npx expo export --platform android --output-dir "$RUNNER_TEMP/banana-android-export" > "$RUNNER_TEMP/banana-export.log" 2>&1 || { echo 'Android JS export failed'; exit 1; }
+          echo 'Android JS export passed'
           test -z "$(git status --porcelain --untracked-files=normal)"
       - name: One Android medium AAB request - no retries, no submit
         working-directory: mobile
