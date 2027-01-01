@@ -415,3 +415,33 @@ test('an obsolete pagination response cannot unlock a newer request', async () =
   assert.equal(ui.get('#more').disabled, false);
   assert.equal(ui.get('#reports').children.length, 51);
 });
+
+test('web moderator shows safe reason labels and prioritizes only the current page', async () => {
+  const selectors = ['#signin', '#signout', '#status', '#queues', '#history', '#reports', '#reload', '#actionNotice', '#more'];
+  const ui = new Map(selectors.map(id => [id, element()]));
+  const data = Array.from({ length: 50 }, (_,i) => ({id:String(i),title:'Listing '+i,paths:[],revision:1}));
+  data[0].moderation_flags = [];
+  data[48].moderation_flags = ['<script>'];
+  data[49].moderation_flags = ['possible_duplicate','external_link'];
+  const calls = [];
+  const client = {
+    auth: {async getSession(){return {data:{session:{user:{id:'moderator'}}}};},onAuthStateChange(){}},
+    async rpc(name,args){assert.equal(name,'banana_admin_queue');calls.push(args);return {data:page(args.p_queue==='new' && !args.p_after_id ? data : [])};}
+  };
+  runInNewContext(script, {
+    document: {querySelector:id=>ui.get(id),createElement:tag=>({...element(),tag})},
+    URL,window:{BANANA_ADMIN_CONFIG:config,supabase:{createClient:()=>client}},setTimeout
+  });
+  await flush();
+  ui.get('#queues').onclick({target:{closest:()=>({dataset:{queue:'new'}})}});
+  await flush();
+  const cards=ui.get('#reports').children;
+  assert.equal(cards[0].children[0].textContent,'Listing 49');
+  const text=card=>card.children.find(el=>el.className==='screening').textContent;
+  assert.match(text(cards[0]),/Possible duplicate listing.*External link.*not confirmed violations/);
+  assert.match(text(cards[1]),/No automated text or spam flags.*Review photos/);
+  assert.match(text(cards.find(c=>c.children[0].textContent==='Listing 48')),/unavailable.*Manual review/);
+  assert.equal(cards.every(c=>c.children.find(el=>el.textContent==='Approve').disabled),true);
+  ui.get('#more').onclick(); await flush();
+  assert.equal(calls.at(-1).p_after_id,'49');
+});

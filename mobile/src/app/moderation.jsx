@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, AppState, Button, FlatList, Image, StyleSheet
 import { Link, useFocusEffect } from 'expo-router';
 import { backend, backendUrl } from '../backend';
 import { signListingPhotos } from '../listingApi';
-import { mergeModerationItems, moderationAction, moderationPage, moderationResult } from '../moderationApi';
+import { mergeModerationItems, moderationAction, moderationPage, moderationResult, moderationScreeningText } from '../moderationApi';
 import { useSession } from '../useSession';
 
 /** @typedef {import('../moderationApi').Queue} Queue */
@@ -237,6 +237,7 @@ function ModerationCard({ item, queue, busy, onAction }) {
     </> : queue === 'new' ? <>
       <Text style={styles.heading}>{item.title || 'Listing'}</Text>
       <Text>{item.city} · {item.category} · ${item.price}</Text>
+      <Text style={styles.screening}>{moderationScreeningText(item.moderation_flags)}</Text>
       {item.description ? <Text>{item.description}</Text> : null}
       {item.photos.map((uri, index) => uri ? <Image key={index} source={{ uri }} style={styles.photo}
         accessibilityLabel={'Listing photo ' + (index + 1)}
@@ -261,5 +262,6 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   heading: { fontWeight: '700', fontSize: 18 },
   card: { padding: 12, gap: 8, marginBottom: 12, borderRadius: 10, backgroundColor: 'white' },
+  screening: { fontSize: 14, fontWeight: '600', color: '#694C0C', backgroundColor: '#FFF5D4', padding: 8, borderRadius: 8 },
   photo: { width: '100%', height: 180, resizeMode: 'contain' },
 });

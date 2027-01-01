@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult } from '../mobile/src/moderationApi.js';
+import { mergeModerationItems, moderationAction, moderationPage, moderationPageSize, moderationResult, moderationFlagLabels, moderationScreeningText } from '../mobile/src/moderationApi.js';
 
 function clientWith(data, error = null) {
   const calls = [];
@@ -102,4 +102,32 @@ test('overlapping moderation pages update entries without duplicates or older re
   ]), [{ id: 'a', revision: 3 }, { id: 'b', revision: 2 }, { id: 'c', revision: 1 }]);
   assert.deepEqual(mergeModerationItems('accounts', [{ user_id: 'u' }], [{ user_id: 'u' }]), [{ user_id: 'u' }]);
   assert.equal(first[1].revision, 1);
+});
+
+test('automated moderation labels are allowlisted and do not falsely signal safety', () => {
+  assert.deepEqual(moderationFlagLabels(['external_link','external_link','possible_duplicate']), ['External link','Possible duplicate listing']);
+  for (const value of [null, undefined, 'external_link', ['constructor'], ['__proto__'], ['<script>'], [null], Array(8).fill('external_link')]) {
+    assert.equal(moderationFlagLabels(value), null);
+    assert.match(moderationScreeningText(value), /unavailable.*Manual review/);
+  }
+  assert.match(moderationScreeningText([]), /No automated text or spam flags.*Review photos/);
+  assert.match(moderationScreeningText(['possible_duplicate']), /Review first: Possible duplicate listing.*not confirmed violations/);
+});
+
+test('new listings are prioritized only within the page, without changing the server cursor', async () => {
+  const rows = Array.from({length: moderationPageSize}, (_,i) => row(i));
+  rows[19].item.moderation_flags = ['external_link','possible_duplicate'];
+  rows[18].item.moderation_flags = ['external_link'];
+  const client = clientWith(rows);
+  const p = await moderationPage(client,'new');
+  assert.deepEqual(p.items.slice(0,3).map(r=>r.id),['19','18','0']);
+  assert.equal(p.cursor.id,'19');
+  const reports = await moderationPage(client,'listings');
+  assert.equal(reports.items[0].id,'0');
+});
+
+test('native new-listing moderation shows screening labels without relaxing photo gates', async () => {
+  const source = await readFile(new URL('../mobile/src/app/moderation.jsx', import.meta.url), 'utf8');
+  assert.match(source, /moderationScreeningText\(item\.moderation_flags\)/);
+  assert.match(source, /button\('approve', 'Approve', !canApprove\)/);
 });

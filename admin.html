@@ -9,6 +9,7 @@
     input, button { font: inherit; padding: .55rem; margin: .25rem; }
     article { background: white; padding: 1rem; margin: 1rem 0; border: 1px solid #dfd2a5; border-radius: .6rem; overflow-wrap: anywhere; }
     button { cursor: pointer; }
+    .screening { background: #fff5d4; color: #694c0c; font-weight: 600; padding: .65rem; border-radius: .45rem; }
     article img { display: inline-block; width: min(100%, 14rem); max-height: 14rem; object-fit: contain; }
   </style>
 </head>
@@ -71,6 +72,29 @@
         card.append(element);
       }
 
+      const moderationReasons = Object.freeze({
+        restricted_product_terms: 'Possible restricted item',
+        investment_claim: 'Suspicious investment claim',
+        credential_request: 'Possible password or code request',
+        advance_payment_request: 'Possible advance payment request',
+        external_link: 'External link',
+        possible_duplicate: 'Possible duplicate listing',
+        high_posting_frequency: 'High posting frequency'
+      });
+      
+      function moderationFlagLabels(value) {
+        if (!Array.isArray(value) || value.length > Object.keys(moderationReasons).length ||
+            value.some(code => typeof code !== 'string' || !Object.prototype.hasOwnProperty.call(moderationReasons, code))) return null;
+        return [...new Set(value)].map(code => moderationReasons[code]);
+      }
+      
+      function moderationScreeningText(value) {
+        const labels = moderationFlagLabels(value);
+        if (labels === null) return 'Automated screening unavailable. Manual review required.';
+        if (labels.length === 0) return 'No automated text or spam flags. Review photos and details.';
+        return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.';
+      }
+      
       async function refresh(append = false) {
         if (signingOut || document.hidden) return;
         if (append && (loadingMore || !cursor)) return;
@@ -124,6 +148,9 @@
           return;
         }
         const last = rows.at(-1);
+        // Prioritize the current page but retain the server's original cursor.
+        if (queue === 'new') data.sort((a, b) =>
+          (moderationFlagLabels(b.moderation_flags)?.length ?? 0) - (moderationFlagLabels(a.moderation_flags)?.length ?? 0));
         cursor = rows.length === 50 && last ? { at: last.cursor_at, id: last.cursor_id } : null;
         more.hidden = !cursor;
         queues.hidden = false;
@@ -234,6 +261,10 @@
             addText(card, 'h2', row.title);
             addText(card, 'p', row.city + ' · ' + row.category + ' · $' + row.price);
             if (row.description) addText(card, 'p', row.description);
+            const screening = document.createElement('p');
+            screening.className = 'screening';
+            screening.textContent = moderationScreeningText(row.moderation_flags);
+            card.append(screening);
             const allPhotosAvailable = row.paths.length > 0 && row.paths.every(path => photoUrls.has(path));
             const loadedPhotos = new Set();
             let photoLoadFailed = false;

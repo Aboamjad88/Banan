@@ -5,7 +5,36 @@ export const moderationPageSize = 20;
 
 /** @typedef {'listings'|'new'|'messages'|'accounts'} Queue */
 /** @typedef {{at: string, id: string}} Cursor */
-/** @typedef {{id?: string, user_id?: string, title?: string, listing_title?: string, reason?: string, details?: string, description?: string, city?: string, category?: string, price?: number, revision?: number, paths?: string[], body?: string, submitted_at?: string, requested_at?: string, review_decision?: string}} ModerationItem */
+/** @typedef {{id?: string, user_id?: string, title?: string, listing_title?: string, reason?: string, details?: string, description?: string, city?: string, category?: string, price?: number, revision?: number, paths?: string[], body?: string, submitted_at?: string, requested_at?: string, review_decision?: string, moderation_flags?: unknown}} ModerationItem */
+
+/** @type {Record<string, string>} */
+const moderationReasons = Object.freeze({
+  restricted_product_terms: 'Possible restricted item',
+  investment_claim: 'Suspicious investment claim',
+  credential_request: 'Possible password or code request',
+  advance_payment_request: 'Possible advance payment request',
+  external_link: 'External link',
+  possible_duplicate: 'Possible duplicate listing',
+  high_posting_frequency: 'High posting frequency'
+});
+
+/** Only trusted, known reason labels are displayed. Missing/malformed results are not a pass.
+ * @param {unknown} value
+ * @returns {string[]|null}
+ */
+export function moderationFlagLabels(value) {
+  if (!Array.isArray(value) || value.length > Object.keys(moderationReasons).length ||
+      value.some(code => typeof code !== 'string' || !Object.prototype.hasOwnProperty.call(moderationReasons, code))) return null;
+  return [...new Set(value)].map(code => moderationReasons[code]);
+}
+
+/** @param {unknown} value */
+export function moderationScreeningText(value) {
+  const labels = moderationFlagLabels(value);
+  if (labels === null) return 'Automated screening unavailable. Manual review required.';
+  if (labels.length === 0) return 'No automated text or spam flags. Review photos and details.';
+  return 'Review first: ' + labels.join(' · ') + '. These are possible risks, not confirmed violations.';
+}
 
 /** @param {unknown} value */
 function validId(value) {
@@ -32,8 +61,12 @@ export async function moderationPage(client, queue, reviewed = false, cursor = n
     throw new Error('Invalid moderation response');
   }
   const last = data.at(-1);
+  const items = /** @type {ModerationItem[]} */ (data.map(row => row.item));
+  // Prioritize within the loaded page, never change the server pagination cursor.
+  if (queue === 'new') items.sort((a, b) =>
+    (moderationFlagLabels(b.moderation_flags)?.length ?? 0) - (moderationFlagLabels(a.moderation_flags)?.length ?? 0));
   return {
-    items: /** @type {ModerationItem[]} */ (data.map(row => row.item)),
+    items,
     cursor: data.length === moderationPageSize && last ? { at: last.cursor_at, id: last.cursor_id } : null,
   };
 }
