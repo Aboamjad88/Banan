@@ -7,7 +7,7 @@ function verifyPlayClosed(config) {
   const profile = config.build['play-closed'];
   assert.deepEqual(profile, {
     extends: 'preview', distribution: 'store', channel: 'banana-test-play-closed',
-    autoIncrement: false, android: { buildType: 'app-bundle' },
+    autoIncrement: false, android: { buildType: 'app-bundle', resourceClass: 'medium', credentialsSource: 'remote' },
     env: { BANANA_PLAY_CLOSED_TARGET: 'true' }
   }, 'Closed Play profile must remain isolated and never auto-submit');
   return true;

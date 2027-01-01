@@ -1,0 +1,182 @@
+name: Banana Play closed-test one authorized build
+on:
+  push:
+    branches: [release-prep/android-closed-test-paid-once-20270101]
+    paths: ['.github/workflows/banana-play-closed-paid-once.yml']
+permissions:
+  contents: read
+concurrency:
+  group: banana-play-closed-paid-once-20270101
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/android-closed-test-paid-once-20270101' && github.event.before == 'f7efc4b8584743be98d21cbe32eefb048a1b8f92' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test closed profile and existing build isolation
+        run: |
+          node mobile/scripts/verify-play-closed.cjs
+          node --test tests/play-closed-profile.test.mjs tests/play-internal-profile.test.mjs tests/preview-identity.test.mjs tests/eas-profile-isolation.test.mjs tests/ios-testflight-profile.test.mjs tests/production-build-interlock.test.mjs
+      - name: Verify Expo owner, Banana-Test preview and paid plan before one build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          STAGING_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_REF: ${{ vars.STAGING_SUPABASE_PROJECT_REF }}
+          APPROVED_REF: ${{ vars.APPROVED_BANANA_TEST_PROJECT_REF }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          const e = process.env;
+          const ref = 'cfusfmmlvifkfjymhexo';
+          const url = 'https://' + ref + '.supabase.co';
+          const validKey = key => typeof key === 'string' &&
+            createHash('sha256').update(key).digest('hex') === '082322f078584c79a88a621c8a3981873459194a4e850978827066fc75b5aa4d';
+          function check(label, ok) {
+            console.log(label, ok ? 'PASS' : 'BLOCKED');
+            if (!ok) process.exitCode = 1;
+            return ok;
+          }
+          check('Six comparison settings present', [e.STAGING_URL, e.STAGING_KEY, e.STAGING_REF,
+            e.APPROVED_REF, e.PRODUCTION_URL, e.PRODUCTION_KEY].every(Boolean));
+          check('Staging URL', e.STAGING_URL === url);
+          check('Staging key', validKey(e.STAGING_KEY));
+          check('Staging reference', e.STAGING_REF === ref);
+          check('Independent reference', e.APPROVED_REF === ref);
+          check('Production URL comparison', e.PRODUCTION_URL === 'https://htmxeutnqgrzzrwchbpp.supabase.co');
+          check('Production key present and distinct', /^sb_publishable_[\w-]+$/.test(e.PRODUCTION_KEY || '') && !validKey(e.PRODUCTION_KEY));
+          if (!check('Token available', Boolean(e.EXPO_TOKEN))) process.exit(1);
+          const appId = '0b642f87-9adb-4b60-a27d-0a4ac543adbb';
+          async function query(body) {
+            const response = await fetch('https://api.expo.dev/graphql', {
+              method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000),
+              headers: { Authorization: 'Bearer ' + e.EXPO_TOKEN, 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: 'query Verify { ' + body + ' }' })
+            });
+            const result = await response.json();
+            if (!response.ok || result.errors?.length || !result.data) throw Error();
+            return result.data;
+          }
+          async function verify(label, fn) {
+            try { return check(label, await fn()); }
+            catch { return check(label + ' (query unavailable)', false); }
+          }
+          if (!await verify('Expo authentication', async () =>
+            (await query('meActor { ... on UserActor { username } }')).meActor.username === 'aboamjad')) process.exit(1);
+          const project = async fields => (await query('app { byId(appId: "' + appId + '") { ' + fields + ' } }')).app.byId;
+          if (!await verify('Project ownership', async () =>
+            (await project('ownerAccount { name }')).ownerAccount.name === 'aboamjad')) process.exit(1);
+          await verify('Private distribution setting', async () =>
+            (await project('internalDistributionBuildPrivacy')).internalDistributionBuildPrivacy === 'PRIVATE');
+          await verify('Banana-Test preview', async () => {
+            const fields = 'environmentVariables(environment: "preview") { name type visibility value }';
+            const app = await project(fields + ' ownerAccount { ' + fields + ' }');
+            const rows = [...app.environmentVariables, ...app.ownerAccount.environmentVariables];
+            const urls = rows.filter(v => v.name === 'EXPO_PUBLIC_SUPABASE_URL');
+            const keys = rows.filter(v => v.name === 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY');
+            check('Preview URL present', urls.length > 0);
+            check('Preview key present', keys.length > 0);
+            check('No conflicting definitions', urls.length <= 1 && keys.length <= 1);
+            check('No additional preview variables', rows.length === urls.length + keys.length);
+            check('Public string visibility', rows.every(v => v.type === 'STRING' && v.visibility === 'PUBLIC'));
+            check('Correct preview URL', urls.length === 1 && urls[0].value === url);
+            check('Correct preview key', keys.length === 1 && validKey(keys[0].value));
+            return rows.length === 2 && rows.every(v => v.type === 'STRING' && v.visibility === 'PUBLIC') &&
+              rows.some(v => v.name === 'EXPO_PUBLIC_SUPABASE_URL' && v.value === url) &&
+              rows.some(v => v.name === 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY' && validKey(v.value));
+          });
+          await verify('Starter plan', async () => 
+            /^starter$/i.test((await project('ownerAccount { subscription { name } }')).ownerAccount.subscription.name));
+          NODE
+      - name: Install and validate native build inputs
+        working-directory: mobile
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          set -euo pipefail
+          for f in .env .env.local .env.production .env.production.local .env.development .env.development.local .env.test .env.test.local .env.preview .env.preview.local; do
+            test ! -e "$f" || { echo "Unexpected environment file"; exit 1; }
+          done
+          npm ci
+          npm run typecheck
+          npx expo install --check
+          test -z "$(git status --porcelain --untracked-files=normal)"
+      - name: One Android medium AAB request - no retries, no submit
+        working-directory: mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          node scripts/verify-play-closed.cjs
+          # Provider documents USD1 for one medium Android build. Owner approved one attempt only.
+          cli=(npx --yes eas-cli@16.28.0)
+          key=BANANA_PLAY_CLOSED_PAID_APPROVAL
+          tmp="$(mktemp -d)"
+          created=0
+          cleanup() {
+            rc=$?
+            if [ "$created" = 1 ]; then
+              if "${cli[@]}" env:delete preview --variable-name "$key" --scope project --non-interactive >"$tmp/delete.log" 2>&1; then
+                echo 'Temporary preview-only build approval removed'
+              else
+                echo 'BLOCKED: could not verify removal of temporary preview-only authorization'
+                rc=1
+              fi
+            fi
+            rm -rf "$tmp"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          # Preview env preflight established exactly two pre-existing variables.
+          # Never create/update other variables or print raw provider output.
+          if "${cli[@]}" env:create --name "$key" --value "$GITHUB_SHA:USD1" --environment preview --scope project --visibility plaintext --non-interactive >"$tmp/create.log" 2>&1; then
+            created=1
+          else
+            echo 'BLOCKED: temporary approval creation failed; no build requested'
+            exit 1
+          fi
+          export BANANA_PLAY_CLOSED_PAID_APPROVAL="$GITHUB_SHA:USD1"
+          # Exactly one build command. The signed AAB remains in the Expo project.
+          if ! "${cli[@]}" build --platform android --profile play-closed --non-interactive --no-wait --json --message "Banana closed-test AAB approved single USD1 attempt" >"$tmp/request.json" 2>"$tmp/request.log"; then
+            if grep -Eqi 'keystore|credentials|signing' "$tmp/request.log"; then echo 'BLOCKED: Android signing credentials require attention'; fi
+            echo 'Build request failed or unconfirmed. Do not retry.'
+            exit 1
+          fi
+          id="$(node -e 'const v=require(process.argv[1]); if (!Array.isArray(v)||v.length!==1||! /^[0-9a-f-]{36}$/.test(v[0].id)) process.exit(1); process.stdout.write(v[0].id)' "$tmp/request.json")"
+          echo "Accepted Expo build ID: $id"
+          for attempt in $(seq 1 85); do
+            if "${cli[@]}" build:view "$id" --json >"$tmp/status.json" 2>"$tmp/status.log"; then
+              state="$(node -e 'const v=require(process.argv[1]); if (!/^[A-Z_]+$/.test(v.status||"")) process.exit(1); process.stdout.write(v.status)' "$tmp/status.json")"
+              case "$state" in
+                FINISHED) echo 'Finished: signed AAB available in Expo; not submitted'; exit 0 ;;
+                ERRORED|CANCELED) echo "Build terminal status: $state; no retry"; exit 1 ;;
+                *) echo "Build status: $state" ;;
+              esac
+            else
+              echo 'Build status unavailable; continuing read-only polling'
+            fi
+            sleep 30
+          done
+          echo 'Build status pending/unverified; no retry'
+          exit 1

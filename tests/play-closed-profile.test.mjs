@@ -64,3 +64,18 @@ test('closed profile verifier rejects production inheritance, APKs, submit, vers
     assert.throws(()=>verifyPlayClosed(c));
   }
 });
+
+test('paid closed test requires explicit exact-hash USD1 authorization, never fakes zero cost', () => {
+  const env = {...fixture};
+  delete env.BANANA_PLAY_CLOSED_APPROVED_SHA;
+  delete env.BANANA_PLAY_CLOSED_ZERO_COST_CONFIRMED;
+  assert.equal(resolve({...env, BANANA_PLAY_CLOSED_PAID_APPROVAL: sha + ':USD1'}).android.package, 'com.bananamarketplace.app');
+  for (const approval of ['', sha + ':USD2', 'b'.repeat(40) + ':USD1']) {
+    assert.throws(() => resolve({...env, BANANA_PLAY_CLOSED_PAID_APPROVAL: approval}));
+  }
+  assert.throws(() => resolve({...fixture, BANANA_PLAY_CLOSED_PAID_APPROVAL: sha + ':USD1'}));
+  assert.throws(() => resolve({...env, BANANA_PLAY_CLOSED_PAID_APPROVAL: sha + ':USD1', EAS_BUILD_PLATFORM: 'ios'}));
+  assert.throws(() => resolve({...env, BANANA_PLAY_CLOSED_PAID_APPROVAL: sha + ':USD1', EXPO_PUBLIC_SUPABASE_URL: 'https://other.supabase.co'}));
+  const wrong = structuredClone(eas); wrong.build['play-closed'].android.resourceClass = 'large';
+  assert.throws(() => verifyPlayClosed(wrong));
+});

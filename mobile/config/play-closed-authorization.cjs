@@ -1,6 +1,6 @@
 // Closed Play testing uses the registered Android application ID, but never production data.
-// Preserve the existing exact-source / zero-cost build interlock.
-const { authorizePlayInternal } = require('./play-internal-authorization.cjs');
+// Require an exact approved clean source. Paid authorization is separate from the zero-cost path.
+const { execFileSync } = require('node:child_process');
 const TEST_URL = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 const PROJECT = '0b642f87-9adb-4b60-a27d-0a4ac543adbb';
 
@@ -21,11 +21,25 @@ function authorizePlayClosed(env, config, directory) {
       config.android?.package !== 'com.bananamarketplace.app' || config.android?.allowBackup !== false) {
     throw new Error('Play closed target requires exact Android identity, isolated Banana-Test, and exclusive profile');
   }
-  authorizePlayInternal({
-    ...env,
-    BANANA_PLAY_INTERNAL_APPROVED_SHA: env.BANANA_PLAY_CLOSED_APPROVED_SHA,
-    BANANA_PLAY_INTERNAL_ZERO_COST_CONFIRMED: env.BANANA_PLAY_CLOSED_ZERO_COST_CONFIRMED
-  }, directory);
+  let actualSha, clean;
+  if (env.EAS_BUILD === 'true') {
+    actualSha = env.EAS_BUILD_GIT_COMMIT_HASH;
+    clean = true;
+  } else {
+    try {
+      actualSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: directory, encoding: 'utf8' }).trim();
+      clean = execFileSync('git', ['status', '--porcelain', '--untracked-files=normal'], { cwd: directory, encoding: 'utf8' }).trim() === '';
+    } catch {
+      throw new Error('Cannot verify local Git source for closed Play build');
+    }
+  }
+  const zero = env.BANANA_PLAY_CLOSED_APPROVED_SHA === actualSha &&
+    env.BANANA_PLAY_CLOSED_ZERO_COST_CONFIRMED === 'true' && !env.BANANA_PLAY_CLOSED_PAID_APPROVAL;
+  const paid = env.BANANA_PLAY_CLOSED_PAID_APPROVAL === actualSha + ':USD1' &&
+    !env.BANANA_PLAY_CLOSED_ZERO_COST_CONFIRMED && !env.BANANA_PLAY_CLOSED_APPROVED_SHA;
+  if (!/^[0-9a-f]{40}$/.test(actualSha || '') || !clean || !(zero || paid)) {
+    throw new Error('Closed Play build requires exact clean source and one explicit cost authorization');
+  }
   return true;
 }
 

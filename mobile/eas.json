@@ -74,7 +74,9 @@
       "channel": "banana-test-play-closed",
       "autoIncrement": false,
       "android": {
-        "buildType": "app-bundle"
+        "buildType": "app-bundle",
+        "resourceClass": "medium",
+        "credentialsSource": "remote"
       },
       "env": {
         "BANANA_PLAY_CLOSED_TARGET": "true"
