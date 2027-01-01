@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/android-closed-test-paid-once-20270101' && github.event.before == 'f7efc4b8584743be98d21cbe32eefb048a1b8f92' && github.run_attempt == 1
+    if: github.repository == 'Aboamjad88/Banan' && github.ref == 'refs/heads/release-prep/android-closed-test-paid-once-20270101' && github.event.before == '9c582ce9dede5a8809d6b99ae99c838679982a17' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
