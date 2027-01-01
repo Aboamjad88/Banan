@@ -25,6 +25,7 @@ test('TestFlight uses store signing, separate staging environment and no automat
     c => { c.build['ios-testflight'].ios.resourceClass = 'large'; },
     c => { c.build['ios-testflight'].ios.credentialsSource = 'local'; },
     c => { c.build['ios-testflight'].env.EXPO_PUBLIC_APPLE_AUTH_ENABLED = 'false'; },
+    c => { c.build['ios-testflight'].env.EXPO_PUBLIC_BANANA_PUSH_NOTIFICATIONS = 'false'; },
     c => { c.submit['private-testflight'].ios.ascAppId = '6850812966'; },
   ]) {
     const candidate = structuredClone(eas);

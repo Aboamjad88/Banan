@@ -1,12 +1,14 @@
 // The build client receives the URL before the remote worker sets EAS_BUILD_PROFILE.
 const iosPrivacyManifest = require('./config/ios-privacy-manifest.json');
 const { authorizePlayInternal } = require('./config/play-internal-authorization.cjs');
+const { authorizePlayClosed } = require('./config/play-closed-authorization.cjs');
 const { validPhoneCaptchaConfig } = require('./config/phone-captcha-config.cjs');
 const { productionRequested } = require('./config/ios-production-authorization.cjs');
 const testUrl = 'https://cfusfmmlvifkfjymhexo.supabase.co';
 
 module.exports = ({ config }) => {
   const profile = process.env.EAS_BUILD_PROFILE;
+  const playClosed = profile === 'play-closed' || process.env.BANANA_PLAY_CLOSED_TARGET === 'true';
   const pushEnabled = process.env.EXPO_PUBLIC_BANANA_PUSH_NOTIFICATIONS === 'true';
   if (pushEnabled && (process.env.EXPO_PUBLIC_SUPABASE_URL !== testUrl ||
       process.env.EXPO_PUBLIC_BANANA_GROWTH_METRICS !== 'true' ||
@@ -25,7 +27,7 @@ module.exports = ({ config }) => {
         process.env.EXPO_OFFLINE !== '1' || process.env.EAS_BUILD ||
         process.env.EAS_BUILD_PLATFORM || process.env.BANANA_PRODUCTION_TARGET === 'true' ||
         process.env.BANANA_TESTFLIGHT_TARGET === 'true' ||
-        process.env.BANANA_PLAY_INTERNAL_TARGET === 'true' ||
+        process.env.BANANA_PLAY_INTERNAL_TARGET === 'true' || playClosed ||
         process.env.EXPO_PUBLIC_PHONE_AUTH_ENABLED === 'true' ||
         process.env.EXPO_PUBLIC_APPLE_AUTH_ENABLED === 'true' ||
         process.env.EXPO_PUBLIC_SUPABASE_URL !== 'https://banana-offline-production.invalid' ||
@@ -47,10 +49,11 @@ module.exports = ({ config }) => {
     }
     if ((process.env.EAS_BUILD_PLATFORM && process.env.EAS_BUILD_PLATFORM !== 'ios') ||
         (process.env.EAS_BUILD === 'true' && process.env.EAS_BUILD_PLATFORM !== 'ios') ||
-        process.env.BANANA_PLAY_INTERNAL_TARGET === 'true') {
+        process.env.BANANA_PLAY_INTERNAL_TARGET === 'true' || playClosed) {
       throw new Error('TestFlight builds are iOS only and cannot target Google Play');
     }
   }
+  if (playClosed) authorizePlayClosed(process.env, config, __dirname);
   if (profile === 'play-internal' || process.env.BANANA_PLAY_INTERNAL_TARGET === 'true') {
     if (!staging || profile === 'production') throw new Error('Play internal builds require Banana-Test');
     authorizePlayInternal(process.env, __dirname);
@@ -110,7 +113,7 @@ module.exports = ({ config }) => {
     ...config,
     name: 'Banana Test',
     scheme: 'bananamarket-test',
-    android: { ...config.android, package: 'com.bananamarketplace.app.staging' },
+    android: { ...config.android, package: playClosed ? 'com.bananamarketplace.app' : 'com.bananamarketplace.app.staging' },
     plugins: [...(config.plugins || []), ...(appleAuth ? ['expo-apple-authentication'] : []), ...(pushEnabled ? ['expo-notifications'] : [])],
     ios: { ...config.ios, bundleIdentifier: 'com.bananamarketplace.app.staging', privacyManifests: privacy,
       ...(appleAuth ? { usesAppleSignIn: true } : {}) },

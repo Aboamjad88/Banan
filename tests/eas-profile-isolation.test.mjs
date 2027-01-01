@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import playInternal from '../mobile/scripts/verify-play-internal.cjs';
+import playClosed from '../mobile/scripts/verify-play-closed.cjs';
 import testflight from '../mobile/scripts/verify-testflight-profile.cjs';
 
 const eas = JSON.parse(await readFile(new URL('../mobile/eas.json', import.meta.url), 'utf8'));
@@ -37,6 +38,10 @@ function assertSafePreviewProfiles(config) {
         playInternal.verifyPlayInternal(config);
         assert.equal(effective.distribution, 'store');
         assert.equal(effective.android?.buildType, 'app-bundle');
+      } else if (name === 'play-closed') {
+        playClosed.verifyPlayClosed(config);
+        assert.equal(effective.distribution, 'store');
+        assert.equal(effective.android?.buildType, 'app-bundle');
       } else if (name === 'ios-testflight') {
         testflight.verifyTestFlight(config);
         assert.equal(effective.distribution, 'store');
@@ -47,7 +52,7 @@ function assertSafePreviewProfiles(config) {
       }
       assert.notEqual(effective.developmentClient, true, name + ' must produce a standalone tester APK, not a development client');
       assert.equal(effective.android?.gradleCommand, undefined, name + ' must not override APK output using a custom Gradle command');
-      assert.equal(effective.channel, name === 'play-internal' ? 'banana-test-play-internal' : name === 'ios-testflight' ? 'banana-test-testflight' : 'banana-test-preview',
+      assert.equal(effective.channel, name === 'play-internal' ? 'banana-test-play-internal' : name === 'play-closed' ? 'banana-test-play-closed' : name === 'ios-testflight' ? 'banana-test-testflight' : 'banana-test-preview',
         name + ' must use the isolated Banana-Test update channel');
       assert.notEqual(effective.channel, profiles.production?.channel, name + ' must not inherit production update channel');
     }
@@ -67,7 +72,7 @@ function assertSafePreviewProfiles(config) {
       }
       assert.doesNotMatch(key, /(?:SUPABASE|EXPO_PUBLIC_.*(?:URL|KEY)|DATABASE_URL)/i,
         name + ' must obtain backend endpoints and keys from reviewed EAS environments, not inline eas.json');
-      if (['EXPO_PUBLIC_APPLE_AUTH_ENABLED', 'EXPO_PUBLIC_BANANA_GROWTH_METRICS'].includes(key)) {
+      if (['EXPO_PUBLIC_APPLE_AUTH_ENABLED', 'EXPO_PUBLIC_BANANA_GROWTH_METRICS', 'EXPO_PUBLIC_BANANA_PUSH_NOTIFICATIONS'].includes(key)) {
         assert.equal(name, 'ios-testflight', 'Public feature flags must remain testflight only');
         assert.equal(value, 'true');
       }

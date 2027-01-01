@@ -67,6 +67,18 @@
         "resourceClass": "medium",
         "credentialsSource": "remote"
       }
+    },
+    "play-closed": {
+      "extends": "preview",
+      "distribution": "store",
+      "channel": "banana-test-play-closed",
+      "autoIncrement": false,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "BANANA_PLAY_CLOSED_TARGET": "true"
+      }
     }
   },
   "submit": {
